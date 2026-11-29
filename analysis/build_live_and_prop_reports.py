@@ -1265,6 +1265,15 @@ def build_prop_outputs(firm_dir, df, recovery_df, risk_col, base_risk,
            ("The funded-stage book is the highest training-funded-score book among the ten best training challenge books, so it is a book that can realistically reach funding." if funded_pool else ""),
            "",
            "## Challenge candidate"]
+    if "The5ers" in title:
+        lines[-1:-1] = [
+            "This ranking holds one dollar risk per book trade across all three steps, so it compares",
+            "books like-for-like; it is not the deployment sizing. The account is deployed by scaling",
+            "risk with the stage balance (percentage x current balance), which keeps every 6% step the",
+            "same length instead of 12R, 24R and 36R. See [stage sizing](stage_sizing.md) for the",
+            "schedule and the payout-cadence frontier.",
+            "",
+        ]
     if challenge is not None:
         lines += [f'- **{challenge["book"]}** ({challenge["strategies"]})',
                   f'  - Challenge-to-payout: {float(challenge[payout_col]):.1%}',
