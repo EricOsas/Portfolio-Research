@@ -37,6 +37,24 @@ Modeled account structure (The5ers Bootcamp, checked 2026-11-22):
 
 Risk ladder: USD 10, 25, 50 and 100 total book risk per trade, divided equally across sleeves; the base comparison risk is USD 25. The fixed dollar risk is held constant across the three steps, so a USD 100 risk is a large fraction of the $250 Step-1 loss limit and the ladder shows that trade-off directly.
 
+**Why the base-risk numbers look brutal.** The ladder holds the dollar risk fixed while each step's target is 6% of a
+*larger* balance, so the same book has to earn 12R in Step 1 ($300 at $25), 24R in Step 2 ($600) and 36R in Step 3
+($900), plus 12R in the funded account before a first payout. The5ers has no time limit, but the Monte Carlo horizon is
+252 trading days. The selected books average about 0.23R per trading day, i.e. roughly 300 trading days of drift just to
+reach funding, so most flat-risk paths are still in evaluation when the horizon ends; they are not failures. The base
+candidate shows a 0.1% evaluation breach rate against 16.1% reach-funded, and its median path through the steps is
+228 days. Re-running the same book and seed on longer horizons gives 80.4% funded / 51.0% first payout at 378 days and
+98.9% funded / 93.3% payout at 504 days. The scaled stage-sizing plan is the deployment answer because it raises the
+dollar risk with the balance, keeps each step near 12R and fits inside the year (scenario C: 96.7% funded, 144 median
+days). Use the base ladder to rank books like-for-like, not to judge whether a book can pass.
+
+**Why adding an export moves old numbers.** The 60/40 split is cut on the pooled business-day calendar of every export,
+not on each strategy's own history. An export whose last trade is later than the previous maximum lengthens the calendar
+and moves the training cutoff: the DE40 run ends 2026-11-27 instead of 2026-11-18, which moved the cut from 2024-02-16
+to 2024-02-22. Every sleeve's training-sample mean loss is then re-estimated, changing its R unit, its dollar sizing and
+all downstream probabilities by a few tenths of a point. The Monte Carlo seeds are also derived from the candidate count
+and name, so a new sleeve changes the draws. The selected books and the ranking are stable; the decimals are not.
+
 **Minimum lot sizes matter more than the ladder.** The ladder is continuous sizing and does not enforce the broker minimum. Gold X9 (Low) at 0.01 lot already risks USD 9.90 per trade at the model's frozen 1R, which is 0.20% of the $5k Step 1 and 21% of the USD 46.83 four-sleeve book. The FX and index sleeves cost USD 0.38-1.67 at 0.01 lot, so the split is set by the floor, not by the percentage. [Stage sizing with real lot floors](The5ers-20K-Bootcamp/reports/stage_sizing.md) re-runs the simulation with per-sleeve `max(pct x balance, 0.01-lot risk)`, whole-lot sizing to a dollar target, and the mid-account switch to the funded book. Sized to a USD 50 target, the four-sleeve phase book risks USD 46.83 (0.94% of the $5k step) and reaches funding in **89.6%** of paths with a **5.9%** evaluation hard-breach rate; keeping Gold X9 in the balance-scaled funded book breaches the 4% floor in 26% of funded paths at 0.25%/sleeve (0.6% at 0.125%). Switching the funded stage to Flash ORB + GotobiFix EURJPY + Tokyo Coil + Overnight Bias ORB at a USD 100 target (0.49% of $20k), simulated on the same paths, gives a **90.4%** conditional first payout and a **0.5%** funded breach ([plan_switch.csv](The5ers-20K-Bootcamp/reports/plan_switch.csv)). The continuous-sizing numbers remain useful for comparing books; the lot-floor numbers are the execution estimate.
 
 The model does not reconstruct intratrade floating losses, exact daily-pause trigger timing, the funded 5% scale-up ladder, account fees, or symbol-specific execution conditions.

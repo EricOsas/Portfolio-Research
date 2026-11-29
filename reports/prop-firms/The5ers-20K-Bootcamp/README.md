@@ -11,6 +11,8 @@
 
 The model uses normalized daily R-multiples and a 5-trading-day block bootstrap aligned to complete Monday-Friday weeks. Each simulation uses 5,000 paths over 252 trading days. Risk ladder is USD 10–100 total book risk per trade, allocated equally across sleeves. That ladder is a continuous-sizing idealization: it does not enforce broker minimum lots. At 0.01 lot Gold X9 (Low) already risks about USD 9.90 per trade (0.20% of the $5k Step 1), so the real stage risk is set by that floor, not by the ladder. [Stage sizing with real lot floors](reports/stage_sizing.md) models the book with minimum-lot floors, the mid-account switch to the funded book, and per-sleeve percent sizing; [underlying CSV](reports/stage_sizing.csv). MT5 cash flows are divided by traded volume before the R unit is calibrated, so balance-compounding exports (Gold X9, Tokyo Coil) enter at per-lot risk.
 
+The base-risk ladder is a comparison grid, not a deployment plan: a flat USD 25 book needs 12R + 24R + 36R to clear the three steps because the target grows with the balance, which takes about 300 trading days at these books' ~0.23R/day. The 252-day horizon therefore reports most flat-risk paths as unfunded rather than failed (0.1% evaluation breach). See [the methodology note](../methodology.md) and [stage sizing](reports/stage_sizing.md) for the scaled plan.
+
 ## Important limits
 
 - The source exports are closed-trade records, not a complete tick-by-tick account equity path.
