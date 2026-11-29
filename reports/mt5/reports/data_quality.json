@@ -408,31 +408,65 @@
     "source_file": "MT5 NoiseBandMomentum Trades.xlsx",
     "parser": "MetaTrader 5 Strategy Tester XLSX Deals table",
     "sheet": "Sheet1",
-    "header_row_1_based": 2538,
-    "parsed_deal_events": 2460,
+    "header_row_1_based": 1658,
+    "parsed_deal_events": 1586,
     "ignored_rows_after_header": 1,
-    "first_event": "2020-01-02T17:00:00",
-    "last_event": "2026-10-26T23:00:00",
+    "first_event": "2020-01-06T17:00:00",
+    "last_event": "2026-11-27T17:36:40",
     "profit_semantics": "Deal cash flow = Profit + Commission + Swap; entry/exit commissions remain on their deal timestamps.",
     "settings": {
       "report_symbol": "USTEC",
-      "report_period": "M1 (2020.01.01 - 2026.10.31)",
+      "report_period": "M1 (2020.01.01 - 2026.11.28)",
       "report_currency": "USD",
       "initial_deposit": 100000.0,
-      "reported_total_net_profit": 279243.53,
-      "reported_profit_factor": 1.25069,
-      "reported_total_trades": 1230.0
+      "reported_total_net_profit": 209491.68,
+      "reported_profit_factor": 1.376789,
+      "reported_total_trades": 793.0
     },
     "balance_reconciliation": {
       "initial_deposit": 100000.0,
-      "final_balance": 379243.53,
-      "balance_change": 279243.53,
-      "sum_deal_cashflows": 279243.53,
-      "difference": 0.0,
+      "final_balance": 309491.68,
+      "balance_change": 209491.68,
+      "sum_deal_cashflows": 209491.68000000002,
+      "difference": 2.9103830456733704e-11,
       "matches_within_5c": true
     },
     "instruments": [
       "USTEC"
+    ],
+    "timezone": "Broker/server timestamps as exported; no timezone conversion applied."
+  },
+  {
+    "strategy": "Noise Band Momentum DE40",
+    "status": "parsed",
+    "source_file": "MT5 NoiseBandMomentum DE40 Trades.xlsx",
+    "parser": "MetaTrader 5 Strategy Tester XLSX Deals table",
+    "sheet": "Sheet1",
+    "header_row_1_based": 2450,
+    "parsed_deal_events": 2378,
+    "ignored_rows_after_header": 1,
+    "first_event": "2020-01-02T11:30:00",
+    "last_event": "2026-11-27T13:45:40",
+    "profit_semantics": "Deal cash flow = Profit + Commission + Swap; entry/exit commissions remain on their deal timestamps.",
+    "settings": {
+      "report_symbol": "DE40",
+      "report_period": "M1 (2020.01.01 - 2026.11.28)",
+      "report_currency": "USD",
+      "initial_deposit": 100000.0,
+      "reported_total_net_profit": 362545.24,
+      "reported_profit_factor": 1.248277,
+      "reported_total_trades": 1189.0
+    },
+    "balance_reconciliation": {
+      "initial_deposit": 100000.0,
+      "final_balance": 462545.24,
+      "balance_change": 362545.24,
+      "sum_deal_cashflows": 362545.24,
+      "difference": 0.0,
+      "matches_within_5c": true
+    },
+    "instruments": [
+      "DE40"
     ],
     "timezone": "Broker/server timestamps as exported; no timezone conversion applied."
   },

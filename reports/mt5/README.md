@@ -1,12 +1,12 @@
 # MT5 research pack
 
-**19 of 19 registered exports parsed.**
+**20 of 20 registered exports parsed.**
 
 ## Snapshot
 
 | Portfolio | Net PnL | Max drawdown | Daily PF | Daily Sharpe |
 |---|---:|---:|---:|---:|
-| All 19 exports | $292,476,593.33 | $16,661,015.76 | 2.90 | 2.50 |
+| All 20 exports | $292,769,386.72 | $16,653,964.66 | 2.90 | 2.50 |
 | Core 4 shortlist | $85,381,229.66 | $5,194,033.52 | 2.64 | 2.48 |
 
 ## Core shortlist
@@ -31,7 +31,7 @@
 
 MT5 standard reports use deal `Profit + Commission + Swap`; custom completed-trade ledgers use their adjusted net PnL. Timestamps are retained as exported broker/server time.
 
-Instrument coverage: EURJPY; GBPJPY; USDJPY; USTEC; XAUUSD.
+Instrument coverage: DE40; EURJPY; GBPJPY; USDJPY; USTEC; XAUUSD.
 
 ### Position sizing over time
 
@@ -77,6 +77,7 @@ These exports size from account balance rather than a fixed lot/contract. Their 
 - [Sigma ORB](charts/individual/sigma-orb.png)
 - [Flash ORB](charts/individual/flash-orb.png)
 - [Noise Band Momentum](charts/individual/noise-band-momentum.png)
+- [Noise Band Momentum DE40](charts/individual/noise-band-momentum-de40.png)
 - [FVG Duo](charts/individual/fvg-duo.png)
 - [GotobiFix EURJPY](charts/individual/gotobifix-eurjpy.png)
 - [GotobiFix GBPJPY](charts/individual/gotobifix-gbpjpy.png)

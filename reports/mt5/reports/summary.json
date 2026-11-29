@@ -1,7 +1,7 @@
 {
   "platform": "MT5",
-  "expected_strategies": 19,
-  "parsed_strategies": 19,
+  "expected_strategies": 20,
+  "parsed_strategies": 20,
   "pending_or_missing": [],
   "selected_strategies": [
     "Gold X9 (Very high)",
@@ -10,28 +10,28 @@
     "Gold ORB (RBE)"
   ],
   "all_portfolio_metrics": {
-    "event_count": 79430,
-    "closed_trade_or_exit_deal_count": 41547,
-    "active_days": 1782,
+    "event_count": 80934,
+    "closed_trade_or_exit_deal_count": 42299,
+    "active_days": 1790,
     "first_date": "2020-01-02",
-    "last_date": "2026-11-18",
-    "calendar_span_days": 2513,
-    "total_net_pnl_usd": 292476593.33000004,
-    "average_event_net_pnl_usd": 3682.193042049604,
-    "gross_profit_column_sum_usd": 296217992.54,
+    "last_date": "2026-11-27",
+    "calendar_span_days": 2522,
+    "total_net_pnl_usd": 292769386.72,
+    "average_event_net_pnl_usd": 3617.384371463168,
+    "gross_profit_column_sum_usd": 296508567.97,
     "commission_cashflow_sum_usd": 0.0,
-    "swap_cashflow_sum_usd": -3751811.1,
+    "swap_cashflow_sum_usd": -3749593.1399999997,
     "modeled_cost_adjustment_sum_usd": 10411.89,
-    "daily_profit_factor": 2.9008335371403886,
-    "daily_sharpe_252": 2.501300470456383,
-    "max_drawdown_usd": 16661015.760000028,
-    "net_profit_to_max_drawdown": 17.554547546385585,
-    "positive_active_month_share": 0.7590361445783133,
+    "daily_profit_factor": 2.9012376913999933,
+    "daily_sharpe_252": 2.4986042933821837,
+    "max_drawdown_usd": 16653964.660000004,
+    "net_profit_to_max_drawdown": 17.57956094521939,
+    "positive_active_month_share": 0.7710843373493976,
     "positive_active_year_share": 1.0,
-    "positive_days_share": 0.6492704826038159,
-    "best_day_usd": 10460484.290000001,
+    "positive_days_share": 0.653072625698324,
+    "best_day_usd": 10469842.33,
     "worst_day_usd": -8413865.06,
-    "daily_pnl_std_usd": 1034096.5000792709
+    "daily_pnl_std_usd": 1032223.3162109263
   },
   "recommended_portfolio_metrics": {
     "event_count": 31032,
@@ -46,7 +46,7 @@
     "commission_cashflow_sum_usd": 0.0,
     "swap_cashflow_sum_usd": -1058114.18,
     "modeled_cost_adjustment_sum_usd": 5477.849999999999,
-    "daily_profit_factor": 2.6389262012070978,
+    "daily_profit_factor": 2.6389262012070964,
     "daily_sharpe_252": 2.476078966366851,
     "max_drawdown_usd": 5194033.520000003,
     "net_profit_to_max_drawdown": 16.43832858052097,
@@ -54,7 +54,7 @@
     "positive_active_year_share": 1.0,
     "positive_days_share": 0.7252489748096075,
     "best_day_usd": 2564963.81,
-    "worst_day_usd": -2307883.8499999996,
+    "worst_day_usd": -2307883.85,
     "daily_pnl_std_usd": 307178.26631692116
   }
 }

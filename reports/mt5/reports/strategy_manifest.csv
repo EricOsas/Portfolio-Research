@@ -14,6 +14,7 @@ Opening-Shock Continuation,parsed,MT5 OpeningShockContinuation Trades.xlsx,Trade
 Sigma ORB,parsed,MT5 SigmaORB Trades.xlsx,Trade export parsed successfully.
 Flash ORB,parsed,MT5 FlashORB Trades.xlsx,Trade export parsed successfully.
 Noise Band Momentum,parsed,MT5 NoiseBandMomentum Trades.xlsx,Trade export parsed successfully.
+Noise Band Momentum DE40,parsed,MT5 NoiseBandMomentum DE40 Trades.xlsx,Trade export parsed successfully.
 FVG Duo,parsed,MT5 FVGDuo Trades.xlsx,Trade export parsed successfully.
 GotobiFix EURJPY,parsed,MT5 GotobiFix EURJPY Trades.xlsx,Trade export parsed successfully.
 GotobiFix GBPJPY,parsed,MT5 GotobiFix GBPJPY Trades.xlsx,Trade export parsed successfully.
