@@ -24,6 +24,7 @@
 ![GotobiFix USDJPY](charts/individual/gotobifix-usdjpy.png)
 ![NQ Precision Bot](charts/individual/nq-precision-bot.png)
 ![Noise Band Momentum](charts/individual/noise-band-momentum.png)
+![Noise Band Momentum DE40](charts/individual/noise-band-momentum-de40.png)
 ![Open Drive](charts/individual/open-drive.png)
 ![Opening-Shock Continuation](charts/individual/opening-shock-continuation.png)
 ![Overnight Bias ORB](charts/individual/overnight-bias-orb.png)

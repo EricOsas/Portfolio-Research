@@ -26,13 +26,13 @@ Gold X9 is the binding floor: 0.01 lot is already $9.90 of mean risk, which is 0
 
 | Scenario | Stage 1 risk | Step 2 | Step 3 | Funded | Reach funded | Eval breach | First payout | Funded breach | Median payout days | Expected first payout |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| A. Physical minimum, no scaling | 0.24% | 0.12% | 0.08% | 0.07% | 29.9% | 0.2% | 9.4% | 0.0% | 226 | $18 |
-| B. 0.05%/sleeve, scaled | 0.34% | 0.25% | 0.21% | 0.20% | 76.6% | 0.3% | 51.2% | 0.0% | 214 | $102 |
-| C. 0.125%/sleeve, scaled | 0.57% | 0.50% | 0.50% | 0.50% | 97.2% | 1.7% | 95.4% | 0.6% | 143 | $262 |
-| D. 0.25%/sleeve, scaled | 1.00% | 1.00% | 1.00% | 1.00% | 81.9% | 18.1% | 80.0% | 26.0% | 80 | $345 |
-| E. 0.5%/sleeve, scaled | 2.00% | 2.00% | 2.00% | 2.00% | 52.0% | 48.0% | 47.1% | 84.3% | 40 | $355 |
-| F. Min eval, funded without X9 at 0.125%/sleeve | 0.34% | 0.25% | 0.21% | 0.50% | 76.6% | 0.3% | 56.4% | 0.1% | 210 | $129 |
-| G. Min eval, funded without X9 at 0.25%/sleeve | 0.34% | 0.25% | 0.21% | 1.00% | 76.6% | 0.3% | 62.0% | 6.8% | 206 | $196 |
+| A. Physical minimum, no scaling | 0.24% | 0.12% | 0.08% | 0.07% | 28.3% | 0.3% | 9.3% | 0.0% | 229 | $18 |
+| B. 0.05%/sleeve, scaled | 0.34% | 0.25% | 0.21% | 0.20% | 74.7% | 0.2% | 49.6% | 0.0% | 215 | $98 |
+| C. 0.125%/sleeve, scaled | 0.57% | 0.50% | 0.50% | 0.50% | 96.7% | 1.8% | 94.5% | 0.5% | 144 | $262 |
+| D. 0.25%/sleeve, scaled | 1.00% | 1.00% | 1.00% | 1.00% | 81.3% | 18.7% | 78.9% | 25.7% | 80 | $332 |
+| E. 0.5%/sleeve, scaled | 2.00% | 2.00% | 2.00% | 2.00% | 51.4% | 48.6% | 46.0% | 84.0% | 41 | $354 |
+| F. Min eval, funded without X9 at 0.125%/sleeve | 0.34% | 0.25% | 0.21% | 0.50% | 74.7% | 0.2% | 54.3% | 0.2% | 211 | $124 |
+| G. Min eval, funded without X9 at 0.25%/sleeve | 0.34% | 0.25% | 0.21% | 1.00% | 74.7% | 0.2% | 59.9% | 6.6% | 206 | $190 |
 
 Realized risk is the average of (sum of sleeve dollar risk / start-of-day balance)
 over that stage's trading days, so it shows the minimum-lot distortion directly.
@@ -46,12 +46,12 @@ cannot be scaled down to match the expensive one, so the split is not 50/50.
 
 | Pair | 0.01-lot risk (sleeve 1 / 2) | Total | % of $5k step | Split (1 / 2) | Reach funded | Eval breach | Payout | Funded breach | Balanced risk | Balanced payout | Balanced breach |
 |---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| Gold X9 (Low) + Overnight Bias ORB | $9.90 / $0.61 | $10.51 | 0.21% | 94% / 6% | 26.4% | 0.2% | 8.1% | 0.0% | $19.80 | 30.5% | 0.0% |
+| Gold X9 (Low) + Overnight Bias ORB | $9.90 / $0.61 | $10.51 | 0.21% | 94% / 6% | 23.5% | 0.2% | 7.0% | 0.0% | $19.80 | 25.9% | 0.0% |
 | GotobiFix EURJPY + Overnight Bias ORB | $1.04 / $0.61 | $1.65 | 0.03% | 63% / 37% | 0.0% | 0.0% | 0.0% | 0.0% | $2.08 | 0.0% | 0.0% |
 | GotobiFix USDJPY + Overnight Bias ORB | $1.03 / $0.61 | $1.64 | 0.03% | 63% / 37% | 0.0% | 0.0% | 0.0% | 0.0% | $2.05 | 0.0% | 0.0% |
-| Flash ORB + Overnight Bias ORB | $0.65 / $0.61 | $1.27 | 0.03% | 52% / 48% | 0.0% | 0.0% | 0.0% | 0.0% | $1.31 | 0.0% | 0.0% |
-| Gold ORB (RBE) + Gold X9 (Low) | $8.23 / $9.90 | $18.13 | 0.36% | 45% / 55% | 85.7% | 1.8% | 68.0% | 0.0% | $19.80 | 74.9% | 0.0% |
-| GotobiFix EURJPY + Tokyo Coil | $1.04 / $1.67 | $2.71 | 0.05% | 38% / 62% | 0.0% | 0.0% | 0.0% | 0.0% | $3.34 | 0.0% | 0.0% |
+| Flash ORB + Overnight Bias ORB | $0.65 / $0.61 | $1.26 | 0.03% | 52% / 48% | 0.0% | 0.0% | 0.0% | 0.0% | $1.31 | 0.0% | 0.0% |
+| Gold ORB (RBE) + Gold X9 (Low) | $8.23 / $9.90 | $18.13 | 0.36% | 45% / 55% | 84.6% | 1.9% | 65.7% | 0.0% | $19.80 | 73.3% | 0.0% |
+| GotobiFix EURJPY + Tokyo Coil | $1.04 / $1.67 | $2.71 | 0.05% | 38% / 62% | 0.0% | 0.0% | 0.0% | 0.0% | $3.33 | 0.0% | 0.0% |
 
 "Balanced" sizes both sleeves to the larger one's 0.01-lot risk (a placeable
 whole-lot size for the cheap sleeve), so the book is no longer gold-dominated but
@@ -77,18 +77,18 @@ floor, so gold still overshoots its share.
 
 | Book | Target | Lots | Actual risk | % of $5k | % of $20k | Reach funded | Eval breach | Payout | Funded breach | Median days |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Phase book (4 sleeves) | $25 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.06, GotobiFix USDJPY 0.06, Open Drive 0.16 | $28.36 | 0.57% | 0.14% | 79.9% | 0.8% | 53.5% | 0.0% | 213 |
-| Phase book (4 sleeves) | $50 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.83 | 0.94% | 0.23% | 89.4% | 6.1% | 80.7% | 0.0% | 177 |
-| Phase book (4 sleeves) | $100 | Gold X9 (Low) 0.02, GotobiFix EURJPY 0.24, GotobiFix USDJPY 0.24, Open Drive 0.65 | $94.04 | 1.88% | 0.47% | 76.3% | 23.7% | 75.1% | 8.5% | 93 |
-| Phase book (X9 + OBR pair) | $25 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.20 | $22.13 | 0.44% | 0.11% | 66.2% | 0.2% | 37.4% | 0.0% | 220 |
-| Phase book (X9 + OBR pair) | $50 | Gold X9 (Low) 0.02, Overnight Bias ORB 0.40 | $44.26 | 0.89% | 0.22% | 93.4% | 5.7% | 91.0% | 0.0% | 143 |
-| Phase book (X9 + OBR pair) | $100 | Gold X9 (Low) 0.05, Overnight Bias ORB 0.81 | $99.02 | 1.98% | 0.50% | 74.0% | 26.0% | 72.9% | 16.7% | 70 |
-| Funded book (no gold) | $25 | Flash ORB 0.09, GotobiFix EURJPY 0.06, Tokyo Coil 0.03, Overnight Bias ORB 0.10 | $23.26 | 0.47% | 0.12% | 0.0% | 0.1% | 0.0% | 0.0% | nan |
-| Funded book (no gold) | $50 | Flash ORB 0.19, GotobiFix EURJPY 0.12, Tokyo Coil 0.07, Overnight Bias ORB 0.20 | $48.84 | 0.98% | 0.24% | 39.1% | 1.9% | 15.0% | 0.0% | 230 |
-| Funded book (no gold) | $100 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.68 | 1.95% | 0.49% | 85.2% | 12.0% | 79.6% | 0.4% | 159 |
-| Low-risk book (Flash + OBR) | $25 | Flash ORB 0.19, Overnight Bias ORB 0.20 | $24.65 | 0.49% | 0.12% | 0.1% | 1.3% | 0.0% | 0.0% | nan |
-| Low-risk book (Flash + OBR) | $50 | Flash ORB 0.38, Overnight Bias ORB 0.40 | $49.30 | 0.99% | 0.25% | 37.0% | 11.8% | 17.3% | 0.0% | 218 |
-| Low-risk book (Flash + OBR) | $100 | Flash ORB 0.76, Overnight Bias ORB 0.81 | $99.20 | 1.98% | 0.50% | 62.1% | 35.0% | 56.7% | 7.7% | 146 |
+| Phase book (4 sleeves) | $25 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.06, GotobiFix USDJPY 0.06, Open Drive 0.16 | $28.37 | 0.57% | 0.14% | 77.5% | 0.6% | 51.2% | 0.0% | 215 |
+| Phase book (4 sleeves) | $50 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.85 | 0.94% | 0.23% | 88.9% | 5.9% | 78.8% | 0.0% | 179 |
+| Phase book (4 sleeves) | $100 | Gold X9 (Low) 0.02, GotobiFix EURJPY 0.24, GotobiFix USDJPY 0.24, Open Drive 0.65 | $94.07 | 1.88% | 0.47% | 76.8% | 23.2% | 75.6% | 7.7% | 96 |
+| Phase book (X9 + OBR pair) | $25 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.20 | $22.13 | 0.44% | 0.11% | 63.8% | 0.3% | 34.0% | 0.0% | 221 |
+| Phase book (X9 + OBR pair) | $50 | Gold X9 (Low) 0.02, Overnight Bias ORB 0.40 | $44.26 | 0.89% | 0.22% | 93.8% | 5.2% | 91.1% | 0.1% | 144 |
+| Phase book (X9 + OBR pair) | $100 | Gold X9 (Low) 0.05, Overnight Bias ORB 0.81 | $99.02 | 1.98% | 0.50% | 74.2% | 25.8% | 72.9% | 16.2% | 71 |
+| Funded book (no gold) | $25 | Flash ORB 0.09, GotobiFix EURJPY 0.06, Tokyo Coil 0.03, Overnight Bias ORB 0.10 | $23.24 | 0.46% | 0.12% | 0.0% | 0.0% | 0.0% | 0.0% | nan |
+| Funded book (no gold) | $50 | Flash ORB 0.19, GotobiFix EURJPY 0.12, Tokyo Coil 0.07, Overnight Bias ORB 0.20 | $48.81 | 0.98% | 0.24% | 37.0% | 1.6% | 12.1% | 0.0% | 230 |
+| Funded book (no gold) | $100 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.62 | 1.95% | 0.49% | 84.6% | 12.2% | 78.7% | 0.4% | 162 |
+| Low-risk book (Flash + OBR) | $25 | Flash ORB 0.19, Overnight Bias ORB 0.20 | $24.65 | 0.49% | 0.12% | 0.1% | 1.4% | 0.0% | 0.0% | nan |
+| Low-risk book (Flash + OBR) | $50 | Flash ORB 0.38, Overnight Bias ORB 0.40 | $49.29 | 0.99% | 0.25% | 34.9% | 11.2% | 15.8% | 0.0% | 219 |
+| Low-risk book (Flash + OBR) | $100 | Flash ORB 0.76, Overnight Bias ORB 0.81 | $99.19 | 1.98% | 0.50% | 62.9% | 34.6% | 57.4% | 7.7% | 148 |
 
 Reading: the cheap books only work once they are sized up, and their limit is
 time, not risk. At USD 25 total the cheap pairs pass Step 1 in 96-99% of paths but
@@ -103,9 +103,9 @@ share one path matrix, so the switch is simulated, not multiplied.
 
 | Phase lots (USD 50) | Phase risk | Funded lots (USD 100) | Funded risk | Reach funded | Eval breach | First payout | Funded breach | Median payout days | Expected first payout |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.83 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.68 | 89.6% | 5.9% | 80.9% | 0.5% | 174 | $183 |
+| Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.85 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.62 | 88.7% | 6.2% | 78.6% | 0.2% | 177 | $177 |
 
-Conditional first payout after funding is 90.4%; median payout on successful paths is $210.
+Conditional first payout after funding is 88.6%; median payout on successful paths is $210.
 
 ## Recommended settings (verified against the EA sources)
 

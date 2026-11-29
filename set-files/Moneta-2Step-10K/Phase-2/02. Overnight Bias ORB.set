@@ -6,3 +6,7 @@ EnableTrading=true
 UseFixedSize=true
 FixedLots=0.40
 RiskMoney=24.46
+News_Impact=0
+News_Window=10
+News_Block_Modification=false
+News_Flatten_Before=false

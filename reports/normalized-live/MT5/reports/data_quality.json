@@ -1,6 +1,6 @@
 {
   "platform": "MT5",
-  "trade_count": 41530,
+  "trade_count": 42282,
   "strategies": [
     "FVG Duo",
     "Flash ORB",
@@ -15,6 +15,7 @@
     "GotobiFix USDJPY",
     "NQ Precision Bot",
     "Noise Band Momentum",
+    "Noise Band Momentum DE40",
     "Open Drive",
     "Opening-Shock Continuation",
     "Overnight Bias ORB",
@@ -144,6 +145,15 @@
     {
       "platform": "MT5",
       "strategy": "Noise Band Momentum",
+      "pairing_method": "FIFO by symbol and opposite deal side; no position ID in source export",
+      "max_simultaneous_open_positions_seen": 1,
+      "unmatched_exit_legs": 0,
+      "unclosed_entry_legs": 0,
+      "entry_exit_volume_mismatches": 0
+    },
+    {
+      "platform": "MT5",
+      "strategy": "Noise Band Momentum DE40",
       "pairing_method": "FIFO by symbol and opposite deal side; no position ID in source export",
       "max_simultaneous_open_positions_seen": 1,
       "unmatched_exit_legs": 0,

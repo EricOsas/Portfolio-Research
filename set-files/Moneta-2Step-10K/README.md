@@ -1,7 +1,10 @@
 # Moneta Funded $10,000 2-Step Standard — EA set files
 
-Load one file per chart. The `.set` files only override the sizing, magic and
-enable inputs; every other strategy input keeps its shipped default.
+Load one file per chart. The `.set` files override the sizing, magic and
+enable inputs only; every other strategy input keeps its shipped default.
+They also pin the news guard off (`News_Impact=0`, `News_Flatten_Before=false`)
+because that is the condition the sizing exports were produced under; re-enable
+it deliberately in the terminal once the calendar source is confirmed.
 
 ## Phase-1
 
@@ -23,13 +26,13 @@ Book target USD 50 per trade (actual USD 44.26, 89% of target).
 
 ## Funded
 
-Book target USD 100 per trade (actual USD 97.68, 98% of target).
+Book target USD 100 per trade (actual USD 97.62, 98% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
-| 1 | Flash ORB | USTEC | 0.38 | 24.84 | 770301 |
+| 1 | Flash ORB | USTEC | 0.38 | 24.83 | 770301 |
 | 2 | GotobiFix EURJPY | EURJPY | 0.24 | 24.99 | 770302 |
-| 3 | Tokyo Coil | USDJPY | 0.14 | 23.39 | 770303 |
+| 3 | Tokyo Coil | USDJPY | 0.14 | 23.34 | 770303 |
 | 4 | Overnight Bias ORB | USTEC | 0.40 | 24.46 | 770304 |
 
 ## How to load a stage

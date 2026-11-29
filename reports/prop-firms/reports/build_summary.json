@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-11-24T18:56:40.705068+00:00",
+  "generated_utc": "2026-11-29T19:06:07.349306+00:00",
   "monte_carlo_simulations_per_candidate": 5000,
   "horizon_trading_days": 252,
   "block_length_days": 5,
@@ -35,8 +35,8 @@
     },
     {
       "platform": "MT5",
-      "strategies": 19,
-      "trades": 41530,
+      "strategies": 20,
+      "trades": 42282,
       "selected_books": {
         "live": [
           "Gold ORB (RBE) + Gold X9 (Low) + GotobiFix USDJPY + Tokyo Coil",
@@ -55,13 +55,13 @@
           "Gold ORB (RBE) + Gold X9 (Low) + GotobiFix USDJPY + Opening-Shock Continuation"
         ]
       },
-      "validation_start": "2024-02-19",
-      "validation_end": "2026-11-18"
+      "validation_start": "2024-02-23",
+      "validation_end": "2026-11-27"
     }
   ],
   "global_limitations": [
     "No tick-level replay was run.",
-    "All 10 NT8 and 19 MT5 exports are included (Gold X9 is registered at five mutually exclusive TradeFrequency presets); MT5 cash flows are normalized to per-lot PnL before risk-unit calibration.",
+    "All 10 NT8 and 20 MT5 exports are included (Gold X9 is registered at five mutually exclusive TradeFrequency presets); MT5 cash flows are normalized to per-lot PnL before risk-unit calibration.",
     "Risk units use mean realized loss, not necessarily the initial stop risk.",
     "Prop firm rule boundaries are approximated from exported timestamps."
   ]

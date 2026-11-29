@@ -33,11 +33,11 @@
   "funded": {
     "book": "Flash ORB + GotobiFix EURJPY + Tokyo Coil + Overnight Bias ORB",
     "target_usd": 100.0,
-    "actual_risk_usd": 97.68,
+    "actual_risk_usd": 97.62,
     "sleeves": {
       "Flash ORB": {
         "lots": 0.38,
-        "risk_usd": 24.84
+        "risk_usd": 24.83
       },
       "GotobiFix EURJPY": {
         "lots": 0.24,
@@ -45,7 +45,7 @@
       },
       "Tokyo Coil": {
         "lots": 0.14,
-        "risk_usd": 23.39
+        "risk_usd": 23.34
       },
       "Overnight Bias ORB": {
         "lots": 0.4,
@@ -54,24 +54,25 @@
     }
   },
   "floor_1R": {
-    "FVG Duo": 0.8762,
-    "Flash ORB": 0.6537,
+    "FVG Duo": 0.8728,
+    "Flash ORB": 0.6535,
     "Gold ORB (RBE)": 8.2338,
     "Gold X9 (Extremely low)": 10.1547,
-    "Gold X9 (High)": 11.0211,
+    "Gold X9 (High)": 10.7735,
     "Gold X9 (Low)": 9.8996,
-    "Gold X9 (Moderate)": 11.6535,
-    "Gold X9 (Very high)": 13.09,
+    "Gold X9 (Moderate)": 11.4403,
+    "Gold X9 (Very high)": 12.8701,
     "GotobiFix EURJPY": 1.0411,
     "GotobiFix GBPJPY": 1.4763,
     "GotobiFix USDJPY": 1.0261,
     "NQ Precision Bot": 0.2623,
-    "Noise Band Momentum": 0.6689,
-    "Open Drive": 0.3789,
+    "Noise Band Momentum": 0.7911,
+    "Noise Band Momentum DE40": 0.6231,
+    "Open Drive": 0.3794,
     "Opening-Shock Continuation": 0.5406,
     "Overnight Bias ORB": 0.6114,
-    "Sigma ORB": 0.8332,
-    "Tokyo Coil": 1.6709,
+    "Sigma ORB": 0.8313,
+    "Tokyo Coil": 1.6671,
     "Vault Break": 0.4744
   }
 }
