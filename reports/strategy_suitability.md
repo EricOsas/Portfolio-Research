@@ -6,9 +6,10 @@
 
 **Noise Band Momentum is two streams.** Since v1.16 the EA selects its model with `InpModel`: USTEC
 (registered as "Noise Band Momentum") and DAX ("Noise Band Momentum DE40"). They are one EA and one
-core rule on two different assets, so a book should hold at most one of them as a sleeve. The prop
-screens below use the USTEC stream; the DE40 stream is registered and visible in the raw reports but
-is not yet a sleeve in any modelled book.
+core rule on two different assets and two different sessions, so the book screener counts them as
+independent sleeves and some ranked books list both. Treat that as the same strategy twice: a live
+book should allocate to one stream, not both. The DAX stream trades more often and carries a much
+larger drawdown, so it is the one to use when a book specifically needs a European-hours sleeve.
 
 ## Plain assignments
 

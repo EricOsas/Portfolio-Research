@@ -5,7 +5,7 @@ asset variant) into the repo; make the NBM presets work; sort every prose and do
 prop-firm layer last.
 
 1. **Sources.** All 65 `.mq5`/`.mqh` files under the MT5 terminal's `MQL5/Experts` tree that belong to
-   the 16 shipped EAs were copied over `strategies/mt5/`, replacing the older mirror. The unregistered
+   the 15 EA folders were copied over `strategies/mt5/`, replacing the older mirror. The unregistered
    `Roboquant/RoboquantNoise.mq5` was removed: nothing in the registry or the books references it.
 2. **NoiseBandMomentum 1.16** keeps one core rule and selects its parameter block with `InpModel`:
    `0` NASDAQ (H1, 09:30-16:00 NY, K1-K4, k=1.4, ATR 28, 2R target, 10-bar cap) and `1` DAX 40 (M30,
@@ -31,6 +31,21 @@ prop-firm layer last.
 
 Housekeeping: the generated `EA_STRUCTURE.md` is the 2026-11-21 snapshot; its NBM section now says so
 and points to the current MODEL.md instead of pretending to describe v1.16.
+
+7. **Presets and sweep.** The two NBM runs have their settings beside the EA
+   (`docs/sets/NoiseBandMomentum_USTEC_NASDAQ.set`, `..._DE40_DAX.set`). The X9 manual's dangling
+   `docs/tests/test_lot_sizing.py` references were removed (that harness is not in this repo), the
+   new strategy READMEs were checked against the source property names, and a link scan over every
+   markdown file returned no dead relative link. The unregistered `Roboquant/RoboquantNoise.mq5`
+   was deleted.
+8. **Prop layer.** Re-running the prop calibration moved every `floor_1R` (adding the DE40 export
+   changes the cross-platform split): Noise Band Momentum 0.6689->0.7911 and DE40 0.6231 per 0.01
+   lot; The5ers stage-sizing scenario C is now 96.7% reach / 1.8% evaluation breach / 94.5% first
+   payout / 0.5% funded breach, 144 median days, USD 262 expected. The DAX stream does appear in
+   ranked books (some list both streams); treat them as one strategy and allocate to one.
+9. **CI.** The previous run (46290018142) failed in the report-commit step: rebasing one generated
+   snapshot onto another run's snapshot conflicts on every CSV and PNG. The workflow now stores the
+   run artefacts, resets to the latest main and re-applies them, retrying on a push race.
 
 ## Thirty-fifth pass - 2026-11-25: NBM trades its chart only; Flash entry gate unblocked; brake label
 
