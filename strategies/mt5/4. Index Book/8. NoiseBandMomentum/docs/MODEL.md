@@ -146,7 +146,9 @@ history the terminal actually holds.
 
 Sources: `trades/mt5/MT5 NoiseBandMomentum Trades.xlsx` and
 `trades/mt5/MT5 NoiseBandMomentum DE40 Trades.xlsx`; the daily figures above are recomputed by
-`analysis/build_equity_reports.py` into `reports/mt5/reports/strategy_metrics.csv`.
+`analysis/build_equity_reports.py` into `reports/mt5/reports/strategy_metrics.csv`. The presets that
+reproduce the two runs are `docs/sets/NoiseBandMomentum_USTEC_NASDAQ.set` (`InpModel=0`) and
+`docs/sets/NoiseBandMomentum_DE40_DAX.set` (`InpModel=1`); both pin the news guard off.
 
 ## 8. Limitations, stated plainly
 

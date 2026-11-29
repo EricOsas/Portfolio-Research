@@ -1,0 +1,22 @@
+; ====================================================================
+; NoiseBandMomentum v1.16 - USTEC (NASDAQ model, InpModel=0)
+; Run: 2020.01.01-2026.11.28 | 100,000 USD | 1% risk | 793 round trips
+; Net +209,491.68 | PF 1.38 | max DD 24,672.53 | Sharpe 1.36
+; Export: trades/mt5/MT5 NoiseBandMomentum Trades.xlsx
+; ====================================================================
+
+InpModel=0
+InpMagic=260601
+
+; Reproduces the registered export. Load on the matching symbol; the EA trades the
+; chart it is attached to and selects nothing in Market Watch.
+
+InpRiskPercent=1.0
+InpAllowMinLotOverride=true
+InpSlippage=30
+InpTrailSeconds=300
+
+; The tester has no economic calendar, so the exports were produced with the guard off.
+News_Impact=0
+News_Window=10
+News_Flatten_Before=false

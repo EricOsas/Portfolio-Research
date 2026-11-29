@@ -1,0 +1,22 @@
+; ====================================================================
+; NoiseBandMomentum v1.16 - DE40 (DAX model, InpModel=1)
+; Run: 2020.01.01-2026.11.28 | 100,000 USD | 1% risk | 1,189 round trips
+; Net +362,545.24 | PF 1.25 | max DD 60,484.30 | Sharpe 1.01
+; Export: trades/mt5/MT5 NoiseBandMomentum DE40 Trades.xlsx
+; ====================================================================
+
+InpModel=1
+InpMagic=260602
+
+; Reproduces the registered export. Load on the matching symbol; the EA trades the
+; chart it is attached to and selects nothing in Market Watch.
+
+InpRiskPercent=1.0
+InpAllowMinLotOverride=true
+InpSlippage=30
+InpTrailSeconds=300
+
+; The tester has no economic calendar, so the exports were produced with the guard off.
+News_Impact=0
+News_Window=10
+News_Flatten_Before=false
