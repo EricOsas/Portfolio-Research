@@ -17,8 +17,8 @@
 #property indicator_levelcolor clrGoldenrod
 #define VWP_INDICATOR_CORE
 #include "StrategyEngine.mqh"
-input int AdxPeriod=14;
-input string PaneName="VWAP Pullback ADX";
+input int AdxPeriod=14;                     // ADX averaging period
+input string PaneName="VWAP Pullback ADX";  // Sub-window name
 double values[],colors[];
 datetime ends[];
 double computed[],previousValues[];

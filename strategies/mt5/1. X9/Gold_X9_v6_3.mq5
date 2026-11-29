@@ -26,12 +26,46 @@ enum enum_TradeFrequency {
    Manual_Strategy_Selection = 5  // Manual strategy selection
 };
 
-enum ENUM_NEWS_IMPACT {
-   NEWS_DISABLED   = 0, // Disabled
-   NEWS_RED_ONLY   = 1, // Red-folder only (high impact)
-   NEWS_RED_YELLOW = 2, // Red and yellow-folder (high + medium)
-   NEWS_ALL        = 3  // All impacts (high + medium + low)
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
 };
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 
 enum ENUM_DD_BASIS {
    DD_BASIS_EQUITY  = 0, // Equity (includes open P/L)
@@ -48,19 +82,19 @@ enum ENUM_DD_ACTION {
    DD_ACTION_CLOSE_EVERYTHING = 1  // Close X9 positions and cancel X9 pending orders
 };
 
-input group "==========  1 - Trading Profile  =========="
+input group "1 - Trading Profile"
 input enum_TradeFrequency TradeFrequency = Very_High;       // Portfolio frequency / enabled strategies
 
 input group " "
-input group "==========  2 - Lot Sizing  =========="
+input group "2 - Lot Sizing"
 input enum_lotsizing Lotsizing_Method = Tiered_Lotsizing;   // Lot-sizing method
 input double        TieredLot        = 30.0;               // Tiered sizing factor (>0 to 100; not risk percent)
 input double        RiskScaling      = 1.0;                // Balance-scaled sizing multiplier
 input double        InpFixedBalance  = 0.0;                // Sizing balance (account currency; 0 = actual balance)
 input double        FixedLots        = 0.01;               // Fixed lots per trade (Fixed lots mode only)
 
-input group "  "
-input group "==========  2b - Separate Fixed Lots  =========="
+input group " "
+input group "2b - Separate Fixed Lots"
 input bool   SepLotSize = false;                           // Use separate strategy lots (Fixed lots mode only)
 input double Strat1Lots = 0.01;                            // Strategy 1 - fixed lots
 input double Strat2Lots = 0.01;                            // Strategy 2 - fixed lots
@@ -72,8 +106,8 @@ input double Strat7Lots = 0.01;                            // Strategy 7 - fixed
 input double Strat8Lots = 0.01;                            // Strategy 8 - fixed lots
 input double Strat9Lots = 0.01;                            // Strategy 9 - fixed lots
 
-input group "   "
-input group "==========  3 - Manual Strategy Selection  =========="
+input group " "
+input group "3 - Manual Strategy Selection"
 input bool RunStrat1 = true;                               // Strategy 1 (Manual strategy selection only)
 input bool RunStrat2 = true;                               // Strategy 2 (Manual strategy selection only)
 input bool RunStrat3 = true;                               // Strategy 3 (Manual strategy selection only)
@@ -84,8 +118,8 @@ input bool RunStrat7 = true;                               // Strategy 7 (Manual
 input bool RunStrat8 = true;                               // Strategy 8 (Manual strategy selection only)
 input bool RunStrat9 = true;                               // Strategy 9 (Manual strategy selection only)
 
-input group "    "
-input group "==========  4 - Prop / Execution Adjustments  =========="
+input group " "
+input group "4 - Prop / Execution Adjustments"
 input double AdjustEntry       = 0.0;                     // Entry-price adjustment (broker points; 0 = unchanged)
 input double AdjustSL          = 0.0;                     // Initial stop adjustment (broker points)
 input double AdjustTP          = 0.0;                     // Take-profit adjustment (broker points)
@@ -93,37 +127,35 @@ input double AdjustTrailSL     = 0.0;                     // Trailing-stop adjus
 input double AdjustSalvageExit = 0.0;                     // Salvage-exit adjustment (broker points)
 input double AdjustBreakEven   = 0.0;                     // Break-even adjustment (broker points)
 
-input group "     "
-input group "==========  5 - News Engine (USD | fixed 5m + 5m)  =========="
-input ENUM_NEWS_IMPACT News_Impact = NEWS_DISABLED;        // ForexFactory news impact filter
-input bool News_Block_Entries     = true;                 // Blackout: block new X9 orders
-input bool News_Cancel_Pending    = false;                // Blackout: cancel existing X9 pending orders
-input bool News_Freeze_Management = true;                 // Blackout: pause EA exits, SL/TP and pending maintenance
-input bool News_Flatten_Before    = false;                // Flatten: close X9 positions and cancel pending before news
-input int  News_Flatten_Min       = 5;                    // Flatten lead time (minutes; 0 = at release)
-input bool InpNewsCacheInTester   = false;                // Use the last saved calendar snapshot in the tester (fixed input, deterministic)
+input group " "
+input group "5 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+input bool             News_Flatten_Before     = false;           // Close the position before the release
+input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
 
-input group "      "
-input group "==========  6 - Drawdown Safeguards  =========="
+input group " "
+input group "6 - Drawdown Safeguards"
 input double        MaxDailyDDPercent = 0.0;              // Maximum daily drawdown (%; 0 = disabled)
 input double        MaxTotalDDPercent = 0.0;              // Maximum total drawdown (%; 0 = disabled)
 input ENUM_DD_BASIS DDBasis           = DD_BASIS_EQUITY;   // Drawdown measurement basis
 input ENUM_DD_ACTION DDAction         = DD_ACTION_NO_NEW_TRADES; // Action when a drawdown limit is breached
 input int           InpTotalDDResetID = 0;                 // Increase to explicitly re-arm a latched total-DD lock
 
-input group "       "
-input group "==========  6b - Total Drawdown Reference  =========="
+input group " "
+input group "6b - Total Drawdown Reference"
 input ENUM_DD_MODE DDMode          = DD_MODE_DYNAMIC;     // Total drawdown reference mode
 input double       StaticDDBalance = 0.0;                // Static reference (account currency; 0 = startup basis)
 
-input group "        "
-input group "==========  7 - Chart Display  =========="
+input group " "
+input group "7 - Chart Display"
 input bool  ShowInfoPanel    = true;                      // Show collapsible X9 information panel (live / visual test)
 input bool  ShowGradientBg   = true;                      // Show Navy chart gradient (live / visual test)
 input color GradientEndColor = C'18,42,76';               // Gradient colour - Navy by default
 
-input group "         "
-input group "==========  8 - Execution & Logging  =========="
+input group " "
+input group "8 - Execution & Logging"
 input int    InpMagic          = 647900;                  // Magic base: strategy N owns base+N (1..9), so the last digit is the strategy number
 input string TradeComment     = "X9S";                      // Order comment prefix; the strategy number is appended (X9S1 ... X9S9)
 input bool   InpEnableAuditLog = true;                    // Detailed strategy / order journal logging
@@ -136,15 +168,31 @@ input bool   InpAllowMinLotOverride = true;              // Take the broker mini
 #include "ChartVisuals.mqh"
 
 int OnInit() {
+   SymInitOk = false;
+   if(!X9AccountSupported())
+   {
+      Print("X9_INIT_FAIL: use a retail hedging account; multi-strategy positions cannot be isolated on netting. "
+            "Existing inventory, recovery state and broker protection are retained.");
+      return INIT_FAILED;
+   }
    int clockInit = ClkInit();
    if (clockInit != INIT_SUCCEEDED) return clockInit;
-   if (News_Flatten_Min < 0) {
-      Print("[X9_INPUT] Flatten lead time must be zero or greater.");
-      return INIT_PARAMETERS_INCORRECT;
+   NewsGuardConfigure((int)News_Impact, (int)News_Window, "USD");
+   NewsGuardPoll();
+   if (News_Impact != NEWS_DISABLED)
+   {
+      if ((bool)MQLInfoInteger(MQL_TESTER))
+         Print("[X9_NEWS] The Strategy Tester has no calendar feed: the news guard is inert in backtests. Run it live.");
+      else
+         PrintFormat("[X9_NEWS] NEWS_SETTINGS impact=%d windowMinutes=%d block_modification=%s flatten=%s cancel_pending=%s",
+                     News_Impact, News_Window, News_Block_Modification ? "on" : "off",
+                     News_Flatten_Before ? "on" : "off", News_Cancel_Pending ? "on" : "off");
    }
    if (X9VisualMode()) ChartSetInteger(0, CHART_SHOW_GRID, false);
 
    TradeSym = Symbol();
+   if(!StrategyLeaseAcquire((ulong)InpMagic))
+   {Print("X9_INIT_FAIL executor lease unavailable; another X9 instance may own this scope");return INIT_FAILED;}
    SymPoint = SymbolInfoDouble(TradeSym, SYMBOL_POINT);
    SymDigits = (int)SymbolInfoInteger(TradeSym, SYMBOL_DIGITS);
    if (SymPoint <= 0.0 || SymDigits < 0) return INIT_FAILED;
@@ -239,8 +287,8 @@ int OnInit() {
    X9LoadTotalDDLatch();
    X9ReconcilePendingOrders();
 
+   if(!EventSetTimer(1))return INIT_FAILED;
    SymInitOk = true;
-   EventSetTimer(1);
    DrawGradientBackground();
    RenderInfoPanel();
    PrintFormat("[INIT] Gold X9 v6.3 initialized. BaseMagic=%d, Sym=%s, LotMode=%d, TieredLotEff=%.1f, DDTierDivisor=%.2f, PipFactor=%.5f",
@@ -261,7 +309,8 @@ void OnTick() {
 }
 
 void OnTimer() {
-   RefreshNewsFeed();
+   for(int i=1;i<=9;i++)StrategyCloseDrive((ulong)(InpMagic+i));
+   NewsGuardPoll();
    EvaluateNewsControls();
    EvaluateDrawdownControls();
    X9RestoreCancelledPendingOrders();
@@ -308,11 +357,14 @@ void ExportDealLedger() {
 
 void OnDeinit(const int reason) {
    EventKillTimer();
-   if (reason != REASON_RECOMPILE && reason != REASON_CHARTCHANGE && reason != REASON_PARAMETERS) {
+   if(StrategyLease==INVALID_HANDLE && !MQLInfoInteger(MQL_TESTER))return;
+   if (SymInitOk && X9AccountSupported() && reason != REASON_ACCOUNT && reason != REASON_INITFAILED &&
+       reason != REASON_RECOMPILE && reason != REASON_CHARTCHANGE && reason != REASON_PARAMETERS) {
       CancelAllX9PendingOrders();
    }
    ExportDealLedger();
    DeleteGradientBackground();
    DeleteInfoPanel();
    PrintFormat("[DEINIT] Gold X9 v6.3 exiting, reason=%d", reason);
+   if(StrategyLease!=INVALID_HANDLE){FileClose(StrategyLease);StrategyLease=INVALID_HANDLE;}
 }

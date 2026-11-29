@@ -1,4 +1,4 @@
-// ===== CLK-ADAPTER 1.4 BEGIN ================================================================================
+// ===== CLK-ADAPTER 1.14 BEGIN =================================================================================
 // STANDARD BLOCK - paste verbatim below CLK-CORE. Do not edit per EA.
 //
 // ZERO CONFIGURATION. There are no clock inputs. The EA must not ask the operator what time it is, what
@@ -24,30 +24,30 @@
 //
 // Resolution ladder (first hit wins; the source is always labelled; a resolved mapping is frozen, never re-sampled):
 //   COMPILED  CLK_FORCE_RULE was defined in this EA's source: an explicit, dated code decision. Outranks everything.
-//   PROFILE   Common\Files\clock_profiles.csv: lines  pattern,rule,baseMinutes  (pattern = lowercase substring of
-//             "server company"; rule = NONE|US|EU). Broker knowledge lives in DATA, never in the code.
 //   LEARNED   a profile any standard EA wrote here: Common\Files\clock_profile_<hash>.txt (live/demo run on this server)
 //   LIVE      live only: rule proven from weekly-open history, base from TimeTradeServer()-TimeGMT(), PC clock only as
 //             a sanity bound. Thin history gives LIVE_PROVISIONAL, which needs no trading pause.
-//   ANCHORED  tester: base from the weekly CLOSE constant assuming the weekly close is Friday 17:00 NY, accepted only
+//   ANCHORED  tester: base from the weekly CLOSE constant, accepted only when the OPEN constant independently agrees.
+//             Two labelled shapes: close 17:00 NY with open 17:00/18:00 NY (FX/US week), and close 16:00 NY with
+//             open 18:00 NY (24/5 CFD index, last M15 bar 15:45). A source pin or learned live profile outranks both.
 //   ANCHORED-REF tester: same anchor, but proved on a standard-hours series on the same server because the
-//             traded symbol cannot prove it (European-hours index, early-close index, 24/7 crypto)
-//             if the open constant agrees under a 17:00 or 18:00 NY open. A labelled assumption; a profile outranks it.
+//             traded symbol cannot prove it (European-hours index, early-close index, 24/7 crypto).
+//             A labelled assumption; a profile outranks it.
 //   SEGMENTED tester: the broker changed its clock during the sample, so no single constant fits. Weekly evidence is
 //             grouped into dated (rule, base) segments; the absolute base still rests on the labelled open-hour
 //             assumption, the CHANGES between segments are measured. Every segment needs >= CLK_SEG_MIN_WEEKS weeks.
 //   none      unresolved: no entries, no default offset. The EA says why once, then refuses to guess.
 //
-// ANCHOR AUDIT. The tester's only unprovable fact is "the weekly close is Friday 17:00 NY". A live/demo run knows the
+// ANCHOR AUDIT. The tester's unprovable fact is the weekly close hour (17:00 or 16:00 NY). A live/demo run knows the
 // broker's real offset, so every LIVE resolution also computes what the close anchor WOULD have produced and records
 // the verdict (agree / DISAGREE / n/a) in the log and in the learned profile's 9th field. `tools/clk_audit_report.py`
-// summarises the profiles: any DISAGREE broker needs a clock_profiles.csv line, because its tester runs would be
+// summarises the profiles: any DISAGREE broker needs one live/demo run, because its tester runs would be
 // shifted. That turns "assumed" into "audited on N brokers" without asking anyone for anything.
 //   SHARED-LIVE live only: a fresh, fully recorded LIVE/LIVE-REF proof from another instance on this server,
 //             accepted only when its predicted current offset agrees with the observed live offset.
 //   LIVE-REF  live only: another already-open/selected series proves the rule, with the base measured live.
 //             No reference symbol is added to Market Watch; provisional results are never shared as proof.
-#define CLK_ADAPTER_VERSION "1.12"
+#define CLK_ADAPTER_VERSION "1.14"
 
 // ---- configuration, in code, not in the UI -------------------------------------------------------------
 // Optional: #define CLK_FORCE_RULE CLK_RULE_US and CLK_FORCE_BASE_MINUTES 120 before this block to pin a
@@ -169,7 +169,7 @@ void ClkSetSegments(datetime &from[],int &rules[],int &bases[],int &weeks[],int 
    clkSegN=n;                                   // ClkSetCandidates clears the schedule; restore it
    clkSource="SEGMENTED"; clkProvisional=false; clkOkFlag=true; clkSkew=false;
    clkNote=StringFormat("%d dated segments (%d weeks); absolute base assumes the feed opens %02d:00 NY",n,covered,openNY);
-   ClkJournal(StringFormat("CLK_ASSUMPTION %s; a live/registry profile outranks this",ClkText()));
+   ClkJournal(StringFormat("CLK_ASSUMPTION %s; a learned live profile outranks this",ClkText()));
 }
 bool ClkTrySchedule(datetime &opens[],datetime &closes[])
 {
@@ -463,33 +463,6 @@ bool ClkReadLine(int h,string &line)
    }
    return false;
 }
-int ClkParseRule(string s)
-{
-   StringTrimLeft(s); StringTrimRight(s); StringToUpper(s);
-   if(s=="US") return CLK_RULE_US;
-   if(s=="EU") return CLK_RULE_EU;
-   if(s=="NONE" || s=="FIXED") return CLK_RULE_NONE;
-   return -1;
-}
-bool ClkProfileLookup(int &rule,int &base,string &pattern)     // registry: first matching line wins
-{
-   int h=FileOpen("clock_profiles.csv",FILE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON);
-   if(h==INVALID_HANDLE) return false;
-   string id=AccountInfoString(ACCOUNT_SERVER)+" "+AccountInfoString(ACCOUNT_COMPANY);
-   StringToLower(id);
-   bool found=false; string line;
-   while(!found && ClkReadLine(h,line))
-   {
-      string f[];
-      if(StringSplit(line,',',f)<3) continue;
-      string p=f[0]; StringTrimLeft(p); StringTrimRight(p); StringToLower(p);
-      int rr=ClkParseRule(f[1]); int bb=(int)StringToInteger(f[2]);
-      if(p=="" || StringFind(id,p)<0 || rr<0 || bb<-720 || bb>840 || (bb%15)!=0) continue;
-      rule=rr; base=bb; pattern=p; found=true;
-   }
-   FileClose(h);
-   return found;
-}
 void ClkLearnedWrite()                              // live: hand the verified clock to the tester (shared by every EA on this machine)
 {
 #ifdef CLK_TRACE_WRITER
@@ -589,15 +562,6 @@ void ClkResolve(datetime nowSrv)
    int rule=-1, mo=0, mc=0;
    datetime evOpen[], evClose[];
    int st=ClkEvidence(rule,mo,mc,evOpen,evClose);
-   int prule=0, pbase=0; string ppat="";
-   if(!clkIgnoreProfile && ClkProfileLookup(prule,pbase,ppat))
-   {
-      if(st==1 && rule!=prule)
-      { clkNote="PROFILE_CONFLICT: weekly-open history disagrees with registry entry '"+ppat+"'"; ClkLog("CLK "+clkNote); return; }
-      ClkSetSingle(prule,pbase,"PROFILE"); clkNote="registry entry '"+ppat+"'";
-      ClkJournal(StringFormat("CLK_PROFILE %s from registry entry '%s' (%s); no anchor needed",ClkText(),ppat,ClkProfileFile()));
-      return;
-   }
    if(tester)
    {
       int lrule=0, lbase=0;
@@ -617,8 +581,8 @@ void ClkResolve(datetime nowSrv)
             clkNote=StringFormat("waiting for weekly history to prove the DST rule (%d weeks, status %d)",clkEvWeeks,st);
             return;
          }
-         int ab=CLK_BASE_INVALID, on=0; string used="";
-         ab=ClkBaseFromCloseAnchor(mo,mc,on);
+         int ab=CLK_BASE_INVALID, on=0, cn=0; string used="";
+         ab=ClkBaseFromCloseAnchor(mo,mc,on,cn);
          if(ab!=CLK_BASE_INVALID) used=_Symbol;
          if(ab==CLK_BASE_INVALID) ab=ClkAnchorBase(rule,mo,mc,on,used);   // a standard-hours series on this server
          string src=(used!="" && used!=_Symbol) ? "ANCHORED-REF" : "ANCHORED";
@@ -630,17 +594,17 @@ void ClkResolve(datetime nowSrv)
          if(ab==CLK_BASE_INVALID)
          {
             clkNote="tester clock anchor failed (see Experts log)"; clkGaveUp=true;
-            ClkLog(StringFormat("CLK_GIVE_UP tester history does not fit the accepted weekly shape "
-                                "(close base %+dm, open base %+dm). Only the traded feed is used; "
+            ClkLog(StringFormat("CLK_GIVE_UP tester history does not fit an accepted weekly shape "
+                                "(close base %+dm @17NY/%+dm @16NY, open base %+dm @18NY). Only the traded feed is used; "
                                 "a same-server profile from a verified live run can supply the mapping.",
-                                ClkBaseFromAnchor(mc,17),ClkBaseFromAnchor(mo,18)));
+                                ClkBaseFromAnchor(mc,17),ClkBaseFromAnchor(mc,16),ClkBaseFromAnchor(mo,18)));
             return;
          }
          ClkSetSingle(rule,ab,src);
          clkNote=(used==_Symbol)
-            ? StringFormat("ASSUMPTION: weekly close 17:00 NY, feed opens %d:00 NY; confirm with a live profile",on)
+            ? StringFormat("ASSUMPTION: weekly close %d:00 NY, feed opens %d:00 NY; confirm with a live profile",cn,on)
             : StringFormat("ASSUMPTION: proved on %s (standard hours on this server), traded feed cannot prove it",used);
-         ClkJournal(StringFormat("CLK_ASSUMPTION %s base %+dm; a live/registry profile outranks this",ClkText(),ab));
+         ClkJournal(StringFormat("CLK_ASSUMPTION %s base %+dm; a learned live profile outranks this",ClkText(),ab));
          return;
       }
    }
@@ -737,7 +701,6 @@ void ClkRefresh(datetime nowSrv)
    ClkLog("CLK_MISMATCH "+clkNote);
    if(clkSource=="LIVE" || clkSource=="LIVE-REF" || clkSource=="SHARED-LIVE" || clkProvisional)
    { clkResolved=false; clkProvisional=false; clkRetry=nowSrv+30; }
-   else if(clkSource=="PROFILE") { clkResolved=false; clkIgnoreProfile=true; clkRetry=nowSrv+30; ClkLog("CLK_PROFILE_OVERRIDDEN registry entry contradicts the live offset; re-deriving from live evidence"); }
 }
 // ---- conversions ---------------------------------------------------------------------------------------------------
 // Current UTC from the current server time. Fold hour: resolved with a lower bound (tester: previous resolved UTC;
@@ -769,7 +732,401 @@ datetime ClkUtcToServerTime(datetime utc)
    if(clkSegN>1) return ClkUtcToServerSeg(utc,clkSegFrom,clkSegRule,clkSegBase,clkSegN);
    return ClkUtcToServer(utc,clkRule,clkBase);
 }
-// ===== CLK-ADAPTER 1.2 END ==================================================================================
+// ===== CLK-ADAPTER 1.14 END ==================================================================================
+
+// ===== NEWS-GUARD 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                              NewsGuardCore.mqh   |
+//|  Shared news blackout engine. One source for every EA.           |
+//|                                                                  |
+//|  The EA declares the inputs (same names, same comments, in the   |
+//|  same order) and calls:                                          |
+//|     NewsGuardConfigure(News_Impact, News_Window, "USD");          |
+//|     NewsGuardPoll();                    // init and timer         |
+//|     NewsGuardEntryBlocked()             // gate every entry       |
+//|     NewsGuardBlackout()                 // cancel pendings        |
+//|     NewsGuardModifyPaused(News_Block_Modification)  // trail/SL  |
+//|     NewsGuardPreRelease()               // flatten lead           |
+//|                                                                  |
+//|  The tester is inert: no calendar exists for historical dates, so |
+//|  the guard never changes a backtest. Live, an enabled guard that  |
+//|  cannot read a usable calendar fails closed for entries only.     |
+//+------------------------------------------------------------------+
+#ifndef NEWS_GUARD_CORE_MQH
+#define NEWS_GUARD_CORE_MQH
+
+#define NG_URL        "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+#define NG_BODY       "NewsFeed_ff_weekly.json"
+#define NG_META       "NewsFeed_ff_weekly.meta"
+#define NG_TTL        3600
+#define NG_RETRY      300
+#define NG_STALE_MAX  604800
+
+struct NGEvent
+{
+   datetime timeUTC;
+   string   title;
+   string   impact;
+};
+
+NGEvent  g_ngEvents[];
+int      g_ngImpact        = 0;      // 0 = off
+int      g_ngWindowMinutes = 10;
+string   g_ngCurrencies    = "USD";
+datetime g_ngWeek          = 0;
+datetime g_ngFetchedUtc    = 0;
+ulong    g_ngSuccessMs     = 0;
+ulong    g_ngAttemptMs     = 0;
+int      g_ngStatus        = 0;
+bool     g_ngReady         = false;
+bool     g_ngLogged        = false;
+
+void NewsGuardConfigure(const int impact, const int windowMinutes, const string currencies)
+{
+   g_ngImpact        = impact;
+   g_ngWindowMinutes = (windowMinutes > 0) ? windowMinutes : 10;
+   g_ngCurrencies    = currencies;
+   StringToUpper(g_ngCurrencies);
+   ArrayResize(g_ngEvents, 0);
+   g_ngReady = false;
+   g_ngWeek = 0;
+   g_ngFetchedUtc = 0;
+   g_ngAttemptMs = 0;
+   g_ngLogged = false;
+   g_ngStatus = 0;
+}
+
+bool NewsGuardIsTester()
+{
+   return((bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_OPTIMIZATION));
+}
+
+datetime NewsGuardWeek(datetime ny)
+{
+   MqlDateTime d;
+   TimeToStruct(ny, d);
+   return((datetime)((long)ny / 86400 * 86400) - d.day_of_week * 86400);
+}
+
+string NewsGuardField(const string row, const string key)
+{
+   int p = StringFind(row, "\"" + key + "\"");
+   if(p < 0) return("");
+   p = StringFind(row, ":", p + StringLen(key) + 2);
+   if(p < 0) return("");
+   p++;
+   while(p < StringLen(row) && StringGetCharacter(row, p) <= 32) p++;
+   if(StringGetCharacter(row, p) != '\"') return("");
+   string value = "";
+   bool escape = false;
+   for(int i = p + 1; i < StringLen(row); i++)
+   {
+      ushort c = StringGetCharacter(row, i);
+      if(escape) { value += ShortToString(c); escape = false; continue; }
+      if(c == '\\') { escape = true; continue; }
+      if(c == '\"') return(value);
+      value += ShortToString(c);
+   }
+   return("");
+}
+
+bool NewsGuardIso(const string stamp, datetime &utc)
+{
+   int n = StringLen(stamp);
+   if((n != 25 && n != 20) || StringSubstr(stamp, 4, 1) != "-" || StringSubstr(stamp, 7, 1) != "-"
+      || StringSubstr(stamp, 10, 1) != "T" || StringSubstr(stamp, 13, 1) != ":" || StringSubstr(stamp, 16, 1) != ":") return(false);
+   for(int i = 0; i < 19; i++)
+   {
+      if(i == 4 || i == 7 || i == 10 || i == 13 || i == 16) continue;
+      ushort c = StringGetCharacter(stamp, i);
+      if(c < '0' || c > '9') return(false);
+   }
+   MqlDateTime d = {};
+   d.year = (int)StringToInteger(StringSubstr(stamp, 0, 4));
+   d.mon  = (int)StringToInteger(StringSubstr(stamp, 5, 2));
+   d.day  = (int)StringToInteger(StringSubstr(stamp, 8, 2));
+   d.hour = (int)StringToInteger(StringSubstr(stamp, 11, 2));
+   d.min  = (int)StringToInteger(StringSubstr(stamp, 14, 2));
+   d.sec  = (int)StringToInteger(StringSubstr(stamp, 17, 2));
+   if(d.year < 2000 || d.mon < 1 || d.mon > 12 || d.day < 1 || d.day > 31 || d.hour > 23 || d.min > 59 || d.sec > 59) return(false);
+   datetime local = StructToTime(d);
+   MqlDateTime checked = {};
+   TimeToStruct(local, checked);
+   if(checked.year != d.year || checked.mon != d.mon || checked.day != d.day) return(false);
+   int offset = 0;
+   if(n == 20)
+   {
+      if(StringSubstr(stamp, 19, 1) != "Z") return(false);
+   }
+   else
+   {
+      ushort sign = StringGetCharacter(stamp, 19);
+      if((sign != '+' && sign != '-') || StringSubstr(stamp, 22, 1) != ":") return(false);
+      for(int i = 20; i < 25; i++)
+      {
+         if(i == 22) continue;
+         ushort digit = StringGetCharacter(stamp, i);
+         if(digit < '0' || digit > '9') return(false);
+      }
+      int h = (int)StringToInteger(StringSubstr(stamp, 20, 2));
+      int m = (int)StringToInteger(StringSubstr(stamp, 23, 2));
+      if(h > 14 || m > 59 || (h == 14 && m != 0)) return(false);
+      offset = (h * 60 + m) * 60 * (sign == '+' ? 1 : -1);
+   }
+   utc = local - offset;
+   return(true);
+}
+
+bool NewsGuardCurrency(const string currency)
+{
+   string list = "," + g_ngCurrencies + ",";
+   string c = currency;
+   StringToUpper(c);
+   return(StringFind(list, "," + c + ",") >= 0);
+}
+
+bool NewsGuardImpactAllowed(const string name, string impact)
+{
+   string title = name;
+   StringToUpper(title);
+   StringToUpper(impact);
+   if(StringFind(title, "NEW HOME SALES") >= 0 || StringFind(title, "EXISTING HOME SALES") >= 0
+      || StringFind(title, "PENDING HOME SALES") >= 0 || StringFind(title, "CRUDE OIL") >= 0
+      || (StringFind(title, "EIA") >= 0 && StringFind(title, "STOCK") >= 0)
+      || StringFind(title, "OIL STOCK") >= 0) impact = "MEDIUM";
+   if(g_ngImpact == 1) return(impact == "HIGH");
+   if(g_ngImpact == 2) return(impact == "HIGH" || impact == "MEDIUM");
+   if(g_ngImpact == 3) return(impact == "HIGH" || impact == "MEDIUM" || impact == "LOW");
+   return(false);
+}
+
+bool NewsGuardParse(const string json, const datetime week, NGEvent &items[])
+{
+   ArrayResize(items, 0);
+   string text = json;
+   StringTrimLeft(text);
+   StringTrimRight(text);
+   int size = StringLen(text);
+   if(size < 2 || StringGetCharacter(text, 0) != '[' || StringGetCharacter(text, size - 1) != ']') return(false);
+   int start = -1, dated = 0;
+   bool quoted = false, escape = false;
+   for(int i = 1; i < size - 1; i++)
+   {
+      ushort c = StringGetCharacter(text, i);
+      if(quoted)
+      {
+         if(escape) escape = false;
+         else if(c == '\\') escape = true;
+         else if(c == '\"') quoted = false;
+         continue;
+      }
+      if(c == '\"') { quoted = true; continue; }
+      if(c == '{') { if(start >= 0) return(false); start = i; continue; }
+      if(c != '}') continue;
+      if(start < 0) return(false);
+      string row = StringSubstr(text, start, i - start + 1);
+      start = -1;
+      string currency = NewsGuardField(row, "country");
+      string impact   = NewsGuardField(row, "impact");
+      string stamp    = NewsGuardField(row, "date");
+      string title    = NewsGuardField(row, "title");
+      if(currency == "" || impact == "" || stamp == "" || title == "") return(false);
+      datetime utc = 0;
+      if(!NewsGuardIso(stamp, utc) || NewsGuardWeek(ClkUtcToNy(utc)) != week) return(false);
+      dated++;
+      if(NewsGuardCurrency(currency) && NewsGuardImpactAllowed(title, impact))
+      {
+         int n = ArraySize(items);
+         ArrayResize(items, n + 1);
+         items[n].timeUTC = utc;
+         items[n].title   = title;
+         items[n].impact  = impact;
+      }
+   }
+   return(dated > 0 && start < 0 && !quoted);
+}
+
+bool NewsGuardReadCache(string &json, datetime &fetchedUtc)
+{
+   json = "";
+   fetchedUtc = 0;
+   int meta = FileOpen(NG_META, FILE_READ | FILE_TXT | FILE_COMMON);
+   if(meta != INVALID_HANDLE)
+   {
+      string line = FileReadString(meta);
+      FileClose(meta);
+      long stamp = (long)StringToInteger(line);
+      if(stamp > 0) fetchedUtc = (datetime)stamp;
+   }
+   int body = FileOpen(NG_BODY, FILE_READ | FILE_BIN | FILE_COMMON);
+   if(body != INVALID_HANDLE)
+   {
+      ulong size = FileSize(body);
+      if(size > 8 && size < 4000000)
+      {
+         uchar raw[];
+         ArrayResize(raw, (int)size);
+         if(FileReadArray(body, raw, 0, (int)size) == (int)size)
+            json = CharArrayToString(raw, 0, (int)size, CP_UTF8);
+      }
+      FileClose(body);
+   }
+   if(StringLen(json) < 8) { json = ""; return(false); }
+   return(fetchedUtc > 0 && TimeGMT() >= fetchedUtc && TimeGMT() - fetchedUtc <= NG_STALE_MAX);
+}
+
+void NewsGuardWriteCache(const string json, const datetime fetchedUtc)
+{
+   if(StringLen(json) < 8) return;
+   int body = FileOpen(NG_BODY, FILE_WRITE | FILE_BIN | FILE_COMMON);
+   if(body == INVALID_HANDLE) return;
+   uchar raw[];
+   int len = StringToCharArray(json, raw, 0, -1, CP_UTF8);
+   if(len > 1) FileWriteArray(body, raw, 0, len - 1);
+   FileClose(body);
+   int meta = FileOpen(NG_META, FILE_WRITE | FILE_TXT | FILE_COMMON);
+   if(meta == INVALID_HANDLE) return;
+   FileWriteString(meta, IntegerToString((long)fetchedUtc));
+   FileClose(meta);
+}
+
+int NewsGuardFetch(string &json, datetime &fetchedUtc)
+{
+   json = "";
+   int status = 0;
+   datetime now = TimeGMT();
+   bool haveCache = NewsGuardReadCache(json, fetchedUtc);
+   if(haveCache && now >= fetchedUtc && now - fetchedUtc < NG_TTL) return(200);
+   if(!(bool)TerminalInfoInteger(TERMINAL_CONNECTED)) return(haveCache ? 200 : 0);
+   char request[], response[];
+   string headers;
+   ResetLastError();
+   status = WebRequest("GET", NG_URL, "User-Agent: Mozilla/5.0\r\nAccept: application/json\r\n", 5000, request, response, headers);
+   int error = GetLastError();
+   if(status == 200 && ArraySize(response) > 8)
+   {
+      string payload = CharArrayToString(response, 0, -1, CP_UTF8);
+      NGEvent validated[];
+      if(StringLen(payload) > 8
+         && NewsGuardParse(payload, NewsGuardWeek(ClkUtcToNy(now)), validated))
+      {
+         json = payload;
+         fetchedUtc = TimeGMT();
+         NewsGuardWriteCache(payload, fetchedUtc);
+         return(200);
+      }
+      status = -3; // Invalid responses never overwrite a last-good snapshot.
+   }
+   if(haveCache) return(200);
+   return(status > 0 ? status : -error);
+}
+
+bool NewsGuardFeedOK()
+{
+   datetime now = TimeGMT();
+   return(g_ngReady && g_ngWeek == NewsGuardWeek(ClkUtcToNy(now))
+          && g_ngFetchedUtc > 0 && now >= g_ngFetchedUtc && now - g_ngFetchedUtc <= NG_STALE_MAX);
+}
+
+void NewsGuardPoll()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester()) return;
+   ulong tick = GetTickCount64();
+   if(g_ngAttemptMs > 0 && tick - g_ngAttemptMs < (ulong)(NewsGuardFeedOK() ? 1800000 : 300000)) return;
+   g_ngAttemptMs = tick;
+   string payload;
+   datetime fetched = 0;
+   int status = NewsGuardFetch(payload, fetched);
+   if(status != 200)
+   {
+      g_ngStatus = status;
+      if(!g_ngLogged)
+      {
+         PrintFormat("NEWS_UNAVAILABLE ForexFactory calendar status %d; new entries stay blocked until it is readable", status);
+         g_ngLogged = true;
+      }
+      return;
+   }
+   datetime week = NewsGuardWeek(ClkUtcToNy(TimeGMT()));
+   NGEvent found[];
+   if(!NewsGuardParse(payload, week, found))
+   {
+      g_ngReady = false;
+      g_ngStatus = -3;
+      if(!g_ngLogged)
+      {
+         Print("NEWS_UNAVAILABLE ForexFactory payload invalid or for another week; new entries stay blocked");
+         g_ngLogged = true;
+      }
+      return;
+   }
+   ArrayResize(g_ngEvents, ArraySize(found));
+   for(int k = 0; k < ArraySize(found); k++) g_ngEvents[k] = found[k];
+   g_ngReady = true;
+   g_ngWeek = week;
+   g_ngFetchedUtc = fetched;
+   g_ngSuccessMs = GetTickCount64();
+   g_ngStatus = 200;
+   if(!g_ngLogged)
+   {
+      PrintFormat("NEWS_READY ForexFactory calendar: %d %s release(s) this week", ArraySize(g_ngEvents), g_ngCurrencies);
+      g_ngLogged = true;
+   }
+}
+
+int NewsGuardHalfWindow()
+{
+   return(g_ngWindowMinutes * 30);
+}
+
+bool NewsGuardBlackout()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester() || !NewsGuardFeedOK()) return(false);
+   datetime nowUtc = TimeGMT();
+   int half = NewsGuardHalfWindow();
+   for(int i = 0; i < ArraySize(g_ngEvents); i++)
+   {
+      datetime eventUtc = g_ngEvents[i].timeUTC;
+      if(nowUtc >= eventUtc - half && nowUtc <= eventUtc + half) return(true);
+   }
+   return(false);
+}
+
+bool NewsGuardPreRelease()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester() || !NewsGuardFeedOK()) return(false);
+   datetime nowUtc = TimeGMT();
+   int half = NewsGuardHalfWindow();
+   for(int i = 0; i < ArraySize(g_ngEvents); i++)
+   {
+      datetime eventUtc = g_ngEvents[i].timeUTC;
+      if(nowUtc >= eventUtc - half && nowUtc < eventUtc) return(true);
+   }
+   return(false);
+}
+
+bool NewsGuardEntryBlocked()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester()) return(false);
+   if(!NewsGuardFeedOK()) return(true);
+   return(NewsGuardBlackout());
+}
+
+bool NewsGuardModifyPaused(const bool userSetting)
+{
+   return(userSetting && NewsGuardBlackout());
+}
+
+string NewsGuardStatus()
+{
+   if(g_ngImpact == 0) return("off");
+   if(NewsGuardIsTester()) return("tester inert");
+   if(!NewsGuardFeedOK()) return(StringFormat("calendar unavailable (%d)", g_ngStatus));
+   return(StringFormat("%d events, %s, %dm", ArraySize(g_ngEvents), g_ngCurrencies, g_ngWindowMinutes));
+}
+
+#endif // NEWS_GUARD_CORE_MQH
+// ===== NEWS-GUARD 2.0 END =====
 #ifndef TC_EXECUTION_RUNTIME
 #define TC_EXECUTION_RUNTIME
 bool TcHistoryRisk(ulong id,double &entry,double &stop,int &direction,double &exit_price,datetime &exit_time)
@@ -866,18 +1223,6 @@ double LotsFor(double rf, double entry, double stop)
    if(lots < vmin) return 0;
    return MathMin(lots, vmax);
 }
-// ---------------- trade log --------------------------------------------------------------------------
-int logh = INVALID_HANDLE;
-void LogTrade(Sleeve &s, datetime exit_srv, double exit_px, string why, double profit, double comm, double swap, double R)
-{
-   if(logh==INVALID_HANDLE) return;
-   if(logh == INVALID_HANDLE) return;
-   FileWrite(logh, s.name, TimeToString(s.entry_srv, TIME_DATE | TIME_SECONDS), TimeToString(exit_srv, TIME_DATE | TIME_SECONDS),
-             s.dir == 1 ? "long" : "short", DoubleToString(s.entry, _Digits), DoubleToString(s.stop, _Digits),
-             DoubleToString(exit_px, _Digits), why, DoubleToString(s.lots, 2), DoubleToString(s.rf, 4),
-             DoubleToString(profit, 2), DoubleToString(comm, 2), DoubleToString(swap, 2), DoubleToString(R, 4),
-             DoubleToString(AccountInfoDouble(ACCOUNT_BALANCE), 2));
-}
 bool PositionOf(long magic, ulong &ticket)
 {
    for(int i = PositionsTotal() - 1; i >= 0; i--)
@@ -898,7 +1243,7 @@ void DeletePendings(long magic)
          OrderGetString(ORDER_SYMBOL) == _Symbol && OrderGetInteger(ORDER_MAGIC) == magic) trade.OrderDelete(t);
    }
 }
-// when a sleeve's tracked position is gone: read its closing deal(s), log, store R
+// When a sleeve is gone, verify complete broker closure and retain R for the equity brake.
 void Reconcile(Sleeve &s, string why_if_ours)
 {
    if(!MQLInfoInteger(MQL_TESTER) && !tcRecoveryReady)return;
@@ -906,7 +1251,7 @@ void Reconcile(Sleeve &s, string why_if_ours)
    ulong t;
    if(PositionOf(s.magic, t)) return;
    if(!HistorySelectByPosition(s.pos_id)) return;
-   double profit = 0, comm = 0, swap = 0, exit_px = 0, vol = 0, entered = 0; datetime exit_t = 0; string why = why_if_ours;
+   double exit_px = 0, vol = 0, entered = 0; datetime exit_t = 0;
    for(int i = 0; i < HistoryDealsTotal(); i++)
    {
       ulong d = HistoryDealGetTicket(i);
@@ -918,15 +1263,11 @@ void Reconcile(Sleeve &s, string why_if_ours)
          if((ulong)HistoryDealGetInteger(d,DEAL_MAGIC)!=s.magic)return;
          entered+=HistoryDealGetDouble(d,DEAL_VOLUME);
       }
-      profit += HistoryDealGetDouble(d, DEAL_PROFIT);
-      comm   += HistoryDealGetDouble(d, DEAL_COMMISSION);
-      swap   += HistoryDealGetDouble(d, DEAL_SWAP);
       if(entry_kind == DEAL_ENTRY_OUT || entry_kind == DEAL_ENTRY_OUT_BY)
       {
          double v = HistoryDealGetDouble(d, DEAL_VOLUME);
          exit_px += HistoryDealGetDouble(d, DEAL_PRICE) * v; vol += v;
          exit_t = (datetime)HistoryDealGetInteger(d, DEAL_TIME);
-         if(HistoryDealGetInteger(d, DEAL_REASON) == DEAL_REASON_SL) why = "stop";
       }
    }
    // Position disappearance can precede deal-history hydration. Retain ownership
@@ -937,37 +1278,20 @@ void Reconcile(Sleeve &s, string why_if_ours)
    int n = ArraySize(s.closedR);
    ArrayResize(s.closedR, n + 1); ArrayResize(s.closedExit, n + 1);
    s.closedR[n] = R; s.closedExit[n] = exit_t;
-   LogTrade(s, exit_t, exit_px, why, profit, comm, swap, R);
    s.pos_id = 0;
-   s.close_order=0;s.close_volume=0;
-}
-bool TcCloseSettled(long state,double before,double current,double filled,double step)
-{
-   bool terminal=state==ORDER_STATE_FILLED || state==ORDER_STATE_CANCELED || state==ORDER_STATE_REJECTED || state==ORDER_STATE_EXPIRED;
-   return terminal && current<=before-filled+step*.5;
 }
 void CloseSleeve(Sleeve &s, string why)
 {
    ulong t;
    if(PositionOf(s.magic, t))
    {
-      double volume=PositionGetDouble(POSITION_VOLUME);
-      if(s.close_order>0)
-      {
-         if(OrderSelect(s.close_order))return;
-         if(!HistoryOrderSelect(s.close_order))return;
-         long state=HistoryOrderGetInteger(s.close_order,ORDER_STATE);
-         double filled=HistoryOrderGetDouble(s.close_order,ORDER_VOLUME_INITIAL)-HistoryOrderGetDouble(s.close_order,ORDER_VOLUME_CURRENT);
-         if(!TcCloseSettled(state,s.close_volume,volume,filled,SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)))return;
-         s.close_order=0;
-      }
+      // Native request-boundary checkpoint owns settlement across restart.
       trade.SetExpertMagicNumber(s.magic);
       bool sent=trade.PositionClose(t, DeviationPts);
       uint code=trade.ResultRetcode();
       if(sent && (code==TRADE_RETCODE_DONE || code==TRADE_RETCODE_DONE_PARTIAL || code==TRADE_RETCODE_PLACED))
       {
-         s.close_order=trade.ResultOrder();s.close_volume=volume;
-         if(!MQLInfoInteger(MQL_TESTER))PrintFormat("TC_CLOSE_REQUEST position=%I64u reason=%s order=%I64u NY=%s",t,why,s.close_order,TimeToString(NYNow(),TIME_DATE|TIME_SECONDS));
+         if(!MQLInfoInteger(MQL_TESTER))PrintFormat("TC_CLOSE_REQUEST position=%I64u reason=%s order=%I64u NY=%s",t,why,trade.ResultOrder(),TimeToString(NYNow(),TIME_DATE|TIME_SECONDS));
       }
       else PrintFormat("TC_CLOSE_RETRY position=%I64u reason=%s retcode=%u detail=%s",t,why,code,trade.ResultRetcodeDescription());
    }
@@ -979,20 +1303,12 @@ void Adopt(Sleeve &s, datetime session)
 {
    ulong t;
    if(s.pos_id != 0 || !PositionOf(s.magic, t)) return;
-   s.close_order=0;s.close_volume=0;
    s.pos_id = (ulong)PositionGetInteger(POSITION_IDENTIFIER);
    s.dir = PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY ? 1 : -1;
    s.entry = PositionGetDouble(POSITION_PRICE_OPEN);
    s.stop = PositionGetDouble(POSITION_SL);
    s.entry_srv = (datetime)PositionGetInteger(POSITION_TIME);
    s.lots = PositionGetDouble(POSITION_VOLUME);
-   // print flatten: the trade day's first USD release before noon, if it comes after the entry
-   datetime tday = SessionOf(NewYorkFromServer(s.entry_srv)) + 86400;
-   datetime ev = UseNewsFlatten ? EventOn(tday) : 0;
-   datetime entry_ny = NewYorkFromServer(s.entry_srv);
-   s.flat_srv = 0;
-   if(ev > 0 && MinOfDay(ev) < 12 * 60 && ev > entry_ny - (entry_ny % 300))   // release slot after the entry slot (as Python)
-      s.flat_srv = ServerFromNewYork(ev - NewsExitLeadMinutes * 60);
 }
 void TcReportEntry(bool accepted,string side)
 {
@@ -1002,7 +1318,7 @@ void TcReportEntry(bool accepted,string side)
 }
 void TcArmC1(double high,double low,double spread)
 {
-   if(!EnableC1 || S1.pos_id!=0 || !tcRecoveryReady) return;
+   if(!EnableC1 || S1.pos_id!=0 || !tcRecoveryReady || NewsGuardEntryBlocked()) return;
    double bid=SymbolInfoDouble(_Symbol,SYMBOL_BID),ask=SymbolInfoDouble(_Symbol,SYMBOL_ASK);
    double pt=SymbolInfoDouble(_Symbol,SYMBOL_POINT);
    double relative=RelWidth(high-low);
@@ -1019,16 +1335,64 @@ void TcArmC1(double high,double low,double spread)
     if(long_out || short_out)
    {
       // already outside at 23:00: Python enters at the 23:00 bar's open (max(level, open))
-      if(long_out && lb > 0) TcReportEntry(trade.Buy(lb, _Symbol, 0, low, 0, "C1"),"BUY market");
-      else if(short_out && ls > 0) TcReportEntry(trade.Sell(ls, _Symbol, 0, high, 0, "C1"),"SELL market");
+      if(long_out && lb > 0) TcReportEntry(trade.Buy(lb, _Symbol, 0, low, 0, "TokyoCoil C1"),"BUY market");
+      else if(short_out && ls > 0) TcReportEntry(trade.Sell(ls, _Symbol, 0, high, 0, "TokyoCoil C1"),"SELL market");
    }
    else
    {
       if((SymbolInfoInteger(_Symbol,SYMBOL_EXPIRATION_MODE)&SYMBOL_EXPIRATION_SPECIFIED)==0)
       {Print("TC_ENTRY_BLOCKED broker does not support exact pending expiry");return;}
       datetime expiry=ServerFromNewYork(SessionOf(NYNow())+86400+3*3600);
-      if(lb > 0) TcReportEntry(trade.BuyStop(lb, buy_px, _Symbol, low, 0, ORDER_TIME_SPECIFIED, expiry, "C1"),"BUY stop");
-      if(ls > 0) TcReportEntry(trade.SellStop(ls, sell_px, _Symbol, high, 0, ORDER_TIME_SPECIFIED, expiry, "C1"),"SELL stop");
+      if(lb > 0) TcReportEntry(trade.BuyStop(lb, buy_px, _Symbol, low, 0, ORDER_TIME_SPECIFIED, expiry, "TokyoCoil C1"),"BUY stop");
+      if(ls > 0) TcReportEntry(trade.SellStop(ls, sell_px, _Symbol, high, 0, ORDER_TIME_SPECIFIED, expiry, "TokyoCoil C1"),"SELL stop");
+   }
+}
+
+void StrategyCloseDrive(ulong magic)
+{
+   string prefix=StrategyScope(magic)+".C";
+   // Touch metadata too: terminal globals otherwise expire after four idle weeks.
+   for(int i=GlobalVariablesTotal()-1;i>=0;i--)
+   {
+      string name=GlobalVariableName(i);
+      if(StringFind(name,prefix)!=0)continue;
+      double value=GlobalVariableGet(name);
+      int suffix=StringLen(name)-5;
+      if(suffix<0 || StringSubstr(name,suffix)!=".want" || value!=1)continue;
+      string key=StringSubstr(name,0,suffix);
+      ulong id=(ulong)StringToInteger(StringSubstr(key,StringLen(prefix)));
+      ulong ticket=StrategyCloseU64(key+".t");
+      if(id==0 || ticket==0 || GlobalVariableGet(key+".v")!=2 || !StrategyCloseScopeMatches(key))continue;
+      if(PositionSelectByTicket(ticket))
+      {
+         if((ulong)PositionGetInteger(POSITION_IDENTIFIER)!=id ||
+            PositionGetString(POSITION_SYMBOL)!=_Symbol || (ulong)PositionGetInteger(POSITION_MAGIC)!=magic ||
+            PositionGetInteger(POSITION_TYPE)!=(long)GlobalVariableGet(key+".side"))continue;
+         trade.SetExpertMagicNumber(magic);
+         if(!trade.PositionClose(ticket,DeviationPts))continue;
+      }
+      else
+      {
+         bool remains=false;
+         for(int p=PositionsTotal()-1;p>=0;p--)
+         {
+            ulong t=PositionGetTicket(p);
+            if(t>0 && (ulong)PositionGetInteger(POSITION_IDENTIFIER)==id)remains=true;
+         }
+         if(remains)continue;
+         for(int o=OrdersTotal()-1;o>=0;o--)
+         {
+            ulong t=OrderGetTicket(o);
+            if(t>0 && (ulong)OrderGetInteger(ORDER_POSITION_ID)==id)remains=true;
+         }
+         if(remains)continue;
+         double entered=0,exited=0;
+         if(!StrategyCloseHistory(id,magic,(long)GlobalVariableGet(key+".side"),entered,exited) ||
+            MathAbs(entered-GlobalVariableGet(key+".entered"))>SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*.01 ||
+            MathAbs(entered-exited)>SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*.01)continue;
+         if(GlobalVariableCheck(key+".active") && !StrategyCloseEvidence(key,0,id,magic))continue;
+         GlobalVariableDel(key+".active");GlobalVariableDel(key+".want");GlobalVariablesFlush();
+      }
    }
 }
 

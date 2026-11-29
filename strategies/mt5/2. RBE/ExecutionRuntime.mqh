@@ -1,4 +1,4 @@
-// ===== CLK-ADAPTER 1.4 BEGIN ================================================================================
+// ===== CLK-ADAPTER 1.14 BEGIN =================================================================================
 // STANDARD BLOCK - paste verbatim below CLK-CORE. Do not edit per EA.
 //
 // ZERO CONFIGURATION. There are no clock inputs. The EA must not ask the operator what time it is, what
@@ -24,30 +24,30 @@
 //
 // Resolution ladder (first hit wins; the source is always labelled; a resolved mapping is frozen, never re-sampled):
 //   COMPILED  CLK_FORCE_RULE was defined in this EA's source: an explicit, dated code decision. Outranks everything.
-//   PROFILE   Common\Files\clock_profiles.csv: lines  pattern,rule,baseMinutes  (pattern = lowercase substring of
-//             "server company"; rule = NONE|US|EU). Broker knowledge lives in DATA, never in the code.
 //   LEARNED   a profile any standard EA wrote here: Common\Files\clock_profile_<hash>.txt (live/demo run on this server)
 //   LIVE      live only: rule proven from weekly-open history, base from TimeTradeServer()-TimeGMT(), PC clock only as
 //             a sanity bound. Thin history gives LIVE_PROVISIONAL, which needs no trading pause.
-//   ANCHORED  tester: base from the weekly CLOSE constant assuming the weekly close is Friday 17:00 NY, accepted only
+//   ANCHORED  tester: base from the weekly CLOSE constant, accepted only when the OPEN constant independently agrees.
+//             Two labelled shapes: close 17:00 NY with open 17:00/18:00 NY (FX/US week), and close 16:00 NY with
+//             open 18:00 NY (24/5 CFD index, last M15 bar 15:45). A source pin or learned live profile outranks both.
 //   ANCHORED-REF tester: same anchor, but proved on a standard-hours series on the same server because the
-//             traded symbol cannot prove it (European-hours index, early-close index, 24/7 crypto)
-//             if the open constant agrees under a 17:00 or 18:00 NY open. A labelled assumption; a profile outranks it.
+//             traded symbol cannot prove it (European-hours index, early-close index, 24/7 crypto).
+//             A labelled assumption; a profile outranks it.
 //   SEGMENTED tester: the broker changed its clock during the sample, so no single constant fits. Weekly evidence is
 //             grouped into dated (rule, base) segments; the absolute base still rests on the labelled open-hour
 //             assumption, the CHANGES between segments are measured. Every segment needs >= CLK_SEG_MIN_WEEKS weeks.
 //   none      unresolved: no entries, no default offset. The EA says why once, then refuses to guess.
 //
-// ANCHOR AUDIT. The tester's only unprovable fact is "the weekly close is Friday 17:00 NY". A live/demo run knows the
+// ANCHOR AUDIT. The tester's unprovable fact is the weekly close hour (17:00 or 16:00 NY). A live/demo run knows the
 // broker's real offset, so every LIVE resolution also computes what the close anchor WOULD have produced and records
 // the verdict (agree / DISAGREE / n/a) in the log and in the learned profile's 9th field. `tools/clk_audit_report.py`
-// summarises the profiles: any DISAGREE broker needs a clock_profiles.csv line, because its tester runs would be
+// summarises the profiles: any DISAGREE broker needs one live/demo run, because its tester runs would be
 // shifted. That turns "assumed" into "audited on N brokers" without asking anyone for anything.
 //   SHARED-LIVE live only: a fresh, fully recorded LIVE/LIVE-REF proof from another instance on this server,
 //             accepted only when its predicted current offset agrees with the observed live offset.
 //   LIVE-REF  live only: another already-open/selected series proves the rule, with the base measured live.
 //             No reference symbol is added to Market Watch; provisional results are never shared as proof.
-#define CLK_ADAPTER_VERSION "1.12"
+#define CLK_ADAPTER_VERSION "1.14"
 
 // ---- configuration, in code, not in the UI -------------------------------------------------------------
 // Optional: #define CLK_FORCE_RULE CLK_RULE_US and CLK_FORCE_BASE_MINUTES 120 before this block to pin a
@@ -169,7 +169,7 @@ void ClkSetSegments(datetime &from[],int &rules[],int &bases[],int &weeks[],int 
    clkSegN=n;                                   // ClkSetCandidates clears the schedule; restore it
    clkSource="SEGMENTED"; clkProvisional=false; clkOkFlag=true; clkSkew=false;
    clkNote=StringFormat("%d dated segments (%d weeks); absolute base assumes the feed opens %02d:00 NY",n,covered,openNY);
-   ClkJournal(StringFormat("CLK_ASSUMPTION %s; a live/registry profile outranks this",ClkText()));
+   ClkJournal(StringFormat("CLK_ASSUMPTION %s; a learned live profile outranks this",ClkText()));
 }
 bool ClkTrySchedule(datetime &opens[],datetime &closes[])
 {
@@ -463,33 +463,6 @@ bool ClkReadLine(int h,string &line)
    }
    return false;
 }
-int ClkParseRule(string s)
-{
-   StringTrimLeft(s); StringTrimRight(s); StringToUpper(s);
-   if(s=="US") return CLK_RULE_US;
-   if(s=="EU") return CLK_RULE_EU;
-   if(s=="NONE" || s=="FIXED") return CLK_RULE_NONE;
-   return -1;
-}
-bool ClkProfileLookup(int &rule,int &base,string &pattern)     // registry: first matching line wins
-{
-   int h=FileOpen("clock_profiles.csv",FILE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON);
-   if(h==INVALID_HANDLE) return false;
-   string id=AccountInfoString(ACCOUNT_SERVER)+" "+AccountInfoString(ACCOUNT_COMPANY);
-   StringToLower(id);
-   bool found=false; string line;
-   while(!found && ClkReadLine(h,line))
-   {
-      string f[];
-      if(StringSplit(line,',',f)<3) continue;
-      string p=f[0]; StringTrimLeft(p); StringTrimRight(p); StringToLower(p);
-      int rr=ClkParseRule(f[1]); int bb=(int)StringToInteger(f[2]);
-      if(p=="" || StringFind(id,p)<0 || rr<0 || bb<-720 || bb>840 || (bb%15)!=0) continue;
-      rule=rr; base=bb; pattern=p; found=true;
-   }
-   FileClose(h);
-   return found;
-}
 void ClkLearnedWrite()                              // live: hand the verified clock to the tester (shared by every EA on this machine)
 {
 #ifdef CLK_TRACE_WRITER
@@ -589,15 +562,6 @@ void ClkResolve(datetime nowSrv)
    int rule=-1, mo=0, mc=0;
    datetime evOpen[], evClose[];
    int st=ClkEvidence(rule,mo,mc,evOpen,evClose);
-   int prule=0, pbase=0; string ppat="";
-   if(!clkIgnoreProfile && ClkProfileLookup(prule,pbase,ppat))
-   {
-      if(st==1 && rule!=prule)
-      { clkNote="PROFILE_CONFLICT: weekly-open history disagrees with registry entry '"+ppat+"'"; ClkLog("CLK "+clkNote); return; }
-      ClkSetSingle(prule,pbase,"PROFILE"); clkNote="registry entry '"+ppat+"'";
-      ClkJournal(StringFormat("CLK_PROFILE %s from registry entry '%s' (%s); no anchor needed",ClkText(),ppat,ClkProfileFile()));
-      return;
-   }
    if(tester)
    {
       int lrule=0, lbase=0;
@@ -617,8 +581,8 @@ void ClkResolve(datetime nowSrv)
             clkNote=StringFormat("waiting for weekly history to prove the DST rule (%d weeks, status %d)",clkEvWeeks,st);
             return;
          }
-         int ab=CLK_BASE_INVALID, on=0; string used="";
-         ab=ClkBaseFromCloseAnchor(mo,mc,on);
+         int ab=CLK_BASE_INVALID, on=0, cn=0; string used="";
+         ab=ClkBaseFromCloseAnchor(mo,mc,on,cn);
          if(ab!=CLK_BASE_INVALID) used=_Symbol;
          if(ab==CLK_BASE_INVALID) ab=ClkAnchorBase(rule,mo,mc,on,used);   // a standard-hours series on this server
          string src=(used!="" && used!=_Symbol) ? "ANCHORED-REF" : "ANCHORED";
@@ -630,17 +594,17 @@ void ClkResolve(datetime nowSrv)
          if(ab==CLK_BASE_INVALID)
          {
             clkNote="tester clock anchor failed (see Experts log)"; clkGaveUp=true;
-            ClkLog(StringFormat("CLK_GIVE_UP tester history does not fit the accepted weekly shape "
-                                "(close base %+dm, open base %+dm). Only the traded feed is used; "
+            ClkLog(StringFormat("CLK_GIVE_UP tester history does not fit an accepted weekly shape "
+                                "(close base %+dm @17NY/%+dm @16NY, open base %+dm @18NY). Only the traded feed is used; "
                                 "a same-server profile from a verified live run can supply the mapping.",
-                                ClkBaseFromAnchor(mc,17),ClkBaseFromAnchor(mo,18)));
+                                ClkBaseFromAnchor(mc,17),ClkBaseFromAnchor(mc,16),ClkBaseFromAnchor(mo,18)));
             return;
          }
          ClkSetSingle(rule,ab,src);
          clkNote=(used==_Symbol)
-            ? StringFormat("ASSUMPTION: weekly close 17:00 NY, feed opens %d:00 NY; confirm with a live profile",on)
+            ? StringFormat("ASSUMPTION: weekly close %d:00 NY, feed opens %d:00 NY; confirm with a live profile",cn,on)
             : StringFormat("ASSUMPTION: proved on %s (standard hours on this server), traded feed cannot prove it",used);
-         ClkJournal(StringFormat("CLK_ASSUMPTION %s base %+dm; a live/registry profile outranks this",ClkText(),ab));
+         ClkJournal(StringFormat("CLK_ASSUMPTION %s base %+dm; a learned live profile outranks this",ClkText(),ab));
          return;
       }
    }
@@ -737,7 +701,6 @@ void ClkRefresh(datetime nowSrv)
    ClkLog("CLK_MISMATCH "+clkNote);
    if(clkSource=="LIVE" || clkSource=="LIVE-REF" || clkSource=="SHARED-LIVE" || clkProvisional)
    { clkResolved=false; clkProvisional=false; clkRetry=nowSrv+30; }
-   else if(clkSource=="PROFILE") { clkResolved=false; clkIgnoreProfile=true; clkRetry=nowSrv+30; ClkLog("CLK_PROFILE_OVERRIDDEN registry entry contradicts the live offset; re-deriving from live evidence"); }
 }
 // ---- conversions ---------------------------------------------------------------------------------------------------
 // Current UTC from the current server time. Fold hour: resolved with a lower bound (tester: previous resolved UTC;
@@ -769,7 +732,401 @@ datetime ClkUtcToServerTime(datetime utc)
    if(clkSegN>1) return ClkUtcToServerSeg(utc,clkSegFrom,clkSegRule,clkSegBase,clkSegN);
    return ClkUtcToServer(utc,clkRule,clkBase);
 }
-// ===== CLK-ADAPTER 1.2 END ==================================================================================
+// ===== CLK-ADAPTER 1.14 END ==================================================================================
+
+// ===== NEWS-GUARD 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                              NewsGuardCore.mqh   |
+//|  Shared news blackout engine. One source for every EA.           |
+//|                                                                  |
+//|  The EA declares the inputs (same names, same comments, in the   |
+//|  same order) and calls:                                          |
+//|     NewsGuardConfigure(News_Impact, News_Window, "USD");          |
+//|     NewsGuardPoll();                    // init and timer         |
+//|     NewsGuardEntryBlocked()             // gate every entry       |
+//|     NewsGuardBlackout()                 // cancel pendings        |
+//|     NewsGuardModifyPaused(News_Block_Modification)  // trail/SL  |
+//|     NewsGuardPreRelease()               // flatten lead           |
+//|                                                                  |
+//|  The tester is inert: no calendar exists for historical dates, so |
+//|  the guard never changes a backtest. Live, an enabled guard that  |
+//|  cannot read a usable calendar fails closed for entries only.     |
+//+------------------------------------------------------------------+
+#ifndef NEWS_GUARD_CORE_MQH
+#define NEWS_GUARD_CORE_MQH
+
+#define NG_URL        "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+#define NG_BODY       "NewsFeed_ff_weekly.json"
+#define NG_META       "NewsFeed_ff_weekly.meta"
+#define NG_TTL        3600
+#define NG_RETRY      300
+#define NG_STALE_MAX  604800
+
+struct NGEvent
+{
+   datetime timeUTC;
+   string   title;
+   string   impact;
+};
+
+NGEvent  g_ngEvents[];
+int      g_ngImpact        = 0;      // 0 = off
+int      g_ngWindowMinutes = 10;
+string   g_ngCurrencies    = "USD";
+datetime g_ngWeek          = 0;
+datetime g_ngFetchedUtc    = 0;
+ulong    g_ngSuccessMs     = 0;
+ulong    g_ngAttemptMs     = 0;
+int      g_ngStatus        = 0;
+bool     g_ngReady         = false;
+bool     g_ngLogged        = false;
+
+void NewsGuardConfigure(const int impact, const int windowMinutes, const string currencies)
+{
+   g_ngImpact        = impact;
+   g_ngWindowMinutes = (windowMinutes > 0) ? windowMinutes : 10;
+   g_ngCurrencies    = currencies;
+   StringToUpper(g_ngCurrencies);
+   ArrayResize(g_ngEvents, 0);
+   g_ngReady = false;
+   g_ngWeek = 0;
+   g_ngFetchedUtc = 0;
+   g_ngAttemptMs = 0;
+   g_ngLogged = false;
+   g_ngStatus = 0;
+}
+
+bool NewsGuardIsTester()
+{
+   return((bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_OPTIMIZATION));
+}
+
+datetime NewsGuardWeek(datetime ny)
+{
+   MqlDateTime d;
+   TimeToStruct(ny, d);
+   return((datetime)((long)ny / 86400 * 86400) - d.day_of_week * 86400);
+}
+
+string NewsGuardField(const string row, const string key)
+{
+   int p = StringFind(row, "\"" + key + "\"");
+   if(p < 0) return("");
+   p = StringFind(row, ":", p + StringLen(key) + 2);
+   if(p < 0) return("");
+   p++;
+   while(p < StringLen(row) && StringGetCharacter(row, p) <= 32) p++;
+   if(StringGetCharacter(row, p) != '\"') return("");
+   string value = "";
+   bool escape = false;
+   for(int i = p + 1; i < StringLen(row); i++)
+   {
+      ushort c = StringGetCharacter(row, i);
+      if(escape) { value += ShortToString(c); escape = false; continue; }
+      if(c == '\\') { escape = true; continue; }
+      if(c == '\"') return(value);
+      value += ShortToString(c);
+   }
+   return("");
+}
+
+bool NewsGuardIso(const string stamp, datetime &utc)
+{
+   int n = StringLen(stamp);
+   if((n != 25 && n != 20) || StringSubstr(stamp, 4, 1) != "-" || StringSubstr(stamp, 7, 1) != "-"
+      || StringSubstr(stamp, 10, 1) != "T" || StringSubstr(stamp, 13, 1) != ":" || StringSubstr(stamp, 16, 1) != ":") return(false);
+   for(int i = 0; i < 19; i++)
+   {
+      if(i == 4 || i == 7 || i == 10 || i == 13 || i == 16) continue;
+      ushort c = StringGetCharacter(stamp, i);
+      if(c < '0' || c > '9') return(false);
+   }
+   MqlDateTime d = {};
+   d.year = (int)StringToInteger(StringSubstr(stamp, 0, 4));
+   d.mon  = (int)StringToInteger(StringSubstr(stamp, 5, 2));
+   d.day  = (int)StringToInteger(StringSubstr(stamp, 8, 2));
+   d.hour = (int)StringToInteger(StringSubstr(stamp, 11, 2));
+   d.min  = (int)StringToInteger(StringSubstr(stamp, 14, 2));
+   d.sec  = (int)StringToInteger(StringSubstr(stamp, 17, 2));
+   if(d.year < 2000 || d.mon < 1 || d.mon > 12 || d.day < 1 || d.day > 31 || d.hour > 23 || d.min > 59 || d.sec > 59) return(false);
+   datetime local = StructToTime(d);
+   MqlDateTime checked = {};
+   TimeToStruct(local, checked);
+   if(checked.year != d.year || checked.mon != d.mon || checked.day != d.day) return(false);
+   int offset = 0;
+   if(n == 20)
+   {
+      if(StringSubstr(stamp, 19, 1) != "Z") return(false);
+   }
+   else
+   {
+      ushort sign = StringGetCharacter(stamp, 19);
+      if((sign != '+' && sign != '-') || StringSubstr(stamp, 22, 1) != ":") return(false);
+      for(int i = 20; i < 25; i++)
+      {
+         if(i == 22) continue;
+         ushort digit = StringGetCharacter(stamp, i);
+         if(digit < '0' || digit > '9') return(false);
+      }
+      int h = (int)StringToInteger(StringSubstr(stamp, 20, 2));
+      int m = (int)StringToInteger(StringSubstr(stamp, 23, 2));
+      if(h > 14 || m > 59 || (h == 14 && m != 0)) return(false);
+      offset = (h * 60 + m) * 60 * (sign == '+' ? 1 : -1);
+   }
+   utc = local - offset;
+   return(true);
+}
+
+bool NewsGuardCurrency(const string currency)
+{
+   string list = "," + g_ngCurrencies + ",";
+   string c = currency;
+   StringToUpper(c);
+   return(StringFind(list, "," + c + ",") >= 0);
+}
+
+bool NewsGuardImpactAllowed(const string name, string impact)
+{
+   string title = name;
+   StringToUpper(title);
+   StringToUpper(impact);
+   if(StringFind(title, "NEW HOME SALES") >= 0 || StringFind(title, "EXISTING HOME SALES") >= 0
+      || StringFind(title, "PENDING HOME SALES") >= 0 || StringFind(title, "CRUDE OIL") >= 0
+      || (StringFind(title, "EIA") >= 0 && StringFind(title, "STOCK") >= 0)
+      || StringFind(title, "OIL STOCK") >= 0) impact = "MEDIUM";
+   if(g_ngImpact == 1) return(impact == "HIGH");
+   if(g_ngImpact == 2) return(impact == "HIGH" || impact == "MEDIUM");
+   if(g_ngImpact == 3) return(impact == "HIGH" || impact == "MEDIUM" || impact == "LOW");
+   return(false);
+}
+
+bool NewsGuardParse(const string json, const datetime week, NGEvent &items[])
+{
+   ArrayResize(items, 0);
+   string text = json;
+   StringTrimLeft(text);
+   StringTrimRight(text);
+   int size = StringLen(text);
+   if(size < 2 || StringGetCharacter(text, 0) != '[' || StringGetCharacter(text, size - 1) != ']') return(false);
+   int start = -1, dated = 0;
+   bool quoted = false, escape = false;
+   for(int i = 1; i < size - 1; i++)
+   {
+      ushort c = StringGetCharacter(text, i);
+      if(quoted)
+      {
+         if(escape) escape = false;
+         else if(c == '\\') escape = true;
+         else if(c == '\"') quoted = false;
+         continue;
+      }
+      if(c == '\"') { quoted = true; continue; }
+      if(c == '{') { if(start >= 0) return(false); start = i; continue; }
+      if(c != '}') continue;
+      if(start < 0) return(false);
+      string row = StringSubstr(text, start, i - start + 1);
+      start = -1;
+      string currency = NewsGuardField(row, "country");
+      string impact   = NewsGuardField(row, "impact");
+      string stamp    = NewsGuardField(row, "date");
+      string title    = NewsGuardField(row, "title");
+      if(currency == "" || impact == "" || stamp == "" || title == "") return(false);
+      datetime utc = 0;
+      if(!NewsGuardIso(stamp, utc) || NewsGuardWeek(ClkUtcToNy(utc)) != week) return(false);
+      dated++;
+      if(NewsGuardCurrency(currency) && NewsGuardImpactAllowed(title, impact))
+      {
+         int n = ArraySize(items);
+         ArrayResize(items, n + 1);
+         items[n].timeUTC = utc;
+         items[n].title   = title;
+         items[n].impact  = impact;
+      }
+   }
+   return(dated > 0 && start < 0 && !quoted);
+}
+
+bool NewsGuardReadCache(string &json, datetime &fetchedUtc)
+{
+   json = "";
+   fetchedUtc = 0;
+   int meta = FileOpen(NG_META, FILE_READ | FILE_TXT | FILE_COMMON);
+   if(meta != INVALID_HANDLE)
+   {
+      string line = FileReadString(meta);
+      FileClose(meta);
+      long stamp = (long)StringToInteger(line);
+      if(stamp > 0) fetchedUtc = (datetime)stamp;
+   }
+   int body = FileOpen(NG_BODY, FILE_READ | FILE_BIN | FILE_COMMON);
+   if(body != INVALID_HANDLE)
+   {
+      ulong size = FileSize(body);
+      if(size > 8 && size < 4000000)
+      {
+         uchar raw[];
+         ArrayResize(raw, (int)size);
+         if(FileReadArray(body, raw, 0, (int)size) == (int)size)
+            json = CharArrayToString(raw, 0, (int)size, CP_UTF8);
+      }
+      FileClose(body);
+   }
+   if(StringLen(json) < 8) { json = ""; return(false); }
+   return(fetchedUtc > 0 && TimeGMT() >= fetchedUtc && TimeGMT() - fetchedUtc <= NG_STALE_MAX);
+}
+
+void NewsGuardWriteCache(const string json, const datetime fetchedUtc)
+{
+   if(StringLen(json) < 8) return;
+   int body = FileOpen(NG_BODY, FILE_WRITE | FILE_BIN | FILE_COMMON);
+   if(body == INVALID_HANDLE) return;
+   uchar raw[];
+   int len = StringToCharArray(json, raw, 0, -1, CP_UTF8);
+   if(len > 1) FileWriteArray(body, raw, 0, len - 1);
+   FileClose(body);
+   int meta = FileOpen(NG_META, FILE_WRITE | FILE_TXT | FILE_COMMON);
+   if(meta == INVALID_HANDLE) return;
+   FileWriteString(meta, IntegerToString((long)fetchedUtc));
+   FileClose(meta);
+}
+
+int NewsGuardFetch(string &json, datetime &fetchedUtc)
+{
+   json = "";
+   int status = 0;
+   datetime now = TimeGMT();
+   bool haveCache = NewsGuardReadCache(json, fetchedUtc);
+   if(haveCache && now >= fetchedUtc && now - fetchedUtc < NG_TTL) return(200);
+   if(!(bool)TerminalInfoInteger(TERMINAL_CONNECTED)) return(haveCache ? 200 : 0);
+   char request[], response[];
+   string headers;
+   ResetLastError();
+   status = WebRequest("GET", NG_URL, "User-Agent: Mozilla/5.0\r\nAccept: application/json\r\n", 5000, request, response, headers);
+   int error = GetLastError();
+   if(status == 200 && ArraySize(response) > 8)
+   {
+      string payload = CharArrayToString(response, 0, -1, CP_UTF8);
+      NGEvent validated[];
+      if(StringLen(payload) > 8
+         && NewsGuardParse(payload, NewsGuardWeek(ClkUtcToNy(now)), validated))
+      {
+         json = payload;
+         fetchedUtc = TimeGMT();
+         NewsGuardWriteCache(payload, fetchedUtc);
+         return(200);
+      }
+      status = -3; // Invalid responses never overwrite a last-good snapshot.
+   }
+   if(haveCache) return(200);
+   return(status > 0 ? status : -error);
+}
+
+bool NewsGuardFeedOK()
+{
+   datetime now = TimeGMT();
+   return(g_ngReady && g_ngWeek == NewsGuardWeek(ClkUtcToNy(now))
+          && g_ngFetchedUtc > 0 && now >= g_ngFetchedUtc && now - g_ngFetchedUtc <= NG_STALE_MAX);
+}
+
+void NewsGuardPoll()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester()) return;
+   ulong tick = GetTickCount64();
+   if(g_ngAttemptMs > 0 && tick - g_ngAttemptMs < (ulong)(NewsGuardFeedOK() ? 1800000 : 300000)) return;
+   g_ngAttemptMs = tick;
+   string payload;
+   datetime fetched = 0;
+   int status = NewsGuardFetch(payload, fetched);
+   if(status != 200)
+   {
+      g_ngStatus = status;
+      if(!g_ngLogged)
+      {
+         PrintFormat("NEWS_UNAVAILABLE ForexFactory calendar status %d; new entries stay blocked until it is readable", status);
+         g_ngLogged = true;
+      }
+      return;
+   }
+   datetime week = NewsGuardWeek(ClkUtcToNy(TimeGMT()));
+   NGEvent found[];
+   if(!NewsGuardParse(payload, week, found))
+   {
+      g_ngReady = false;
+      g_ngStatus = -3;
+      if(!g_ngLogged)
+      {
+         Print("NEWS_UNAVAILABLE ForexFactory payload invalid or for another week; new entries stay blocked");
+         g_ngLogged = true;
+      }
+      return;
+   }
+   ArrayResize(g_ngEvents, ArraySize(found));
+   for(int k = 0; k < ArraySize(found); k++) g_ngEvents[k] = found[k];
+   g_ngReady = true;
+   g_ngWeek = week;
+   g_ngFetchedUtc = fetched;
+   g_ngSuccessMs = GetTickCount64();
+   g_ngStatus = 200;
+   if(!g_ngLogged)
+   {
+      PrintFormat("NEWS_READY ForexFactory calendar: %d %s release(s) this week", ArraySize(g_ngEvents), g_ngCurrencies);
+      g_ngLogged = true;
+   }
+}
+
+int NewsGuardHalfWindow()
+{
+   return(g_ngWindowMinutes * 30);
+}
+
+bool NewsGuardBlackout()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester() || !NewsGuardFeedOK()) return(false);
+   datetime nowUtc = TimeGMT();
+   int half = NewsGuardHalfWindow();
+   for(int i = 0; i < ArraySize(g_ngEvents); i++)
+   {
+      datetime eventUtc = g_ngEvents[i].timeUTC;
+      if(nowUtc >= eventUtc - half && nowUtc <= eventUtc + half) return(true);
+   }
+   return(false);
+}
+
+bool NewsGuardPreRelease()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester() || !NewsGuardFeedOK()) return(false);
+   datetime nowUtc = TimeGMT();
+   int half = NewsGuardHalfWindow();
+   for(int i = 0; i < ArraySize(g_ngEvents); i++)
+   {
+      datetime eventUtc = g_ngEvents[i].timeUTC;
+      if(nowUtc >= eventUtc - half && nowUtc < eventUtc) return(true);
+   }
+   return(false);
+}
+
+bool NewsGuardEntryBlocked()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester()) return(false);
+   if(!NewsGuardFeedOK()) return(true);
+   return(NewsGuardBlackout());
+}
+
+bool NewsGuardModifyPaused(const bool userSetting)
+{
+   return(userSetting && NewsGuardBlackout());
+}
+
+string NewsGuardStatus()
+{
+   if(g_ngImpact == 0) return("off");
+   if(NewsGuardIsTester()) return("tester inert");
+   if(!NewsGuardFeedOK()) return(StringFormat("calendar unavailable (%d)", g_ngStatus));
+   return(StringFormat("%d events, %s, %dm", ArraySize(g_ngEvents), g_ngCurrencies, g_ngWindowMinutes));
+}
+
+#endif // NEWS_GUARD_CORE_MQH
+// ===== NEWS-GUARD 2.0 END =====
 #ifndef RBE_EXECUTION_RUNTIME
 #define RBE_EXECUTION_RUNTIME
 
@@ -887,267 +1244,36 @@ datetime NYHMtoServer(datetime nyDay,int hour,int minute)
     return RBESessionTime(nyDay,hour,minute);
 }
 
-datetime RBENewsNewYork(datetime utc) { return utc+ClkNyUtcOffset(utc); }
-datetime RBENewsWeek(datetime ny)
-{
-    MqlDateTime d; TimeToStruct(ny,d);
-    return (datetime)((long)ny/86400*86400)-d.day_of_week*86400;
-}
-bool RBENewsValid()
-{
-    return g_newsReady && GetTickCount64()-g_newsSuccessMs<3600000
-           && g_newsWeek==RBENewsWeek(RBENewsNewYork(TimeGMT()));
-}
-bool RBENewsImpactAllowed(const string name,string impact)
-{
-    string title=name; StringToUpper(title);
-    StringToUpper(impact);
-    if(StringFind(title,"NEW HOME SALES")>=0 || StringFind(title,"EXISTING HOME SALES")>=0
-       || StringFind(title,"PENDING HOME SALES")>=0 || StringFind(title,"CRUDE OIL")>=0
-       || (StringFind(title,"EIA")>=0 && StringFind(title,"STOCK")>=0)
-       || StringFind(title,"OIL STOCK")>=0) impact="MEDIUM";
-    if(News_Impact==NEWS_RED_ONLY) return impact=="HIGH";
-    if(News_Impact==NEWS_RED_YELLOW)
-        return impact=="HIGH" || impact=="MEDIUM";
-    return News_Impact==NEWS_ALL;
-}
-
-string RBENewsField(string row,string key)
-{
-    int p=StringFind(row,"\""+key+"\""); if(p<0) return "";
-    p=StringFind(row,":",p+StringLen(key)+2); if(p<0) return "";
-    p++; while(p<StringLen(row) && StringGetCharacter(row,p)<=32) p++;
-    if(StringGetCharacter(row,p)!='"') return "";
-    string value=""; bool escape=false;
-    for(int i=p+1;i<StringLen(row);i++)
-    {
-        ushort c=StringGetCharacter(row,i);
-        if(escape) { value+=ShortToString(c); escape=false; continue; }
-        if(c=='\\') { escape=true; continue; }
-        if(c=='"') return value;
-        value+=ShortToString(c);
-    }
-    return "";
-}
-bool RBENewsISO(string stamp,datetime &utc)
-{
-    int n=StringLen(stamp);
-    if((n!=25 && n!=20) || StringSubstr(stamp,4,1)!="-" || StringSubstr(stamp,7,1)!="-"
-       || StringSubstr(stamp,10,1)!="T" || StringSubstr(stamp,13,1)!=":" || StringSubstr(stamp,16,1)!=":") return false;
-    for(int i=0;i<19;i++)
-    {
-        if(i==4 || i==7 || i==10 || i==13 || i==16) continue;
-        ushort c=StringGetCharacter(stamp,i); if(c<'0' || c>'9') return false;
-    }
-    MqlDateTime d={};
-    d.year=(int)StringToInteger(StringSubstr(stamp,0,4)); d.mon=(int)StringToInteger(StringSubstr(stamp,5,2));
-    d.day=(int)StringToInteger(StringSubstr(stamp,8,2)); d.hour=(int)StringToInteger(StringSubstr(stamp,11,2));
-    d.min=(int)StringToInteger(StringSubstr(stamp,14,2)); d.sec=(int)StringToInteger(StringSubstr(stamp,17,2));
-    if(d.year<2000 || d.mon<1 || d.mon>12 || d.day<1 || d.day>31 || d.hour>23 || d.min>59 || d.sec>59) return false;
-    datetime local=StructToTime(d); MqlDateTime check; TimeToStruct(local,check);
-    if(check.year!=d.year || check.mon!=d.mon || check.day!=d.day) return false;
-    int offset=0;
-    if(n==20) { if(StringSubstr(stamp,19,1)!="Z") return false; }
-    else
-    {
-        ushort sign=StringGetCharacter(stamp,19);
-        if((sign!='+' && sign!='-') || StringSubstr(stamp,22,1)!=":") return false;
-        for(int i=20;i<25;i++) { if(i==22) continue; ushort c=StringGetCharacter(stamp,i); if(c<'0' || c>'9') return false; }
-        int h=(int)StringToInteger(StringSubstr(stamp,20,2)),m=(int)StringToInteger(StringSubstr(stamp,23,2));
-        if(h>14 || m>59 || (h==14 && m!=0)) return false;
-        offset=(h*60+m)*60*(sign=='+' ? 1 : -1);
-    }
-    utc=local-offset; return true;
-}
-bool RBENewsParse(string json,datetime week,int serverUTCOffset,datetime &events[])
-{
-    ArrayResize(events,0); StringTrimLeft(json); StringTrimRight(json);
-    int size=StringLen(json); if(size<2 || StringGetCharacter(json,0)!='[' || StringGetCharacter(json,size-1)!=']') return false;
-    int start=-1,dated=0; bool quoted=false,escape=false;
-    for(int i=1;i<size-1;i++)
-    {
-        ushort c=StringGetCharacter(json,i);
-        if(quoted) { if(escape) escape=false; else if(c=='\\') escape=true; else if(c=='"') quoted=false; continue; }
-        if(c=='"') { quoted=true; continue; }
-        if(c=='{') { if(start>=0) return false; start=i; continue; }
-        if(c!='}') continue;
-        if(start<0) return false;
-        string row=StringSubstr(json,start,i-start+1); start=-1;
-        string currency=RBENewsField(row,"country"),impact=RBENewsField(row,"impact");
-        string stamp=RBENewsField(row,"date"),title=RBENewsField(row,"title");
-        if(currency=="" || impact=="" || stamp=="" || title=="") return false;
-        datetime utc; if(!RBENewsISO(stamp,utc) || RBENewsWeek(RBENewsNewYork(utc))!=week) return false;
-        dated++;
-        if(currency=="USD" && RBENewsImpactAllowed(title,impact))
-        { int n=ArraySize(events); ArrayResize(events,n+1); events[n]=utc+serverUTCOffset; }
-    }
-    return dated>0 && start<0 && !quoted;
-}
-
-void RBENewsRefresh(datetime now)
-{
-    if(News_Impact==NEWS_DISABLED || now<=0) return;
-    if((bool)MQLInfoInteger(MQL_TESTER) || !(bool)TerminalInfoInteger(TERMINAL_CONNECTED)) return;
-    ulong tick=GetTickCount64();
-    if(g_newsAttemptMs>0 && tick-g_newsAttemptMs<(ulong)(RBENewsValid()?1800000:300000)) return;
-    g_newsAttemptMs=tick;
-    string payload;datetime fetched;int requestError;
-    int status=RBEFeedGet(payload,fetched,requestError);
-    if(status!=200)
-    {
-        if(!g_newsLaunchLogged)
-            PrintFormat("[RBE] ForexFactory unavailable (HTTP %d, error %d): %s; new entries blocked; retries run silently",status,requestError,
-                status==429?"provider rate limited; 15-minute backoff":"check provider access and allowed WebRequest URL https://nfs.faireconomy.media");
-        g_newsLaunchLogged=true;
-        return;
-    }
-    datetime week=RBENewsWeek(RBENewsNewYork(TimeGMT())),found[];
-    int serverUTCOffset=(int)(MathRound((double)(TimeTradeServer()-TimeGMT())/3600.0)*3600.0);
-    if(!RBENewsParse(payload,week,serverUTCOffset,found))
-    {
-        if(!g_newsLaunchLogged) Print("[RBE] ForexFactory payload invalid or wrong week; new entries blocked; retries run silently");
-        g_newsLaunchLogged=true; return;
-    }
-    ArraySort(found);
-    ArrayResize(g_newsEvents,0);
-    for(int i=0;i<ArraySize(found);i++)
-        if(i==0 || found[i]!=found[i-1])
-        { int n=ArraySize(g_newsEvents); ArrayResize(g_newsEvents,n+1); g_newsEvents[n]=found[i]; }
-    g_newsReady=true;
-    g_newsWeek=week; g_newsSuccessMs=GetTickCount64()-(ulong)(MathMax(0,TimeGMT()-fetched)*1000);
-    datetime nyToday=(datetime)((long)RBENewsNewYork(TimeGMT())/86400*86400);
-    int today=0,throughWeekEnd=0;
-    for(int i=0;i<ArraySize(g_newsEvents);i++)
-    {
-        datetime eventNY=RBENewsNewYork(g_newsEvents[i]-serverUTCOffset);
-        if(eventNY<nyToday || eventNY>=week+7*86400) continue;
-        throughWeekEnd++;
-        if(eventNY<nyToday+86400) today++;
-    }
-    if(!g_newsLaunchLogged)
-        PrintFormat("[RBE] ForexFactory USD news ready: %d unique release times today; %d from today through week-end (NY dates); refreshes run silently",
-                    today,throughWeekEnd);
-    g_newsLaunchLogged=true;
-}
-
-bool RBENewsKnownWindow(datetime now,datetime &eventTime)
-{
-    eventTime=0;
-    if(News_Impact==NEWS_DISABLED || !g_newsReady || g_newsWeek!=RBENewsWeek(RBENewsNewYork(TimeGMT()))) return false;
-    int halfSeconds=(int)News_Window*30;
-    for(int i=0;i<ArraySize(g_newsEvents);i++)
-        if(now>=g_newsEvents[i]-halfSeconds && now<=g_newsEvents[i]+halfSeconds)
-        { eventTime=g_newsEvents[i]; return true; }
-    return false;
-}
-bool RBENewsWindow(datetime now,datetime &eventTime)
-{
-    bool known=RBENewsKnownWindow(now,eventTime);
-    return News_Impact!=NEWS_DISABLED && (!RBENewsValid() || known);
-}
-
-double RBENewsCommissionPerLot(datetime now)
-{
-    if(g_newsObservedCommission>0) return g_newsObservedCommission;
-    if(g_newsCommissionChecked>0 && now-g_newsCommissionChecked<1800) return RBECommissionRTPerLot();
-    g_newsCommissionChecked=now;
-    if(!HistorySelect(now-90*86400,now)) return RBECommissionRTPerLot();
-    double commission=0,lots=0;
-    for(int i=0;i<HistoryDealsTotal();i++)
-    {
-        ulong deal=HistoryDealGetTicket(i);
-        if(HistoryDealGetInteger(deal,DEAL_MAGIC)!=Magic || HistoryDealGetString(deal,DEAL_SYMBOL)!=_Symbol) continue;
-        commission+=MathAbs(HistoryDealGetDouble(deal,DEAL_COMMISSION));
-        if((ENUM_DEAL_ENTRY)HistoryDealGetInteger(deal,DEAL_ENTRY)==DEAL_ENTRY_OUT)
-            lots+=HistoryDealGetDouble(deal,DEAL_VOLUME);
-    }
-    if(lots>0 && commission>0) g_newsObservedCommission=commission/lots;
-    return g_newsObservedCommission>0 ? g_newsObservedCommission : RBECommissionRTPerLot();
-}
-
-struct RBENewsDecision { ulong ticket;datetime event;string outcome; };
-RBENewsDecision g_newsDecisions[];
-datetime g_newsGuardEvent=0;
-void RBENewsDecisionLog(ulong ticket,datetime event,string outcome,double mark,double desired)
-{
-    for(int i=0;i<ArraySize(g_newsDecisions);i++)
-        if(g_newsDecisions[i].ticket==ticket && g_newsDecisions[i].event==event)
-        {
-            if(g_newsDecisions[i].outcome==outcome)return;
-            g_newsDecisions[i].outcome=outcome;
-            PrintFormat("[RBE] NEWS_BE position=%I64u eventNY=%s outcome=%s mark=%.5f desired=%.5f",ticket,TimeToString(ServerToNewYork(event),TIME_DATE|TIME_MINUTES),outcome,mark,desired);return;
-        }
-    int n=ArraySize(g_newsDecisions);ArrayResize(g_newsDecisions,n+1);
-    g_newsDecisions[n].ticket=ticket;g_newsDecisions[n].event=event;g_newsDecisions[n].outcome=outcome;
-    PrintFormat("[RBE] NEWS_BE position=%I64u eventNY=%s outcome=%s mark=%.5f desired=%.5f",ticket,TimeToString(ServerToNewYork(event),TIME_DATE|TIME_MINUTES),outcome,mark,desired);
-}
-void RBENewsProtect(datetime now,datetime eventTime)
-{
-    double tickSize=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_SIZE);
-    double tickValue=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_VALUE);
-    if(tickSize<=0 || tickValue<=0) return;
-    double cost=(RBENewsCommissionPerLot(now)+2*RBESlipCashPerLot())*MathMax(1.0,Cost_Coverage_Multiple);
-    double distance=cost/tickValue*tickSize;
-    MqlTick tick;
-    bool freshQuote=SymbolInfoTick(_Symbol,tick) && tick.time>0 && now>=tick.time && now-tick.time<=60;
-    double stops=MathMax(SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_FREEZE_LEVEL))*_Point;
-    int matched=0;
-    for(int i=PositionsTotal()-1;i>=0;i--)
-    {
-        ulong ticket=PositionGetTicket(i);
-        if(!RBEOwnedSelectedPosition()) continue;
-        matched++;
-        if(!freshQuote)
-        {RBENewsDecisionLog(ticket,eventTime,"waiting_for_fresh_quote",0,0);continue;}
-        bool buy=(ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY;
-        double entry=PositionGetDouble(POSITION_PRICE_OPEN),sl=PositionGetDouble(POSITION_SL);
-        double desired=NormalizeDouble(entry+(buy ? distance : -distance),_Digits);
-        double mark=buy?tick.bid:tick.ask;
-        if((sl>0) && (buy?desired<=sl+tickSize/2:desired>=sl-tickSize/2))
-        {RBENewsDecisionLog(ticket,eventTime,"already_protected",mark,desired);continue;}
-        if(buy?desired>=mark-stops-tickSize:desired<=mark+stops+tickSize)
-        {RBENewsDecisionLog(ticket,eventTime,"waiting_for_profit_or_broker_distance",mark,desired);continue;}
-        if(!g_trade.PositionModify(ticket,desired,PositionGetDouble(POSITION_TP))
-           || g_trade.ResultRetcode()!=TRADE_RETCODE_DONE)
-        {
-            RBENewsDecisionLog(ticket,eventTime,"broker_rejected",mark,desired);
-            PrintFormat("[RBE] News cost-covered stop failed #%I64u: %s",ticket,g_trade.ResultRetcodeDescription());
-        }
-        else RBENewsDecisionLog(ticket,eventTime,"applied",mark,desired);
-    }
-    if(matched==0)RBENewsDecisionLog(0,eventTime,"no_owned_position",0,0);
-}
-
+ulong g_rbeNewsActionMs = 0;
 void RBENewsGuard(datetime now)
 {
+    static bool flattenLogged = false;
     if(RBEAccountRestricted()) return;
-    if(News_Impact==NEWS_DISABLED || (bool)MQLInfoInteger(MQL_TESTER)) return;
-    datetime eventTime=0;
-    bool blocked=RBENewsWindow(now,eventTime);
-    if(!blocked) { g_newsBlocked=false; return; }
-    g_newsBlocked=true;
-    if(eventTime<=0) return; // Unknown release schedule cannot be fabricated.
-    bool fresh=RBENewsValid();
-    if(g_newsGuardEvent!=eventTime)
-    {
-        g_newsGuardEvent=eventTime;
-        PrintFormat("[RBE] NEWS_GUARD eventNY=%s BE=%s flatten=%s calendar=%s",
-            TimeToString(ServerToNewYork(eventTime),TIME_DATE|TIME_MINUTES),News_Cost_Covered_BE?"on":"off",
-            News_Flatten_Before?"on":"off",fresh?"fresh":"cached protective-only");
-    }
+    bool flatten = News_Flatten_Before && NewsGuardPreRelease();
+    if(!flatten) flattenLogged = false;
+    if(!(News_Cancel_Pending && NewsGuardBlackout()) && !flatten) return;
+    ulong tick = GetTickCount64();
+    if(g_rbeNewsActionMs > 0 && tick - g_rbeNewsActionMs < 1000) return;
+    g_rbeNewsActionMs = tick;
     for(int i=OrdersTotal()-1;i>=0;i--)
     {
         ulong ticket=OrderGetTicket(i);
-        if(OrderGetInteger(ORDER_MAGIC)==Magic && OrderGetString(ORDER_SYMBOL)==_Symbol && RBEPendingType(OrderGetInteger(ORDER_TYPE)))
-            g_trade.OrderDelete(ticket);
+        if(ticket>0 && OrderGetInteger(ORDER_MAGIC)==Magic && OrderGetString(ORDER_SYMBOL)==_Symbol &&
+           RBEPendingType(OrderGetInteger(ORDER_TYPE)))
+        {
+            if(!g_trade.OrderDelete(ticket) || g_trade.ResultRetcode()!=TRADE_RETCODE_DONE)
+                PrintFormat("[RBE] News pending cancel retry #%I64u: %s",ticket,g_trade.ResultRetcodeDescription());
+        }
     }
-    if(News_Cost_Covered_BE && now<eventTime) RBENewsProtect(now,eventTime);
-    if(News_Flatten_Before && fresh && now<eventTime)
+    if(flatten)
         for(int i=PositionsTotal()-1;i>=0;i--)
         {
             ulong ticket=PositionGetTicket(i);
             if(RBEOwnedSelectedPosition())
-                RBECloseOwned(ticket,"news");
+            {
+                if(!flattenLogged) { Print("NEWS_FLATTEN RBE owned position close requested"); flattenLogged = true; }
+                RBECloseOwned(ticket,"NEWS_FLATTEN");
+            }
         }
 }
 
@@ -1219,7 +1345,6 @@ void PlaceOrders(datetime now)
     }
     if(!g_replayReady || !g_rangeReady) return;
     if(!g_recoveryHistoryReady || !g_recoveryProtected) return;
-    if(g_newsBlocked) return;
     if(!DeleteOrders(now)) return;
     MqlTick tick; if(!SymbolInfoTick(_Symbol,tick) || tick.time_msc<=g_liveAfterMsc) return;
     double bEnt=NormalizeDouble(g_rngHi,_Digits),sEnt=NormalizeDouble(g_rngLo,_Digits);
@@ -1256,10 +1381,15 @@ void PlaceOrders(datetime now)
         bool wanted=sideAllowed && beforeTouch && !duplicate;
         string cancelReason=!sideAllowed ? "session/risk/trade limit" : !beforeTouch ? "consumed before order or unknown touch" : duplicate ? "duplicate pending" : "settings changed";
         if(wanted)
-            wanted=MathAbs(OrderGetDouble(ORDER_PRICE_OPEN)-(buy ? bEnt : sEnt))<=priceTolerance
+        {
+            bool matches=MathAbs(OrderGetDouble(ORDER_PRICE_OPEN)-(buy ? bEnt : sEnt))<=priceTolerance
                    && MathAbs(OrderGetDouble(ORDER_SL)-(buy ? bSL : sSL))<=priceTolerance
                    && MathAbs(OrderGetDouble(ORDER_VOLUME_INITIAL)-(buy ? bLots : sLots))<=volumeTolerance
                    && (datetime)OrderGetInteger(ORDER_TIME_EXPIRATION)==cutoff;
+            // This EA amends pendings by cancel/recreate. Retain accepted protection when
+            // amendments pause or a replacement entry would be forbidden by the guard.
+            wanted=matches || NewsGuardModifyPaused(News_Block_Modification) || NewsGuardEntryBlocked();
+        }
         if(wanted) { if(buy) buyPending=true; else sellPending=true; continue; }
         if(!g_trade.OrderDelete(t) || g_trade.ResultRetcode()!=TRADE_RETCODE_DONE)
         {
@@ -1269,9 +1399,9 @@ void PlaceOrders(datetime now)
         }
     }
     // Only fresh, unbroken levels may acquire a live broker order.
-    if(!buyPending && canBuy && RBEEntryBeforeExpiry(now,TimeTradeServer(),cutoff))
+    if(!buyPending && canBuy && !NewsGuardEntryBlocked() && RBEEntryBeforeExpiry(now,TimeTradeServer(),cutoff))
         g_trade.BuyStop(bLots,bEnt,Symbol(),bSL,0,ORDER_TIME_SPECIFIED,cutoff,Commentary);
-    if(!sellPending && canSell && RBEEntryBeforeExpiry(now,TimeTradeServer(),cutoff))
+    if(!sellPending && canSell && !NewsGuardEntryBlocked() && RBEEntryBeforeExpiry(now,TimeTradeServer(),cutoff))
         g_trade.SellStop(sLots,sEnt,Symbol(),sSL,0,ORDER_TIME_SPECIFIED,cutoff,Commentary);
 }
 
@@ -1675,8 +1805,9 @@ void ManagePos()
             if(betterPrice) g_pos[i].trailAnchor = mk;
         }
 
-        // Trail
-        if((TSL_Trigger <= 0 || tslProg >= TSL_Trigger) &&
+        // Trail (paused for the release window when News_Block_Modification asks for it)
+        if(!NewsGuardModifyPaused(News_Block_Modification) &&
+           (TSL_Trigger <= 0 || tslProg >= TSL_Trigger) &&
            g_pos[i].costStage >= RBE_COST_COVERED)
         {
             double d  = op * TSL_Value / 100.0;

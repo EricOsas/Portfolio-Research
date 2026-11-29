@@ -303,9 +303,9 @@ void RenderInfoPanel() {
 
     if (g_totalBreached)     { statusStr = "TOTAL DD BREACH"; statusClr = CLR_TEXT_NEG; }
     else if (g_dailyBreached){ statusStr = "DAILY DD BREACH"; statusClr = CLR_TEXT_NEG; }
-    else if (News_Impact != NEWS_DISABLED && !NewsValid()) { statusStr = "NEWS UNAVAILABLE"; statusClr = CLR_TEXT_TITLE; }
-    else if (g_newsFlattenActive) { statusStr = "PRE-NEWS FLATTEN"; statusClr = CLR_TEXT_TITLE; }
-    else if (g_newsBlocked)  { statusStr = "NEWS BLACKOUT"; statusClr = CLR_TEXT_TITLE; }
+    else if (News_Impact != NEWS_DISABLED && !NewsGuardIsTester() && !NewsGuardFeedOK()) { statusStr = "NEWS UNAVAILABLE"; statusClr = CLR_TEXT_TITLE; }
+    else if (News_Flatten_Before && NewsGuardPreRelease()) { statusStr = "PRE-NEWS FLATTEN"; statusClr = CLR_TEXT_TITLE; }
+    else if (NewsGuardBlackout())  { statusStr = "NEWS BLACKOUT"; statusClr = CLR_TEXT_TITLE; }
 
     string acctStr = StringFormat("Balance: %s%.2f  |  Equity: %s%.2f", accountCurrency, balance, accountCurrency, equity);
     string plStr = StringFormat("Open P/L: %s%.2f  |  Realized P/L: %s%.2f", accountCurrency, openPL, accountCurrency, totalRealizedPL);

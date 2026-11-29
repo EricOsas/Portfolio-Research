@@ -16,8 +16,8 @@
 #property indicator_minimum 0
 #property indicator_level1 20
 #property indicator_levelcolor clrOrange
-input int PeriodADX=15;
-input string Caption="Overnight Bias trend strength";
+input int PeriodADX=15;                                // ADX averaging period
+input string Caption="Overnight Bias trend strength";  // Sub-window name
 double values[],colors[];
 int handle=INVALID_HANDLE;
 datetime SourceTime(datetime chartBar)

@@ -4,10 +4,50 @@
 #property description "Sigma N3/1.7 M30 band breakout. RTH 09:30-16:00 ET. Same-side retry. M1 R-step trail."
 #resource "ADXPane.ex5"        // embed the pane: iCustom("::ADXPane.ex5") only resolves a resource
 #include <Trade/Trade.mqh>
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
+};
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 #ifndef SIGMA_STRATEGY_CORE
 #define SIGMA_STRATEGY_CORE
 
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -32,7 +72,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -265,20 +305,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -389,7 +439,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 datetime ClockNewYorkStamp(datetime srvTime)   // CSV/panel display only: the clock the strategy reasons in
 {
@@ -606,35 +656,41 @@ enum SigmaManagement { FixedBracket=0, VWAPClose=1, CostCoveredBE=2, ATRTrail=3,
 #ifndef SIGMA_STRATEGY_PRODUCTION_INPUTS
 #define SIGMA_STRATEGY_PRODUCTION_INPUTS
 
-input group "==========  1 - Trading  =========="
-input bool   EnableTrading             = true;   // Enable new trades (open trades stay protected when off)
+input group "1 - Trading"
+input bool   EnableTrading             = true;  // Enable new entries (open trades stay managed when off)
 
 input group " "
-input group "==========  2 - Risk  =========="
-input double SlPct                     = 0.0;    // Stop loss percentage (0 = no synthetic stop; flip/session exit)
-input bool   UseFixedSize              = true;   // Use fixed lots (default ON for Sigma)
-input double FixedLots                 = 1.0;    // Lots per trade when fixed sizing is enabled
-input double RiskMoney                 = 250.0;  // Risk per trade in account currency (used when UseFixedSize=false)
-input bool   SkipSetupsAboveRiskBudget = false;  // Skip entries where total initial risk > RiskBudgetUsd
-input double RiskBudgetUsd             = 250.0;  // Cap (account currency); only active when SkipSetupsAboveRiskBudget=true
+input group "2 - Risk"
+input double SlPct                     = 0.0;    // Synthetic stop distance in %; 0 = no stop, flip or session exit
+input bool   UseFixedSize              = true;   // Size by fixed lots instead of the risk budget
+input double FixedLots                 = 1.0;    // Lots per trade when fixed sizing is on
+input double RiskMoney                 = 250.0;  // Cash risk per trade in account currency; 0 = use risk %
+input bool   SkipSetupsAboveRiskBudget = false;  // Skip setups whose initial risk exceeds the cash cap
+input double RiskBudgetUsd             = 250.0;  // Cash cap per trade (used when the skip flag is on)
 
-input group "  "
-input group "==========  3 - Model Parameters  =========="
-input int    N_Sigma                   = 3;      // Prior RTH sessions per slot for band calculation
-input double BandMult                  = 1.7;    // Band multiplier applied to mean absolute deviation
+input group " "
+input group "3 - Model Parameters"
+input int    N_Sigma                   = 3;    // Prior RTH sessions used for each band slot
+input double BandMult                  = 1.7;  // Band width, in mean absolute deviations
 
-input group "   "
-input group "==========  4 - Trading Costs  =========="
-input double CommissionPerLot          = 7.0;    // Fallback round-trip commission per lot
-input int    SlippagePoints            = 3;      // Slippage per side in points
+input group " "
+input group "4 - Trading Costs"
+input double CommissionPerLot          = 7.0;  // Fallback round-turn commission per lot
+input int    SlippagePoints            = 3;    // Allowed slippage per side, in points
 
-input group "    "
-input group "==========  5 - Display  =========="
-input bool   ShowVisuals               = true;   // Show chart levels, trade markers and information panel
+input group " "
+input group "5 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Flatten_Before     = false;           // Close the position before the release
 
-input group "     "
-input group "==========  6 - Execution & Logging  =========="
-input bool   WriteTradeLog             = false;  // Write a detailed trade and decision log
+input group " "
+input group "6 - Display"
+input bool   ShowVisuals               = true;  // Draw levels, markers and the info panel
+
+input group " "
+input group "7 - Execution & Logging"
+input bool   WriteTradeLog             = false;  // Write a decision and trade log
 
 // Frozen Sigma rules — not user-facing options.
 const ulong  MagicNumber               = 91008061; // Fixed model identity; preserves owned-position recovery
@@ -765,11 +821,17 @@ void CloseOwned(string why)
       ulong ticket=PositionGetTicket(i);
       if(ticket>0 && PositionGetString(POSITION_SYMBOL)==_Symbol && (ulong)PositionGetInteger(POSITION_MAGIC)==Magic)
       {
-         if(!RecoveryCloseBegin(SigmaStateKey(),ticket))continue;
-         bool closed=trade.PositionClose(ticket);uint ret=trade.ResultRetcode();
-         RecoveryCloseResult(SigmaStateKey(),ret,trade.ResultOrder());
+         bool closed=false;uint ret=0;
+         if(MQLInfoInteger(MQL_TESTER))
+         { closed=trade.PositionClose(ticket);ret=trade.ResultRetcode(); }
+         else
+         {
+            ulong ackOrder=0,ackDeal=0;
+            if(!RecoveryCloseExecute(SigmaStateKey(),ticket,ret,ackOrder,ackDeal))continue;
+            closed=ret==TRADE_RETCODE_DONE || ret==TRADE_RETCODE_DONE_PARTIAL;
+         }
          if(!closed || (ret!=TRADE_RETCODE_DONE && ret!=TRADE_RETCODE_DONE_PARTIAL))
-         { failedOrders++; PrintFormat("SIGMA_CLOSE_REJECT %s ret=%u",why,trade.ResultRetcode()); }
+         { failedOrders++; PrintFormat("SIGMA_CLOSE_REJECT %s ret=%u",why,ret); }
       }
    }
 }
@@ -1132,6 +1194,8 @@ int OnInit()
 {
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
+   NewsGuardConfigure((int)News_Impact,(int)News_Window,"USD");
+   NewsGuardPoll();
 #ifdef SIGMA_VISUAL_PROBE
    if(!MQLInfoInteger(MQL_TESTER)) return INIT_FAILED;
 #endif
@@ -1200,6 +1264,8 @@ void OnTick()
       }
       CloseOwned("CUTOFF");return;
    }
+   if(OwnPosition() && !runtimeClosePending && News_Flatten_Before && NewsGuardPreRelease())
+   {SigmaNewsWantCapture();CloseOwned("NEWS_FLATTEN");return;}
    if(!SigmaRuntimeHistoryReady()) return;
    datetime m=iTime(_Symbol,PERIOD_M1,0);
    if(m==lastMinute) return;lastMinute=m;

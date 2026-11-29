@@ -1,3 +1,43 @@
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
+};
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 // GotobiFix.mq5 - strategy information
 #property copyright "Copyright 2026-2027, Osamwonyi Eric (@You_FoundEric)"
 #property link "https://x.com/You_FoundEric"
@@ -10,10 +50,10 @@
 
 #include "StrategyEngine.mqh"
 
-input group "==========  1 - Trading  =========="
-input bool   EnableTrading   = true;            // Enable trading (false = manage/flatten only)
+input group "1 - Trading"
+input bool   EnableTrading   = true;  // Enable new entries (open trades stay managed when off)
 input group " "
-input group "==========  2 - Legs & Size  =========="
+input group "2 - Legs & Size"
 enum GF_LEGS
   {
    GF_LEGS_BOTH  = 0,   // Both legs
@@ -21,25 +61,30 @@ enum GF_LEGS
    GF_LEGS_SHORT = 2    // Short only
   };
 input GF_LEGS Legs            = GF_LEGS_BOTH;  // Tradeable legs
-input double Lots            = 0.10;            // Fixed lots per leg (the only risk sizing: one position at a time)
-input group "  "
-input group "==========  3 - Broker Clock  =========="
-input string ExtraHolidays   = "";              // Official extra Japanese bank holidays, YYYYMMDD comma-separated
-input group "   "
-input group "==========  4 - Protection & Guards (0 = off, rule parity)  =========="
-input double DisasterStopPips     = 0.0;        // Catastrophic broker-side stop in pips (0 = none, as per rule)
-input double MaxFloatingLossMoney = 0.0;        // Close and block the day if owned floating P/L <= -value
-input double MaxEntrySpreadPips   = 0.0;        // Skip entry while spread above this
-input int    MaxLateEntrySec      = 0;          // Skip a leg entered later than this after its window opens
-input group "    "
-input group "==========  5 - Execution & Logging  =========="
-input long   Magic           = 26111701;        // Strategy magic number (unique per chart/pair)
-input int    DeviationPts    = 30;              // Maximum market-order deviation (points)
-input string JournalFile     = "gotobifix_trades"; // Common\Files journal (.csv appended)
-input bool   AllowOtherSymbols = false;         // Allow symbols other than USDJPY/EURJPY/GBPJPY
-input group "     "
-input group "==========  6 - Display  =========="
-input bool   ShowPanel       = true;            // Show information panel
+input double Lots            = 0.10;           // Lots per leg
+input group " "
+input group "3 - Calendar"
+input string ExtraHolidays   = "";  // Extra bank holidays, YYYYMMDD list
+input group " "
+input group "4 - Protection & Guards (0 = off, rule parity)"
+input double DisasterStopPips     = 0.0;  // Broker-side catastrophe stop in pips; 0 = none
+input double MaxFloatingLossMoney = 0.0;  // Close and stand down for the day beyond this floating loss; 0 = off
+input double MaxEntrySpreadPips   = 0.0;  // Skip entries above this spread; 0 = off
+input int    MaxLateEntrySec      = 0;    // Skip a leg that starts later than this; 0 = off
+input group " "
+input group "5 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Flatten_Before     = false;           // Close the position before the release
+input group " "
+input group "6 - Execution & Logging"
+input long   Magic           = 26111701;            // Magic number (unique per chart and pair)
+input int    DeviationPts    = 30;                  // Allowed slippage per side, in points
+input string JournalFile     = "gotobifix_trades";  // Journal CSV in Common Files
+input bool   AllowOtherSymbols = false;             // Allow symbols outside USDJPY, EURJPY and GBPJPY
+input group " "
+input group "7 - Display"
+input bool   ShowPanel       = true;  // Show the info panel
 
 #include "ExecutionRuntime.mqh"
 #include "ChartVisuals.mqh"
@@ -68,6 +113,7 @@ void OnTick()
 }
 void OnTimer()
 {
+   NewsGuardPoll();
    if(!MQLInfoInteger(MQL_TESTER))
    {
       // Timer manages exits, recovery and unprocessed fresh quotes; cached/offline prices never create entries (GfQuoteFresh).

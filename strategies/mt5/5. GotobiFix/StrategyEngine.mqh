@@ -15,7 +15,7 @@
 //   Leg 2 SHORT : window 09:55-10:30, close at 10:30
 //   No stop, no target: the clock is the exit.
 
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -40,7 +40,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -273,20 +273,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -397,7 +407,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 // ===== Part 1: calendar ====================================================================================
 // Supported years 2007-2099. Outside that range GfCalendarSupported() is false and the caller disables new signals.
 // Equinox days use the standard 1980-2099 approximation; GfExtraHol[] carries official additions/corrections.

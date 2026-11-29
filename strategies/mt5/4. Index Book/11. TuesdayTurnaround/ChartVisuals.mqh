@@ -78,7 +78,7 @@ void TTUpdateVisuals(datetime now)
          TTLine("Monday low",current.day,right,current.low,clrDeepSkyBlue,STYLE_DOT);
          TTLine("Monday close live",current.day,right,current.close,clrGold,STYLE_DOT);
          double ibs=TTIBS(current);
-         if(!ttPanelCollapsed)TTLabel("Preview",EnableNewsFilter?8:7,TTPanelFit(StringFormat("Mon H %.*f L %.*f IBS %.3f",_Digits,current.high,_Digits,current.low,ibs),31),clrGold);
+         if(!ttPanelCollapsed)TTLabel("Preview",News_Impact!=NEWS_DISABLED?8:7,TTPanelFit(StringFormat("Mon H %.*f L %.*f IBS %.3f",_Digits,current.high,_Digits,current.low,ibs),31),clrGold);
       }
    }
    datetime right=ttMondayDay>0?TTProjectedExit(ttMondayDay):now+86400;
@@ -108,7 +108,7 @@ void TTUpdateVisuals(datetime now)
    TTLabel("Position",4,position,C'120,210,150');
    TTLabel("StopInfo",5,stop,C'210,100,100');
    int statusRow=6;
-   if(EnableNewsFilter)
+   if(News_Impact!=NEWS_DISABLED)
    {
       bool activeEvent=ttNewsBlocked&&ttNewsActive!="";
       string newsText=activeEvent?"News: BLACKOUT":ttNewsBlocked?"News: unavailable (blocked)":"News: clear | "+ttNewsProvider;

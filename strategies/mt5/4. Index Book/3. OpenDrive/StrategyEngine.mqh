@@ -9,7 +9,7 @@
 #property version   "5.00"
 #property strict
 
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -34,7 +34,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -267,20 +267,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -391,9 +401,8 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
-const int CLOCK_UNKNOWN=-999999;   // sentinel: the clock cannot answer for this stamp
 
 //+------------------------------------------------------------------+
 //| Strategy Enums                                                   |
@@ -410,203 +419,123 @@ enum ENUM_ATR_MODE
    ATR_WILDER = 1  // Wilder RMA ATR (TradingView / Research Standard)
 };
 
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
 enum ENUM_NEWS_IMPACT
 {
    NEWS_DISABLED   = 0, // Off
-   NEWS_RED_ONLY   = 1, // Red folder only (High impact)
-   NEWS_RED_YELLOW = 2, // Red and Orange/Medium folders
-   NEWS_ALL        = 3  // All news folders
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
 };
 
 enum ENUM_NEWS_WINDOW
 {
-   NEWS_WINDOW_5  = 5,  // 5 min total: 2m30s before / after
-   NEWS_WINDOW_10 = 10, // 10 min total: 5m before / after
-   NEWS_WINDOW_14 = 14, // 14 min total: 7m before / after
-   NEWS_WINDOW_20 = 20  // 20 min total: 10m before / after
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
 };
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 
 //+------------------------------------------------------------------+
 //| Input Parameters: Standard Numbered Sectioning                   |
 //+------------------------------------------------------------------+
 
-input group "==========  1 - Trading  =========="
-input bool             EnableTrading       = true;  // Enable new entries (open trades stay protected when off)
-input bool             AllowLong           = true;  // Allow Long entries
-input bool             AllowShort          = true;  // Allow Short entries
-input bool             BlockOpposingExposure = true; // Block opposing same-symbol / equity-index exposure
+input group "1 - Trading"
+input bool             EnableTrading       = true;    // Enable new entries (open trades stay managed when off)
+input bool             AllowLong           = true;    // Allow long entries
+input bool             AllowShort          = true;    // Allow short entries
+input bool             BlockOpposingExposure = true;  // Block opposing exposure on other index symbols
 
 input group " "
-input group "==========  2 - Risk & Sizing  =========="
-input ENUM_RISK_MODE   RiskMode            = RISK_DYNAMIC_VOLATILITY; // Sizing Mode (Dynamic for Prop, Static for Live)
-input double           RiskPercent         = 1.0;   // Maximum Risk % per trade (0.5% - 1.0%)
-input double           RiskMoney           = 0.0;   // Fixed Dollar Risk per trade (0 = use RiskPercent)
-input bool             UseFixedLots        = false; // Use fixed contracts instead of % risk
-input double           FixedLots           = 1.0;   // Contract quantity when fixed sizing enabled
-input bool             AllowMinLotFallback = true;  // Execute broker min lot if calculated lot is below minimum
-input double           DailyLossLimitPct   = 0.0;   // Daily loss lock % of day-start balance (0 = off)
+input group "2 - Risk & Sizing"
+input ENUM_RISK_MODE   RiskMode            = RISK_DYNAMIC_VOLATILITY;  // Sizing mode: dynamic volatility or fixed risk
+input double           RiskPercent         = 1.0;                      // Risk per trade as % of balance (used when cash risk is 0)
+input double           RiskMoney           = 0.0;                      // Cash risk per trade in account currency; 0 = use risk %
+input bool             UseFixedLots        = false;                    // Size by fixed lots instead of the risk budget
+input double           FixedLots           = 1.0;                      // Lots per trade when fixed sizing is on
+input bool             AllowMinLotFallback = true;                     // Use the broker minimum lot when the budget is smaller
+input double           DailyLossLimitPct   = 0.0;                      // Stop for the day at this loss %, of day-start balance
 
-input group "  "
-input group "==========  3 - Signal Core  =========="
-input int              EmaPeriod           = 12;    // Opening Signal EMA (M5 close)
-input int              EntryHourNY         = 9;     // Cash open hour (New York)
-input int              EntryMinNY          = 30;    // Cash open minute (New York)
+input group " "
+input group "3 - Signal Core"
+input int              EmaPeriod           = 12;  // Signal EMA period (M5 close)
+input int              EntryHourNY         = 9;   // Entry hour, New York time
+input int              EntryMinNY          = 30;  // Entry minute, New York time
 
-input group "   "
-input group "==========  4 - Stops & Trailing  =========="
-input int              AtrPeriod           = 14;    // Volatility ATR period
-input ENUM_ATR_MODE    AtrMode             = ATR_WILDER; // ATR Calculation Mode
-input double           StopATR             = 4.0;   // Hard stop distance (x ATR from fill)
-input double           ActivateATR         = 0.25;  // Profit confirmation before trail (x ATR)
-input double           TrailATR            = 3.0;   // Chandelier trailing distance (x ATR behind extreme)
-input bool             FlatAtExit          = true;  // Close flat before session close (no overnight gap)
-input int              ExitHourNY          = 16;    // Session exit hour (16:00 NY Cash Close)
-input int              ExitMinNY           = 0;     // Session exit minute
+input group " "
+input group "4 - Stops & Trailing"
+input int              AtrPeriod           = 14;          // ATR period
+input ENUM_ATR_MODE    AtrMode             = ATR_WILDER;  // ATR smoothing method
+input double           StopATR             = 4.0;         // Hard stop distance, in ATR
+input double           ActivateATR         = 0.25;        // Profit needed before the trail arms, in ATR
+input double           TrailATR            = 3.0;         // Trailing distance behind the extreme, in ATR
+input bool             FlatAtExit          = true;        // Close flat before the session end
+input int              ExitHourNY          = 16;          // Exit hour, New York time
+input int              ExitMinNY           = 0;           // Exit minute, New York time
 
-input group "    "
-input group "==========  5 - Costs & Execution  =========="
-input int              BrokerServerGMTOffset = 99;    // Server GMT offset in Winter (99 = Auto-detect from chart)
-input int              MaxSpreadPoints     = 0;     // Max allowed spread in points (0 = off)
-input int              SlippagePoints      = 3;     // Slippage allowance in points
-input double           CommissionPerLot    = 7.0;   // Fallback round-trip commission per lot ($)
-input ulong            MagicNumber         = 93093001; // EA Magic Number
-input string           TradeComment        = "OpenDrive"; // Trade Comment
+input group " "
+input group "5 - Costs & Execution"
+input int              MaxSpreadPoints     = 0;            // Skip entries above this spread; 0 = off
+input int              SlippagePoints      = 3;            // Allowed slippage per side, in points
+input double           CommissionPerLot    = 7.0;          // Fallback round-turn commission per lot
+input ulong            MagicNumber         = 93093001;     // Magic number (unique per chart and pair)
+input string           TradeComment        = "OpenDrive";  // Comment attached to orders
 
-input group "     "
-input group "==========  6 - Display & Visuals  =========="
-input bool             ShowVisuals         = true;  // Draw chart lines & markers
-input bool             ShowPanel           = true;  // Display floating HUD panel
-input bool             ShowExtras          = false; // Diagnostic signal boxes & arrows
-input bool             WriteLog            = true;  // Print journal decision log
+input group " "
+input group "6 - Display & Visuals"
+input bool             ShowVisuals         = true;   // Draw levels, markers and the info panel
+input bool             ShowPanel           = true;   // Show the info panel
+input bool             ShowExtras          = false;  // Draw diagnostic signal boxes and arrows
+input bool             WriteLog            = true;   // Write a decision and trade log
 
-input group "      "
-input group "==========  7 - News Guard  =========="
-input bool             InpNewsCacheInTester   = false; // Use the last saved calendar snapshot in the tester (fixed input, deterministic)
-input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY; // News impact filter (USD)
-input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10; // Blackout window around release
-input bool             News_Cost_Covered_BE    = true;  // Move stop to cost-covered BE if in profit before news
-input bool             News_Flatten_Before     = false; // Close position before news (strict prop rule)
-input bool             News_Block_Modification = true;  // Block trade modifications during blackout (prop rule)
+input group " "
+input group "7 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+input bool             News_Flatten_Before     = false;           // Close the position before the release
 
 //+------------------------------------------------------------------+
 //| New York Time & Daylight Saving Time Conversion                  |
 //+------------------------------------------------------------------+
-datetime MakeDT(int year, int mon, int day, int hour, int minute, int sec)
-{
-   MqlDateTime dt; ZeroMemory(dt);
-   dt.year = year; dt.mon = mon; dt.day = day; dt.hour = hour; dt.min = minute; dt.sec = sec;
-   return StructToTime(dt);
-}
-
-int NthSundayOfMonth(int year, int month, int nth)
-{
-   MqlDateTime dt; ZeroMemory(dt);
-   dt.year = year; dt.mon = month; dt.day = 1;
-   datetime firstDay = StructToTime(dt);
-   TimeToStruct(firstDay, dt);
-   int firstDow = dt.day_of_week;
-   int firstSunday = 1 + ((7 - firstDow) % 7);
-   return firstSunday + (nth - 1) * 7;
-}
-
-int NYUTCOffsetSeconds(datetime utcTime)
-{
-   MqlDateTime utc; TimeToStruct(utcTime, utc);
-   int year = utc.year;
-   int marchSunday    = NthSundayOfMonth(year, 3, 2);
-   int novemberSunday = NthSundayOfMonth(year, 11, 1);
-
-   MqlDateTime startUtc; ZeroMemory(startUtc);
-   startUtc.year = year; startUtc.mon = 3;  startUtc.day = marchSunday;    startUtc.hour = 7;
-   MqlDateTime endUtc;   ZeroMemory(endUtc);
-   endUtc.year = year;   endUtc.mon = 11; endUtc.day = novemberSunday;   endUtc.hour = 6;
-
-   datetime dstStart = StructToTime(startUtc);
-   datetime dstEnd   = StructToTime(endUtc);
-   return (utcTime >= dstStart && utcTime < dstEnd) ? -4 * 3600 : -5 * 3600;
-}
-
-int TesterAnchorOffsetSec(datetime atServer)
-{
-   if(atServer == 0) atServer = TimeCurrent();
-   static datetime cachedWeek[6];
-   static int cachedOffset[6];
-   static int nextCache = 0;
-
-   for(int c = 0; c < 6; c++)
-   {
-      if(cachedWeek[c] > 0 && atServer >= cachedWeek[c] && atServer < cachedWeek[c] + 7 * 86400)
-         return cachedOffset[c];
-   }
-
-   // 1. Manual User Broker Offset Override (if supplied)
-   if(BrokerServerGMTOffset != 99)
-   {
-      int srvUTC = BrokerServerGMTOffset * 3600;
-      int nyOff  = NYUTCOffsetSeconds(atServer - srvUTC);
-      int bDst   = (nyOff == -4 * 3600) ? 3600 : 0;
-      return (srvUTC + bDst) - nyOff;
-   }
-
-   // 2. Universal Friday Close Market Anchor (Broker-Agnostic)
-   // US Index and Equity markets close globally on Friday at 17:00 New York.
-   int first = iBarShift(_Symbol, PERIOD_H1, atServer, false);
-   if(first < 0 || iTime(_Symbol, PERIOD_H1, first) <= 0) return -999999;
-
-   datetime newer = 0;
-   for(int i = first; i < first + 500; i++)
-   {
-      datetime t = iTime(_Symbol, PERIOD_H1, i);
-      if(t <= 0) break;
-      if(newer > 0 && (newer - t) >= 40 * 3600)
-      {
-         datetime weekOpenServer  = newer;
-         datetime weekCloseServer = t;
-         MqlDateTime co; TimeToStruct(weekCloseServer, co);
-         MqlDateTime op; TimeToStruct(weekOpenServer, op);
-         if(co.day_of_week != 5 || (op.day_of_week != 0 && op.day_of_week != 1)) { newer = t; continue; }
-
-         // The last H1 bar of Friday closes at weekCloseServer + 3600.
-         datetime fridayCloseServer = weekCloseServer + 3600;
-         int srvCloseSecDay = (int)((long)fridayCloseServer % 86400);
-         int nyCloseSecDay  = 17 * 3600; // 17:00 NY Friday market close
-         int diff = srvCloseSecDay - nyCloseSecDay;
-         while(diff >  12 * 3600) diff -= 86400;
-         while(diff < -12 * 3600) diff += 86400;
-         int off = (int)(MathRound((double)diff / 3600.0) * 3600.0);
-
-         if(off < -5 * 3600 || off > 12 * 3600) { newer = t; continue; }
-
-         cachedWeek[nextCache]   = weekOpenServer;
-         cachedOffset[nextCache] = off;
-         nextCache = (nextCache + 1) % 6;
-         return off;
-      }
-      newer = t;
-   }
-   return -999999;
-}
-
-// Seconds the server clock is ahead of New York at this stamp: the standard adapter owns the
-// server -> UTC mapping, so this is the only clock decision left in the EA.
-int GetServerNYOffsetSec(datetime stamp)
-{
-   if(!ClkOK()) return CLOCK_UNKNOWN;
-   datetime utc=ClkStampToUtc(stamp);
-   if(utc<=0) return CLOCK_UNKNOWN;
-   return (int)((long)stamp-(long)ClkUtcToNy(utc));
-}
-
 datetime ConvertServerToNY(datetime serverTime)
 {
-   return serverTime - GetServerNYOffsetSec(serverTime);
+   if(!ClkOK()) return 0;
+   datetime utc=ClkStampToUtc(serverTime);
+   return utc>0 ? ClkUtcToNy(utc) : 0;
 }
 
 datetime ConvertNYLocalToServer(int year, int mon, int day, int hour, int minute, int sec)
 {
-   datetime nyWall = MakeDT(year, mon, day, hour, minute, sec);
-   datetime candidate = nyWall + GetServerNYOffsetSec(TimeCurrent());
-   return nyWall + GetServerNYOffsetSec(candidate);
+   if(!ClkOK()) return 0;
+   MqlDateTime ny={};
+   ny.year=year;ny.mon=mon;ny.day=day;ny.hour=hour;ny.min=minute;ny.sec=sec;
+   int conv;
+   return ClkUtcToServerTime(ClkNyToUtc(StructToTime(ny),conv));
 }
 
 long BuildDayKey(datetime dt)
@@ -671,7 +600,9 @@ bool UpdateWilderATR(const MqlRates &b1, const MqlRates &b2)
 int OnInit()
 {
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
-   ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
+   ClkRefresh(ClkNowServer());
+   if(ClkGaveUp()) {Print("OD_TESTER_CLOCK_INVALID: ",ClkNote());return INIT_FAILED;}
+   if(MQLInfoInteger(MQL_TESTER) && !ClkOK()) Print("OD_TESTER_CLOCK_WAIT: ",ClkNote());
    if(!ODLoadState())
    {g_stateFault=true;Print("OpenDrive recovery: ",g_recoveryReason);return INIT_FAILED;}
    // OpenDrive calculations and signals run strictly on M5, but the EA can be attached to ANY timeframe chart (M1, M5, H1, H4, etc.)
@@ -693,25 +624,8 @@ int OnInit()
    g_lastBarTime = iTime(_Symbol, PERIOD_M5, 0);
    RestoreExecutionState();
 
-   if(!MQLInfoInteger(MQL_TESTER))
-   {
-      if(News_Impact != NEWS_DISABLED)
-      {
-         PrintFormat("OpenDrive: News Guard ACTIVE [Impact: %d | Window: %d min | BE: %s | Flatten: %s | BlockMod: %s]",
-                     News_Impact, News_Window, News_Cost_Covered_BE ? "ON" : "OFF",
-                     News_Flatten_Before ? "ON" : "OFF", News_Block_Modification ? "ON" : "OFF");
-         // No reminder here: a refused URL is reported by the fetch itself, and a working one needs no warning.
-         ODNewsRefresh(TimeCurrent());
-      }
-      else
-      {
-         Print("OpenDrive: News Guard is DISABLED.");
-      }
-   }
-   else if(News_Impact != NEWS_DISABLED)
-   {
-      Print("OpenDrive: Tester news guard omitted: ForexFactory has no historical WebRequest feed.");
-   }
+   NewsGuardConfigure((int)News_Impact, (int)News_Window, "USD");
+   NewsGuardPoll();
 
    if(ShowVisuals && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)))
    {
@@ -785,6 +699,9 @@ void OnDeinit(const int reason)
 //+------------------------------------------------------------------+
 void OnTimer()
 {
+   NewsGuardPoll();
+   ClkRefresh(ClkNowServer());
+   if(ClkGaveUp()) {ExpertRemove();return;}
    ODReconcile();
    ODProtectPosition();
    if(g_atrTime==0) SeedWilderATR();
@@ -796,10 +713,9 @@ void OnTimer()
    }
 
    datetime nowServer = TimeCurrent();
-   datetime nowNY     = ConvertServerToNY(nowServer);
-
-   // Evaluate News Guard in timer
-   ODNewsGuard(nowServer);
+   ODNewsGuard();
+   datetime nowNY = ConvertServerToNY(nowServer);
+   if(nowNY<=0) return;
 
    double emaVals[1];
    double liveEMA = (CopyBuffer(hEma, 0, 0, 1, emaVals) > 0) ? emaVals[0] : 0.0;
@@ -833,13 +749,16 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 //+------------------------------------------------------------------+
 void OnTick()
 {
+   ClkRefresh(ClkNowServer());
+   if(ClkGaveUp()) {ExpertRemove();return;}
    ODReconcile();
    ODProtectPosition();
    datetime nowServer = TimeCurrent();
    CheckDailyGuard(nowServer);
 
-   // News Guard protection check on every tick
-   ODNewsGuard(nowServer);
+   // News protection still runs while the session clock is unresolved.
+   ODNewsGuard();
+   if(!ClkOK()) return;
 
    datetime bar0Time = iTime(_Symbol, PERIOD_M5, 0);
    if(bar0Time != g_lastBarTime)
@@ -877,6 +796,7 @@ void OnNewBar(datetime nowServer)
 
    datetime nyTimeBar0 = ConvertServerToNY(rates[0].time);
    datetime nyTimeBar1 = ConvertServerToNY(rates[1].time);
+   if(nyTimeBar0<=0 || nyTimeBar1<=0) return;
    MqlDateTime dt0, dt1;
    TimeToStruct(nyTimeBar0, dt0);
    TimeToStruct(nyTimeBar1, dt1);
@@ -907,7 +827,7 @@ void OnNewBar(datetime nowServer)
    bool is0930Candle = (dt1.hour == EntryHourNY && dt1.min == EntryMinNY);
    bool isWeekday    = (dt1.day_of_week >= 1 && dt1.day_of_week <= 5);
 
-   if(is0930Candle && isWeekday && dayKey1 != g_evaluatedDayKey)
+   if(is0930Candle && isWeekday && dayKey1 != g_evaluatedDayKey && ClkEntryOK())
    {
       g_evaluatedDayKey = dayKey1;
       if(!ODSaveState() || !g_recoveryReady || g_entryPending || g_closePending) return;
@@ -929,10 +849,10 @@ void OnNewBar(datetime nowServer)
       }
 
       // Check News Blackout Window Guard
-      if(g_newsBlocked)
+      if(NewsGuardEntryBlocked())
       {
          g_lastStatusText = "Blocked by News";
-         if(WriteLog) PrintFormat("OpenDrive: 09:35 entry skipped due to active news blackout window (%s).", g_activeNewsTitle);
+         if(WriteLog) Print("OpenDrive: entry skipped: ", NewsGuardStatus());
          return;
       }
 
@@ -987,6 +907,7 @@ void OnNewBar(datetime nowServer)
 //+------------------------------------------------------------------+
 double OnTester()
 {
+   if(!ClkOK()) {Print("OD_TESTER_CLOCK_INVALID: ",ClkNote());return -1000000;}
    double trades = TesterStatistics(STAT_TRADES);
    double dd     = TesterStatistics(STAT_EQUITY_DD);
    double profit = TesterStatistics(STAT_PROFIT);

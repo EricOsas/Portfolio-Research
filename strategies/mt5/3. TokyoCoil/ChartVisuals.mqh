@@ -189,8 +189,8 @@ void TcPanelRefresh()
       int n=MathMin(BrakeN,ArraySize(S1.closedR));double sum=0;
       for(int i=ArraySize(S1.closedR)-n;i<ArraySize(S1.closedR);i++)sum+=S1.closedR[i];
       TcPanelLabel("BRAKE",x+8,y+183,StringFormat("Brake %s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,C'190,180,120');
-      bool ready=MQLInfoInteger(MQL_TESTER)?tcCalendarComplete:TcNativeNewsValid();
-      TcPanelLabel("NEWS",x+8,y+200,!UseNewsFlatten?"News exit OFF":StringFormat("FF news %dm early | %s",NewsExitLeadMinutes,ready?"OK":"unavailable"),8,!UseNewsFlatten || ready?C'120,210,150':C'200,70,70');
+      string news=NewsGuardStatus();
+      TcPanelLabel("NEWS",x+8,y+200,"News guard " + news,8,NewsGuardEntryBlocked()?C'200,70,70':C'120,210,150');
    }
    bool redraw=tcPanelDirty || tcVisualWrites!=writesBefore;tcPanelDirty=false;if(redraw)ChartRedraw(0);
 }
@@ -536,7 +536,8 @@ int TcReplaySession(datetime session,datetime now,TcExecution &v)
    if(count<=0 || bars[0].time!=lock) return TC_REPLAY_MISSING;
    v.armingSpread=bars[0].spread*_Point;
    double buy=NormalizeDouble(high+v.armingSpread+_Point,_Digits),sell=NormalizeDouble(low-_Point,_Digits);
-   datetime event=UseNewsFlatten?EventOn(session+86400):0;
+   // News flattening is a live guard only (no calendar in the tester), so the replay models the
+   // session deadline and the stop alone.
    for(int i=0;i<count;i++)
    {
       MqlRates b=bars[i];double spread=b.spread*_Point;
@@ -554,7 +555,7 @@ int TcReplaySession(datetime session,datetime now,TcExecution &v)
          v.entry=side>0?(atOpen?b.open+spread:buy):(atOpen?b.open:sell);justFilled=true;
          TcRefineHindsightTouch(v,b.time,buy,sell,i==0,high,low,now);
       }
-      datetime flatten=event>0 && event-NewsExitLeadMinutes*60>v.fill?MathMin(scheduled,event-NewsExitLeadMinutes*60):scheduled;
+      datetime flatten=scheduled;
       if(b.time>=flatten)
       {
          v.exit=b.time;v.close=v.direction>0?b.open:b.open+spread;v.actualClose=v.close;

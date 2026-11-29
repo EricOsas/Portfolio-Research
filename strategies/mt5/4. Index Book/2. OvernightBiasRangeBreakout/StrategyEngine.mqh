@@ -4,10 +4,50 @@
 #resource "ADXPane.ex5"
 #property description "Independent USTEC strategy. Completed-bar decisions, cost-inclusive cash risk and owned-position recovery."
 #include <Trade/Trade.mqh>
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
+};
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 #ifndef OBR_STRATEGY_CORE
 #define OBR_STRATEGY_CORE
 
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -32,7 +72,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -265,20 +305,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -389,7 +439,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 datetime ClockNewYorkStamp(datetime srvTime)   // CSV/panel display only: the clock the strategy reasons in
 {
@@ -613,19 +663,19 @@ const OBRModel Model=(OBRModel)2;
 #ifndef OBR_STRATEGY_PRODUCTION_INPUTS
 #define OBR_STRATEGY_PRODUCTION_INPUTS
 
-input group "==========  1 - Trading  =========="
-input bool   EnableTrading       = true;  // Enable new trades (open trades stay protected when off)
+input group "1 - Trading"
+input bool   EnableTrading       = true;  // Enable new entries (open trades stay managed when off)
 
 input group " "
-input group "==========  2 - Risk  =========="
-input double RiskMoney           = 100.0; // Risk per trade, including costs (account currency)
-input bool   UseFixedSize        = false; // Use fixed lots instead of the cash risk budget
-input double FixedLots           = 1.0;   // Lots per trade when fixed sizing is enabled
+input group "2 - Risk"
+input double RiskMoney           = 100.0;  // Cash risk per trade in account currency; 0 = use risk %
+input bool   UseFixedSize        = false;  // Size by fixed lots instead of the risk budget
+input double FixedLots           = 1.0;    // Lots per trade when fixed sizing is on
 
-input group "  "
-input group "==========  3 - Trading Costs  =========="
-input double CommissionPerLot    = 7.0;   // Fallback round-trip commission per lot until broker history is available
-input int    SlippagePoints      = 3;     // Slippage/side (3=0.03 if broker Point=0.01)
+input group " "
+input group "3 - Trading Costs"
+input double CommissionPerLot    = 7.0;  // Fallback round-turn commission per lot
+input int    SlippagePoints      = 3;    // Allowed slippage per side, in points
 
 // Frozen strategy rules: not user-facing options or alternate models.
 const int ATRPeriod=10,ADXPeriod=15,OvernightStart=23,VaultAttemptCap=3;
@@ -637,14 +687,21 @@ const OBRManagement Management=M1RStep;
 const double BarTrailActivateR=1.5,BarTrailDistanceR=1.5;
 const string OBRDisplayName="Overnight Bias Range Breakout";
 
-input group "   "
-input group "==========  4 - Display  =========="
-input bool   ShowVisuals         = true;  // Show chart levels, trade markers and information
+input group " "
+input group "4 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+input bool             News_Flatten_Before     = false;           // Close the position before the release
 
-input group "    "
-input group "==========  5 - Execution & Logging  =========="
+input group " "
+input group "5 - Display"
+input bool   ShowVisuals         = true;  // Draw levels, markers and the info panel
+
+input group " "
+input group "6 - Execution & Logging"
 const ulong  MagicNumber         = 91008012; // Fixed model identity; preserves owned-position recovery
-input bool   WriteTradeLog       = false; // Write a detailed trade and decision log
+input bool   WriteTradeLog       = false;  // Write a decision and trade log
 
 
 // Private adapter to the existing, validated execution engine.
@@ -730,11 +787,17 @@ void CloseOwned(string why)
       ulong ticket=PositionGetTicket(i);
       if(ticket>0 && PositionGetString(POSITION_SYMBOL)==_Symbol && (ulong)PositionGetInteger(POSITION_MAGIC)==Magic)
       {
-         if(!RecoveryCloseBegin(OBRStateKey(),ticket))continue;
-         bool closed=trade.PositionClose(ticket);uint ret=trade.ResultRetcode();
-         RecoveryCloseResult(OBRStateKey(),ret,trade.ResultOrder());
+         bool closed=false;uint ret=0;
+         if(MQLInfoInteger(MQL_TESTER))
+         { closed=trade.PositionClose(ticket);ret=trade.ResultRetcode(); }
+         else
+         {
+            ulong ackOrder=0,ackDeal=0;
+            if(!RecoveryCloseExecute(OBRStateKey(),ticket,ret,ackOrder,ackDeal))continue;
+            closed=ret==TRADE_RETCODE_DONE || ret==TRADE_RETCODE_DONE_PARTIAL;
+         }
          if(!closed || (ret!=TRADE_RETCODE_DONE && ret!=TRADE_RETCODE_DONE_PARTIAL))
-         { failedOrders++; PrintFormat("OBR_CLOSE_REJECT %s ret=%u",why,trade.ResultRetcode()); }
+         { failedOrders++; PrintFormat("OBR_CLOSE_REJECT %s ret=%u",why,ret); }
       }
    }
 }
@@ -997,6 +1060,7 @@ void Manage()
 {
    if(Management==M1RStep) return;
    if(Management<CostCoveredBE || !OwnPosition() || initialRisk<=0) return;
+   if(NewsGuardModifyPaused(News_Block_Modification)) return;
    MqlTick q;SymbolInfoTick(_Symbol,q);
    int side=(PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? 1 : -1);
    double entry=PositionGetDouble(POSITION_PRICE_OPEN),sl=PositionGetDouble(POSITION_SL),tp=PositionGetDouble(POSITION_TP);
@@ -1055,6 +1119,7 @@ void ManageClosedMinute()
    MqlTick q;if(!SymbolInfoTick(_Symbol,q)) return;
    double current=side==1 ? q.bid : q.ask;
    if(side*(current-desired)<=0) {CloseOwned("M1_TRAIL_CROSSED");return;}
+   if(NewsGuardModifyPaused(News_Block_Modification)) return;
    double bound=MathMax(SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_FREEZE_LEVEL))*_Point;
    if(side*(current-desired)<=bound) return;
    if(trade.PositionModify(ticket,desired,tp) && trade.ResultRetcode()==TRADE_RETCODE_DONE)
@@ -1073,6 +1138,7 @@ void OBRManageRetryBreakEven()
    MqlTick q;if(!SymbolInfoTick(_Symbol,q)) return;
    double current=side==1 ? q.bid : q.ask;
    if(side*(current-covered)<=0){CloseOwned("RETRY_BE_CROSSED");return;}
+   if(NewsGuardModifyPaused(News_Block_Modification)) return;
    double bound=MathMax(SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_FREEZE_LEVEL))*_Point;
    if(side*(current-covered)<=bound) return;
    ulong ticket=(ulong)PositionGetInteger(POSITION_TICKET);
@@ -1091,6 +1157,8 @@ int OnInit()
 {
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
+   NewsGuardConfigure((int)News_Impact,(int)News_Window,"USD");
+   NewsGuardPoll();
 #ifdef OBR_VISUAL_PROBE
    if(!MQLInfoInteger(MQL_TESTER)) return INIT_FAILED;
 #endif
@@ -1154,6 +1222,8 @@ void OnTick()
       }
       CloseOwned("CUTOFF");return;
    }
+   if(OwnPosition() && News_Flatten_Before && NewsGuardPreRelease())
+   {OBRNewsWantCapture();CloseOwned("NEWS_FLATTEN");return;}
    Manage();
    if(!OBRRuntimeHistoryReady()) return; // Timer and broker protection remain active while loading.
    datetime m=iTime(_Symbol,PERIOD_M1,0);

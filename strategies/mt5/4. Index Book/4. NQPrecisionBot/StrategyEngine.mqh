@@ -3,10 +3,50 @@
 #property version "1.21"
 #property description "NQ Precision. Completed-M1 filters, tick decisions, cost-inclusive cash risk and portfolio owned-position recovery."
 #include <Trade/Trade.mqh>
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
+};
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 #ifndef NQP_STRATEGY_CORE
 #define NQP_STRATEGY_CORE
 
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -31,7 +71,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -264,20 +304,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -388,7 +438,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 datetime ClockNewYorkStamp(datetime srvTime)   // CSV/panel display only: the clock the strategy reasons in
 {
@@ -588,20 +638,20 @@ const int NQPModelId=2;
 #ifndef NQP_STRATEGY_PRODUCTION_INPUTS
 #define NQP_STRATEGY_PRODUCTION_INPUTS
 
-input group "==========  1 - Trading  =========="
-input bool   EnableTrading       = true;  // Enable new trades (open trades stay protected when off)
-input bool   BlockOpposingExposure = true; // Also check the visible index family; exact-symbol isolation is always on
+input group "1 - Trading"
+input bool   EnableTrading       = true;    // Enable new entries (open trades stay managed when off)
+input bool   BlockOpposingExposure = true;  // Block opposing exposure on other index symbols
 
 input group " "
-input group "==========  2 - Risk  =========="
-input double RiskMoney           = 100.0; // Risk per trade, including costs (account currency)
-input bool   UseFixedSize        = false; // Use fixed lots instead of the cash risk budget
-input double FixedLots           = 1.0;   // Lots per trade when fixed sizing is enabled
+input group "2 - Risk"
+input double RiskMoney           = 100.0;  // Cash risk per trade in account currency; 0 = use risk %
+input bool   UseFixedSize        = false;  // Size by fixed lots instead of the risk budget
+input double FixedLots           = 1.0;    // Lots per trade when fixed sizing is on
 
-input group "  "
-input group "==========  3 - Trading Costs  =========="
-input double CommissionPerLot    = 0.0;   // ICMarkets index CFD: costs are embedded in spread; 7.0 was original fallback (double-charges on CFD)
-input int    SlippagePoints      = 3;     // Slippage/side (3=0.03 if broker Point=0.01)
+input group " "
+input group "3 - Trading Costs"
+input double CommissionPerLot    = 0.0;  // Commission per lot; 0 for CFD costs already in the spread
+input int    SlippagePoints      = 3;    // Allowed slippage per side, in points
 
 // Frozen strategy rules: not user-facing options or alternate models.
 const int ATRPeriod=14,ADXPeriod=14;
@@ -615,14 +665,20 @@ const NQPManagement Management=FixedBracket;
 const double BarTrailActivateR=1.5,BarTrailDistanceR=1.5;
 const string NQPDisplayName="NQ Precision";
 
-input group "   "
-input group "==========  4 - Display  =========="
-input bool   ShowVisuals         = true;  // Show chart levels, trade markers and information
+input group " "
+input group "4 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Flatten_Before     = false;           // Close the position before the release
 
-input group "    "
-input group "==========  5 - Execution & Logging  =========="
+input group " "
+input group "5 - Display"
+input bool   ShowVisuals         = true;  // Draw levels, markers and the info panel
+
+input group " "
+input group "6 - Execution & Logging"
 const ulong  MagicNumber         = 1095958; // Fixed model identity; preserves owned-position recovery
-input bool   WriteTradeLog       = true;  // Write a detailed trade and decision log
+input bool   WriteTradeLog       = true;  // Write a decision and trade log
 
 
 // Private adapter to the existing, validated execution engine.
@@ -674,9 +730,14 @@ bool nqvPreviewRequested=false;
 ulong nqvPreviewRequestedMs=0;
 #endif
 
-input group "     "
-input group "==========  6 - NQ Signal & Research  =========="
-enum NQDataContract { NativeChartData=0, LastTradeRealVolume=1, BidQuoteTickVolume=2 };
+input group " "
+input group "7 - NQ Signal & Research"
+enum NQDataContract
+{
+   NativeChartData    = 0, // Native chart data
+   LastTradeRealVolume= 1, // Last-trade real volume
+   BidQuoteTickVolume = 2  // Bid quote tick volume
+};
 bool NQUsesTradeData(int requested,int chartMode,int calculationMode)
 {
    if(requested!=NativeChartData)return requested==LastTradeRealVolume;
@@ -684,27 +745,27 @@ bool NQUsesTradeData(int requested,int chartMode,int calculationMode)
       || calculationMode==SYMBOL_CALC_MODE_CFDLEVERAGE)return false;
    return chartMode==SYMBOL_CHART_MODE_LAST;
 }
-input NQDataContract SignalData=NativeChartData; // Automatic symbol data contract; explicit research overrides
-input bool InpUseTickHistory=true; // Tick-derived ETH M1; false uses stored M1 approximation
-input bool InpResearchUTC=false; // UTC imported research tape; otherwise portfolio automatic broker clock
-input int InpAtrPeriod=14;
-input int InpAtrRegimeLen=50;
-input double InpAtrSlMult=2.2;
-input double InpAtrTpMult=0.8;  // 0.3 was original default (tight scalp); 0.8 is OptB winner (2020–2026 sweep, PF 1.37 vs 0.88 baseline)
-input bool   InpInvertSignal=false; // Invert trade direction (Counter-scalp / Market-maker mode)
-input bool InpUseTimeClose=true;
-input int InpCloseAfterMin=8;
-input bool InpUseFilters=true;
-input int InpRvolLen=14;
-input double InpRvolMin=0.5;
-input double InpRvolMax=1.5;
-input double InpRegimeMin=1.0;
-input double InpRegimeMax=2.5;
-input int InpRangeStart=93000;
-input int InpRangeEnd=94500;
-input bool InpUseTriggerTime=true;
-input int InpTriggerTime=95955;
-input int InpTradeUntil=110000;
+input NQDataContract SignalData=NativeChartData;  // Price source; explicit values override the chart symbol
+input bool InpUseTickHistory=true;                // Build M1 from ticks; off = stored M1 approximation
+input bool InpResearchUTC=false;                  // Treat imported research data as UTC; off = broker clock
+input int InpAtrPeriod=14;                        // ATR period
+input int InpAtrRegimeLen=50;                     // ATR regime lookback bars
+input double InpAtrSlMult=2.2;                    // Stop distance, in ATR
+input double InpAtrTpMult=0.8;                    // Target distance, in ATR
+input bool   InpInvertSignal=false;               // Invert direction (counter-scalp mode)
+input bool InpUseTimeClose=true;                  // Close after a fixed holding time
+input int InpCloseAfterMin=8;                     // Holding time before the time exit, in minutes
+input bool InpUseFilters=true;                    // Enable the volatility and regime filters
+input int InpRvolLen=14;                          // Relative-volume lookback bars
+input double InpRvolMin=0.5;                      // Minimum relative volume to trade
+input double InpRvolMax=1.5;                      // Maximum relative volume to trade
+input double InpRegimeMin=1.0;                    // Minimum ATR regime ratio to trade
+input double InpRegimeMax=2.5;                    // Maximum ATR regime ratio to trade
+input int InpRangeStart=93000;                    // Opening range start, HHMMSS NY
+input int InpRangeEnd=94500;                      // Opening range end, HHMMSS NY
+input bool InpUseTriggerTime=true;                // Arm the setup at a fixed time
+input int InpTriggerTime=95955;                   // Trigger time, HHMMSS NY
+input int InpTradeUntil=110000;                   // Last allowed entry time, HHMMSS NY
 
 struct NQTickMinuteState
 {
@@ -984,12 +1045,17 @@ void CloseOwned(string why)
       ulong ticket=PositionGetTicket(i);
       if(ticket>0 && PositionGetString(POSITION_SYMBOL)==_Symbol && (ulong)PositionGetInteger(POSITION_MAGIC)==Magic)
       {
-         if(!RecoveryCloseBegin(NQPStateKey(),ticket))continue;
-         bool closed=trade.PositionClose(ticket);uint ret=trade.ResultRetcode();
-         NQObserveBrokerResult(ret,trade.ResultComment());
-         RecoveryCloseResult(NQPStateKey(),ret,trade.ResultOrder());
+         bool closed=false;uint ret=0;
+         if(MQLInfoInteger(MQL_TESTER))
+         { closed=trade.PositionClose(ticket);ret=trade.ResultRetcode(); }
+         else
+         {
+            ulong ackOrder=0,ackDeal=0;
+            if(!RecoveryCloseExecute(NQPStateKey(),ticket,ret,ackOrder,ackDeal))continue;
+            closed=ret==TRADE_RETCODE_DONE || ret==TRADE_RETCODE_DONE_PARTIAL;
+         }
          if(!closed || (ret!=TRADE_RETCODE_DONE && ret!=TRADE_RETCODE_DONE_PARTIAL))
-         { failedOrders++; PrintFormat("NQP_CLOSE_REJECT %s ret=%u",why,trade.ResultRetcode()); }
+         { failedOrders++; PrintFormat("NQP_CLOSE_REJECT %s ret=%u",why,ret); }
       }
    }
 }
@@ -1271,6 +1337,8 @@ int OnInit()
 {
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
+   NewsGuardConfigure((int)News_Impact,(int)News_Window,"USD");
+   NewsGuardPoll();
 #ifdef NQP_VISUAL_PROBE
    if(!MQLInfoInteger(MQL_TESTER)) return INIT_FAILED;
 #endif
@@ -1350,6 +1418,7 @@ void OnTick()
    }
    if(OwnPosition())
    {
+      if(News_Flatten_Before && NewsGuardPreRelease()){NQPNewsWantCapture();CloseOwned("NEWS_FLATTEN");return;}
       if(NQTimeCloseDue(q.time_msc))
       {m_pendingClose=(ulong)PositionGetInteger(POSITION_TICKET);return;}
    }

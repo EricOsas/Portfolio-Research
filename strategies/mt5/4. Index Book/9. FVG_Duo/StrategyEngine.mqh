@@ -21,6 +21,46 @@
 #property tester_no_cache
 
 #include <Trade/Trade.mqh>
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
+};
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 
 //--- Enums
 enum ENUM_ATR_METHOD
@@ -66,28 +106,35 @@ const double InpTickSize = 0.0;
 const double InpTrendRR = 3.0;
 const ENUM_MERGE_ANCHOR InpMergeAnchor = MERGE_TREND_ENTRY;
 
-input group "==========  1 - Sizing & Risk  =========="
-input ENUM_SIZING_MODE  InpSizingMode          = SIZING_FIXED;       // Sizing Mode
-input double            InpFixedLots           = 1.0;                // Fixed Lots
-input double            InpRiskPercent         = 1.0;                // Risk % per Trade
-input double            InpCashRisk         = 100.0;              // Cash risk per trade (account currency)
-input double            InpFixedBalance     = 0.0;                // Fixed balance (account currency; 0 = derive from initial balance)
-input int               InpRiskSlippageTicks   = 2;                  // Stressed Exit Slippage (ticks, reserved in risk)
-input bool              InpAllowMinLotOverride = true;               // Take the broker minimum when the budget is below it (false = skip)
+input group "1 - Sizing & Risk"
+input ENUM_SIZING_MODE  InpSizingMode          = SIZING_FIXED;  // Sizing mode: fixed lots, risk % or cash risk
+input double            InpFixedLots           = 1.0;           // Lots per trade when fixed sizing is on
+input double            InpRiskPercent         = 1.0;           // Risk per trade as % of balance
+input double            InpCashRisk         = 100.0;            // Cash risk per trade in account currency
+input double            InpFixedBalance     = 0.0;              // Balance used for % sizing; 0 = live account balance
+input int               InpRiskSlippageTicks   = 2;             // Slippage reserved inside the risk calc, in ticks
+input bool              InpAllowMinLotOverride = true;          // Use the broker minimum lot when the budget is smaller
 
 input group " "
-input group "==========  2 - Costs & Execution  =========="
-input ulong             InpMagic               = 909150;             // EA Magic Number
-input ulong             InpDeviation           = 10;                 // Max Slippage Points
-input double            InpCommissionRTPerLot  = 7.0;                // Round-turn Commission per Lot ($3.50 open + $3.50 close)
+input group "2 - Costs & Execution"
+input ulong             InpMagic               = 909150;  // Magic number (unique per chart and pair)
+input ulong             InpDeviation           = 10;      // Allowed slippage per side, in points
+input double            InpCommissionRTPerLot  = 7.0;     // Fallback round-turn commission per lot
 
-input group "  "
-input group "==========  3 - Display & Visuals  =========="
-input bool              ShowVisuals            = true;               // Draw FVG Boxes and Markers
-input bool              ShowDashboard          = true;               // Display Performance HUD
+input group " "
+input group "3 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+input bool             News_Flatten_Before     = false;           // Close the position before the release
+
+input group " "
+input group "4 - Display & Visuals"
+input bool              ShowVisuals            = true;  // Draw levels, markers and the info panel
+input bool              ShowDashboard          = true;  // Show the performance panel
 
 // Forward includes
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -112,7 +159,7 @@ input bool              ShowDashboard          = true;               // Display 
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -345,20 +392,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -469,7 +526,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 #include "ExecutionRuntime.mqh"
 #include "ChartVisuals.mqh"
@@ -1044,7 +1101,14 @@ void EvaluateTrend(datetime barTime, double barOpen, int tod)
 int OnInit()
 {
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
-   ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
+   ClkRefresh(ClkNowServer());
+   NewsGuardConfigure((int)News_Impact,(int)News_Window,"USD");
+   NewsGuardPoll();
+   g_fvgLease=FileOpen(FvgCloseRoot()+".lock",FILE_READ|FILE_WRITE|FILE_BIN);
+   if(g_fvgLease==INVALID_HANDLE)
+      {Print("FVG_OWNERSHIP_SCOPE_BUSY: another instance or unavailable platform storage");return INIT_FAILED;}
+   if(ClkGaveUp()) {Print("FVG_TESTER_CLOCK_INVALID: ",ClkNote());return INIT_FAILED;}
+   if(MQLInfoInteger(MQL_TESTER) && !ClkOK()) Print("FVG_TESTER_CLOCK_WAIT: ",ClkNote());
    ResolvePresets();
    ResolveTickGrid();
    ResolveRiskAnchor();
@@ -1067,11 +1131,9 @@ int OnInit()
    if(equityNow > 0.0 && riskBudget > equityNow * 0.05)
       PrintFormat("[FVG_DUO] FVG_RISK_HIGH one trade risks %.2f%% of equity (%.2f %s); review InpRiskPercent and InpSizingMode",
                   100.0 * riskBudget / equityNow, riskBudget, AccountInfoString(ACCOUNT_CURRENCY));
-   if(VisualsAllowed() || DashboardAllowed())
-   {
-      ConfigurePanelLayering();
-      EventSetTimer(1);
-   }
+   if(VisualsAllowed() || DashboardAllowed())ConfigurePanelLayering();
+   if(!EventSetTimer(1))
+      {Print("FVG_RECOVERY_TIMER_FAILED: ",GetLastError());return INIT_FAILED;}
    g_fvgVisualRepair = true;
    return INIT_SUCCEEDED;
 }
@@ -1079,6 +1141,7 @@ int OnInit()
 void OnDeinit(const int reason)
 {
    EventKillTimer();
+   if(g_fvgLease!=INVALID_HANDLE){FileClose(g_fvgLease);g_fvgLease=INVALID_HANDLE;}
    if(VisualsAllowed()) CaptureVisualRecords();
    JournalCloser();
    // Completed visual tester charts keep their final drawings for inspection.
@@ -1109,14 +1172,19 @@ void RefreshFvgDisplay(datetime serverNow)
 
 void OnTimer()
 {
+   NewsGuardPoll();
    datetime now = MQLInfoInteger(MQL_TESTER) ? TimeCurrent() : TimeTradeServer();
    if(now <= 0) now = TimeCurrent();
-   RefreshFvgDisplay(now); // Display only: no signals, reconciliation, closes or order retries.
+   ReconcileOwnedPosition();
+   if(ownedActive && FvgCloseActive() && g_fvgClose.desire==1)ExecuteClose(FvgCloseReasonText());
+   else if(ownedActive && News_Flatten_Before && NewsGuardPreRelease())ExecuteClose("NEWS");
+   RefreshFvgDisplay(now); // No signal generation; only calendar refresh and existing close reconciliation.
 }
 
 void OnTick()
 {
    ClkRefresh(ClkNowServer());
+   if(ClkGaveUp()) {ExpertRemove();return;}
    datetime m1Time = iTime(_Symbol, PERIOD_M1, 0);
    if(m1Time == 0) return;
    if(m1Time != g_lastM1Time)
@@ -1132,6 +1200,13 @@ void OnBarOpenM1(datetime barTime)
    // Broker management precedes signal-clock gates. Keep the existing M1
    // request cadence; a missing tick cannot be turned into a synthetic fill.
    ReconcileOwnedPosition();
+   if(g_fvgOwnershipWait)return;
+   if(FvgCloseActive())
+   {
+      if(ownedActive && g_fvgClose.desire==1)ExecuteClose(FvgCloseReasonText());
+      return;
+   }
+   if(ownedActive && News_Flatten_Before && NewsGuardPreRelease()){ExecuteClose("NEWS");return;}
    datetime sessionEndServer = OwnedSessionEndServer();
    bool sessionExpired = (sessionEndServer > 0 && barTime >= sessionEndServer);
    string sessionCloseStatus = "";
@@ -1221,6 +1296,7 @@ void OnBarOpenM1(datetime barTime)
 //+------------------------------------------------------------------+
 double OnTester()
 {
+   if(!ClkOK()) {Print("FVG_TESTER_CLOCK_INVALID: ",ClkNote());return -1000000;}
    JournalFlush();
 
    if(!HistorySelect(0, TimeCurrent())) return 0;

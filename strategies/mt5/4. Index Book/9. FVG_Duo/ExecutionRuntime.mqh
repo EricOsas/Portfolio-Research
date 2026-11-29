@@ -1,4 +1,4 @@
-// ===== CLK-ADAPTER 1.4 BEGIN ================================================================================
+// ===== CLK-ADAPTER 1.14 BEGIN =================================================================================
 // STANDARD BLOCK - paste verbatim below CLK-CORE. Do not edit per EA.
 //
 // ZERO CONFIGURATION. There are no clock inputs. The EA must not ask the operator what time it is, what
@@ -24,30 +24,30 @@
 //
 // Resolution ladder (first hit wins; the source is always labelled; a resolved mapping is frozen, never re-sampled):
 //   COMPILED  CLK_FORCE_RULE was defined in this EA's source: an explicit, dated code decision. Outranks everything.
-//   PROFILE   Common\Files\clock_profiles.csv: lines  pattern,rule,baseMinutes  (pattern = lowercase substring of
-//             "server company"; rule = NONE|US|EU). Broker knowledge lives in DATA, never in the code.
 //   LEARNED   a profile any standard EA wrote here: Common\Files\clock_profile_<hash>.txt (live/demo run on this server)
 //   LIVE      live only: rule proven from weekly-open history, base from TimeTradeServer()-TimeGMT(), PC clock only as
 //             a sanity bound. Thin history gives LIVE_PROVISIONAL, which needs no trading pause.
-//   ANCHORED  tester: base from the weekly CLOSE constant assuming the weekly close is Friday 17:00 NY, accepted only
+//   ANCHORED  tester: base from the weekly CLOSE constant, accepted only when the OPEN constant independently agrees.
+//             Two labelled shapes: close 17:00 NY with open 17:00/18:00 NY (FX/US week), and close 16:00 NY with
+//             open 18:00 NY (24/5 CFD index, last M15 bar 15:45). A source pin or learned live profile outranks both.
 //   ANCHORED-REF tester: same anchor, but proved on a standard-hours series on the same server because the
-//             traded symbol cannot prove it (European-hours index, early-close index, 24/7 crypto)
-//             if the open constant agrees under a 17:00 or 18:00 NY open. A labelled assumption; a profile outranks it.
+//             traded symbol cannot prove it (European-hours index, early-close index, 24/7 crypto).
+//             A labelled assumption; a profile outranks it.
 //   SEGMENTED tester: the broker changed its clock during the sample, so no single constant fits. Weekly evidence is
 //             grouped into dated (rule, base) segments; the absolute base still rests on the labelled open-hour
 //             assumption, the CHANGES between segments are measured. Every segment needs >= CLK_SEG_MIN_WEEKS weeks.
 //   none      unresolved: no entries, no default offset. The EA says why once, then refuses to guess.
 //
-// ANCHOR AUDIT. The tester's only unprovable fact is "the weekly close is Friday 17:00 NY". A live/demo run knows the
+// ANCHOR AUDIT. The tester's unprovable fact is the weekly close hour (17:00 or 16:00 NY). A live/demo run knows the
 // broker's real offset, so every LIVE resolution also computes what the close anchor WOULD have produced and records
 // the verdict (agree / DISAGREE / n/a) in the log and in the learned profile's 9th field. `tools/clk_audit_report.py`
-// summarises the profiles: any DISAGREE broker needs a clock_profiles.csv line, because its tester runs would be
+// summarises the profiles: any DISAGREE broker needs one live/demo run, because its tester runs would be
 // shifted. That turns "assumed" into "audited on N brokers" without asking anyone for anything.
 //   SHARED-LIVE live only: a fresh, fully recorded LIVE/LIVE-REF proof from another instance on this server,
 //             accepted only when its predicted current offset agrees with the observed live offset.
 //   LIVE-REF  live only: another already-open/selected series proves the rule, with the base measured live.
 //             No reference symbol is added to Market Watch; provisional results are never shared as proof.
-#define CLK_ADAPTER_VERSION "1.12"
+#define CLK_ADAPTER_VERSION "1.14"
 
 // ---- configuration, in code, not in the UI -------------------------------------------------------------
 // Optional: #define CLK_FORCE_RULE CLK_RULE_US and CLK_FORCE_BASE_MINUTES 120 before this block to pin a
@@ -169,7 +169,7 @@ void ClkSetSegments(datetime &from[],int &rules[],int &bases[],int &weeks[],int 
    clkSegN=n;                                   // ClkSetCandidates clears the schedule; restore it
    clkSource="SEGMENTED"; clkProvisional=false; clkOkFlag=true; clkSkew=false;
    clkNote=StringFormat("%d dated segments (%d weeks); absolute base assumes the feed opens %02d:00 NY",n,covered,openNY);
-   ClkJournal(StringFormat("CLK_ASSUMPTION %s; a live/registry profile outranks this",ClkText()));
+   ClkJournal(StringFormat("CLK_ASSUMPTION %s; a learned live profile outranks this",ClkText()));
 }
 bool ClkTrySchedule(datetime &opens[],datetime &closes[])
 {
@@ -463,33 +463,6 @@ bool ClkReadLine(int h,string &line)
    }
    return false;
 }
-int ClkParseRule(string s)
-{
-   StringTrimLeft(s); StringTrimRight(s); StringToUpper(s);
-   if(s=="US") return CLK_RULE_US;
-   if(s=="EU") return CLK_RULE_EU;
-   if(s=="NONE" || s=="FIXED") return CLK_RULE_NONE;
-   return -1;
-}
-bool ClkProfileLookup(int &rule,int &base,string &pattern)     // registry: first matching line wins
-{
-   int h=FileOpen("clock_profiles.csv",FILE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON);
-   if(h==INVALID_HANDLE) return false;
-   string id=AccountInfoString(ACCOUNT_SERVER)+" "+AccountInfoString(ACCOUNT_COMPANY);
-   StringToLower(id);
-   bool found=false; string line;
-   while(!found && ClkReadLine(h,line))
-   {
-      string f[];
-      if(StringSplit(line,',',f)<3) continue;
-      string p=f[0]; StringTrimLeft(p); StringTrimRight(p); StringToLower(p);
-      int rr=ClkParseRule(f[1]); int bb=(int)StringToInteger(f[2]);
-      if(p=="" || StringFind(id,p)<0 || rr<0 || bb<-720 || bb>840 || (bb%15)!=0) continue;
-      rule=rr; base=bb; pattern=p; found=true;
-   }
-   FileClose(h);
-   return found;
-}
 void ClkLearnedWrite()                              // live: hand the verified clock to the tester (shared by every EA on this machine)
 {
 #ifdef CLK_TRACE_WRITER
@@ -589,15 +562,6 @@ void ClkResolve(datetime nowSrv)
    int rule=-1, mo=0, mc=0;
    datetime evOpen[], evClose[];
    int st=ClkEvidence(rule,mo,mc,evOpen,evClose);
-   int prule=0, pbase=0; string ppat="";
-   if(!clkIgnoreProfile && ClkProfileLookup(prule,pbase,ppat))
-   {
-      if(st==1 && rule!=prule)
-      { clkNote="PROFILE_CONFLICT: weekly-open history disagrees with registry entry '"+ppat+"'"; ClkLog("CLK "+clkNote); return; }
-      ClkSetSingle(prule,pbase,"PROFILE"); clkNote="registry entry '"+ppat+"'";
-      ClkJournal(StringFormat("CLK_PROFILE %s from registry entry '%s' (%s); no anchor needed",ClkText(),ppat,ClkProfileFile()));
-      return;
-   }
    if(tester)
    {
       int lrule=0, lbase=0;
@@ -617,8 +581,8 @@ void ClkResolve(datetime nowSrv)
             clkNote=StringFormat("waiting for weekly history to prove the DST rule (%d weeks, status %d)",clkEvWeeks,st);
             return;
          }
-         int ab=CLK_BASE_INVALID, on=0; string used="";
-         ab=ClkBaseFromCloseAnchor(mo,mc,on);
+         int ab=CLK_BASE_INVALID, on=0, cn=0; string used="";
+         ab=ClkBaseFromCloseAnchor(mo,mc,on,cn);
          if(ab!=CLK_BASE_INVALID) used=_Symbol;
          if(ab==CLK_BASE_INVALID) ab=ClkAnchorBase(rule,mo,mc,on,used);   // a standard-hours series on this server
          string src=(used!="" && used!=_Symbol) ? "ANCHORED-REF" : "ANCHORED";
@@ -630,17 +594,17 @@ void ClkResolve(datetime nowSrv)
          if(ab==CLK_BASE_INVALID)
          {
             clkNote="tester clock anchor failed (see Experts log)"; clkGaveUp=true;
-            ClkLog(StringFormat("CLK_GIVE_UP tester history does not fit the accepted weekly shape "
-                                "(close base %+dm, open base %+dm). Only the traded feed is used; "
+            ClkLog(StringFormat("CLK_GIVE_UP tester history does not fit an accepted weekly shape "
+                                "(close base %+dm @17NY/%+dm @16NY, open base %+dm @18NY). Only the traded feed is used; "
                                 "a same-server profile from a verified live run can supply the mapping.",
-                                ClkBaseFromAnchor(mc,17),ClkBaseFromAnchor(mo,18)));
+                                ClkBaseFromAnchor(mc,17),ClkBaseFromAnchor(mc,16),ClkBaseFromAnchor(mo,18)));
             return;
          }
          ClkSetSingle(rule,ab,src);
          clkNote=(used==_Symbol)
-            ? StringFormat("ASSUMPTION: weekly close 17:00 NY, feed opens %d:00 NY; confirm with a live profile",on)
+            ? StringFormat("ASSUMPTION: weekly close %d:00 NY, feed opens %d:00 NY; confirm with a live profile",cn,on)
             : StringFormat("ASSUMPTION: proved on %s (standard hours on this server), traded feed cannot prove it",used);
-         ClkJournal(StringFormat("CLK_ASSUMPTION %s base %+dm; a live/registry profile outranks this",ClkText(),ab));
+         ClkJournal(StringFormat("CLK_ASSUMPTION %s base %+dm; a learned live profile outranks this",ClkText(),ab));
          return;
       }
    }
@@ -737,7 +701,6 @@ void ClkRefresh(datetime nowSrv)
    ClkLog("CLK_MISMATCH "+clkNote);
    if(clkSource=="LIVE" || clkSource=="LIVE-REF" || clkSource=="SHARED-LIVE" || clkProvisional)
    { clkResolved=false; clkProvisional=false; clkRetry=nowSrv+30; }
-   else if(clkSource=="PROFILE") { clkResolved=false; clkIgnoreProfile=true; clkRetry=nowSrv+30; ClkLog("CLK_PROFILE_OVERRIDDEN registry entry contradicts the live offset; re-deriving from live evidence"); }
 }
 // ---- conversions ---------------------------------------------------------------------------------------------------
 // Current UTC from the current server time. Fold hour: resolved with a lower bound (tester: previous resolved UTC;
@@ -769,7 +732,400 @@ datetime ClkUtcToServerTime(datetime utc)
    if(clkSegN>1) return ClkUtcToServerSeg(utc,clkSegFrom,clkSegRule,clkSegBase,clkSegN);
    return ClkUtcToServer(utc,clkRule,clkBase);
 }
-// ===== CLK-ADAPTER 1.2 END ==================================================================================
+// ===== CLK-ADAPTER 1.14 END ==================================================================================
+// ===== NEWS-GUARD 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                              NewsGuardCore.mqh   |
+//|  Shared news blackout engine. One source for every EA.           |
+//|                                                                  |
+//|  The EA declares the inputs (same names, same comments, in the   |
+//|  same order) and calls:                                          |
+//|     NewsGuardConfigure(News_Impact, News_Window, "USD");          |
+//|     NewsGuardPoll();                    // init and timer         |
+//|     NewsGuardEntryBlocked()             // gate every entry       |
+//|     NewsGuardBlackout()                 // cancel pendings        |
+//|     NewsGuardModifyPaused(News_Block_Modification)  // trail/SL  |
+//|     NewsGuardPreRelease()               // flatten lead           |
+//|                                                                  |
+//|  The tester is inert: no calendar exists for historical dates, so |
+//|  the guard never changes a backtest. Live, an enabled guard that  |
+//|  cannot read a usable calendar fails closed for entries only.     |
+//+------------------------------------------------------------------+
+#ifndef NEWS_GUARD_CORE_MQH
+#define NEWS_GUARD_CORE_MQH
+
+#define NG_URL        "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+#define NG_BODY       "NewsFeed_ff_weekly.json"
+#define NG_META       "NewsFeed_ff_weekly.meta"
+#define NG_TTL        3600
+#define NG_RETRY      300
+#define NG_STALE_MAX  604800
+
+struct NGEvent
+{
+   datetime timeUTC;
+   string   title;
+   string   impact;
+};
+
+NGEvent  g_ngEvents[];
+int      g_ngImpact        = 0;      // 0 = off
+int      g_ngWindowMinutes = 10;
+string   g_ngCurrencies    = "USD";
+datetime g_ngWeek          = 0;
+datetime g_ngFetchedUtc    = 0;
+ulong    g_ngSuccessMs     = 0;
+ulong    g_ngAttemptMs     = 0;
+int      g_ngStatus        = 0;
+bool     g_ngReady         = false;
+bool     g_ngLogged        = false;
+
+void NewsGuardConfigure(const int impact, const int windowMinutes, const string currencies)
+{
+   g_ngImpact        = impact;
+   g_ngWindowMinutes = (windowMinutes > 0) ? windowMinutes : 10;
+   g_ngCurrencies    = currencies;
+   StringToUpper(g_ngCurrencies);
+   ArrayResize(g_ngEvents, 0);
+   g_ngReady = false;
+   g_ngWeek = 0;
+   g_ngFetchedUtc = 0;
+   g_ngAttemptMs = 0;
+   g_ngLogged = false;
+   g_ngStatus = 0;
+}
+
+bool NewsGuardIsTester()
+{
+   return((bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_OPTIMIZATION));
+}
+
+datetime NewsGuardWeek(datetime ny)
+{
+   MqlDateTime d;
+   TimeToStruct(ny, d);
+   return((datetime)((long)ny / 86400 * 86400) - d.day_of_week * 86400);
+}
+
+string NewsGuardField(const string row, const string key)
+{
+   int p = StringFind(row, "\"" + key + "\"");
+   if(p < 0) return("");
+   p = StringFind(row, ":", p + StringLen(key) + 2);
+   if(p < 0) return("");
+   p++;
+   while(p < StringLen(row) && StringGetCharacter(row, p) <= 32) p++;
+   if(StringGetCharacter(row, p) != '\"') return("");
+   string value = "";
+   bool escape = false;
+   for(int i = p + 1; i < StringLen(row); i++)
+   {
+      ushort c = StringGetCharacter(row, i);
+      if(escape) { value += ShortToString(c); escape = false; continue; }
+      if(c == '\\') { escape = true; continue; }
+      if(c == '\"') return(value);
+      value += ShortToString(c);
+   }
+   return("");
+}
+
+bool NewsGuardIso(const string stamp, datetime &utc)
+{
+   int n = StringLen(stamp);
+   if((n != 25 && n != 20) || StringSubstr(stamp, 4, 1) != "-" || StringSubstr(stamp, 7, 1) != "-"
+      || StringSubstr(stamp, 10, 1) != "T" || StringSubstr(stamp, 13, 1) != ":" || StringSubstr(stamp, 16, 1) != ":") return(false);
+   for(int i = 0; i < 19; i++)
+   {
+      if(i == 4 || i == 7 || i == 10 || i == 13 || i == 16) continue;
+      ushort c = StringGetCharacter(stamp, i);
+      if(c < '0' || c > '9') return(false);
+   }
+   MqlDateTime d = {};
+   d.year = (int)StringToInteger(StringSubstr(stamp, 0, 4));
+   d.mon  = (int)StringToInteger(StringSubstr(stamp, 5, 2));
+   d.day  = (int)StringToInteger(StringSubstr(stamp, 8, 2));
+   d.hour = (int)StringToInteger(StringSubstr(stamp, 11, 2));
+   d.min  = (int)StringToInteger(StringSubstr(stamp, 14, 2));
+   d.sec  = (int)StringToInteger(StringSubstr(stamp, 17, 2));
+   if(d.year < 2000 || d.mon < 1 || d.mon > 12 || d.day < 1 || d.day > 31 || d.hour > 23 || d.min > 59 || d.sec > 59) return(false);
+   datetime local = StructToTime(d);
+   MqlDateTime checked = {};
+   TimeToStruct(local, checked);
+   if(checked.year != d.year || checked.mon != d.mon || checked.day != d.day) return(false);
+   int offset = 0;
+   if(n == 20)
+   {
+      if(StringSubstr(stamp, 19, 1) != "Z") return(false);
+   }
+   else
+   {
+      ushort sign = StringGetCharacter(stamp, 19);
+      if((sign != '+' && sign != '-') || StringSubstr(stamp, 22, 1) != ":") return(false);
+      for(int i = 20; i < 25; i++)
+      {
+         if(i == 22) continue;
+         ushort digit = StringGetCharacter(stamp, i);
+         if(digit < '0' || digit > '9') return(false);
+      }
+      int h = (int)StringToInteger(StringSubstr(stamp, 20, 2));
+      int m = (int)StringToInteger(StringSubstr(stamp, 23, 2));
+      if(h > 14 || m > 59 || (h == 14 && m != 0)) return(false);
+      offset = (h * 60 + m) * 60 * (sign == '+' ? 1 : -1);
+   }
+   utc = local - offset;
+   return(true);
+}
+
+bool NewsGuardCurrency(const string currency)
+{
+   string list = "," + g_ngCurrencies + ",";
+   string c = currency;
+   StringToUpper(c);
+   return(StringFind(list, "," + c + ",") >= 0);
+}
+
+bool NewsGuardImpactAllowed(const string name, string impact)
+{
+   string title = name;
+   StringToUpper(title);
+   StringToUpper(impact);
+   if(StringFind(title, "NEW HOME SALES") >= 0 || StringFind(title, "EXISTING HOME SALES") >= 0
+      || StringFind(title, "PENDING HOME SALES") >= 0 || StringFind(title, "CRUDE OIL") >= 0
+      || (StringFind(title, "EIA") >= 0 && StringFind(title, "STOCK") >= 0)
+      || StringFind(title, "OIL STOCK") >= 0) impact = "MEDIUM";
+   if(g_ngImpact == 1) return(impact == "HIGH");
+   if(g_ngImpact == 2) return(impact == "HIGH" || impact == "MEDIUM");
+   if(g_ngImpact == 3) return(impact == "HIGH" || impact == "MEDIUM" || impact == "LOW");
+   return(false);
+}
+
+bool NewsGuardParse(const string json, const datetime week, NGEvent &items[])
+{
+   ArrayResize(items, 0);
+   string text = json;
+   StringTrimLeft(text);
+   StringTrimRight(text);
+   int size = StringLen(text);
+   if(size < 2 || StringGetCharacter(text, 0) != '[' || StringGetCharacter(text, size - 1) != ']') return(false);
+   int start = -1, dated = 0;
+   bool quoted = false, escape = false;
+   for(int i = 1; i < size - 1; i++)
+   {
+      ushort c = StringGetCharacter(text, i);
+      if(quoted)
+      {
+         if(escape) escape = false;
+         else if(c == '\\') escape = true;
+         else if(c == '\"') quoted = false;
+         continue;
+      }
+      if(c == '\"') { quoted = true; continue; }
+      if(c == '{') { if(start >= 0) return(false); start = i; continue; }
+      if(c != '}') continue;
+      if(start < 0) return(false);
+      string row = StringSubstr(text, start, i - start + 1);
+      start = -1;
+      string currency = NewsGuardField(row, "country");
+      string impact   = NewsGuardField(row, "impact");
+      string stamp    = NewsGuardField(row, "date");
+      string title    = NewsGuardField(row, "title");
+      if(currency == "" || impact == "" || stamp == "" || title == "") return(false);
+      datetime utc = 0;
+      if(!NewsGuardIso(stamp, utc) || NewsGuardWeek(ClkUtcToNy(utc)) != week) return(false);
+      dated++;
+      if(NewsGuardCurrency(currency) && NewsGuardImpactAllowed(title, impact))
+      {
+         int n = ArraySize(items);
+         ArrayResize(items, n + 1);
+         items[n].timeUTC = utc;
+         items[n].title   = title;
+         items[n].impact  = impact;
+      }
+   }
+   return(dated > 0 && start < 0 && !quoted);
+}
+
+bool NewsGuardReadCache(string &json, datetime &fetchedUtc)
+{
+   json = "";
+   fetchedUtc = 0;
+   int meta = FileOpen(NG_META, FILE_READ | FILE_TXT | FILE_COMMON);
+   if(meta != INVALID_HANDLE)
+   {
+      string line = FileReadString(meta);
+      FileClose(meta);
+      long stamp = (long)StringToInteger(line);
+      if(stamp > 0) fetchedUtc = (datetime)stamp;
+   }
+   int body = FileOpen(NG_BODY, FILE_READ | FILE_BIN | FILE_COMMON);
+   if(body != INVALID_HANDLE)
+   {
+      ulong size = FileSize(body);
+      if(size > 8 && size < 4000000)
+      {
+         uchar raw[];
+         ArrayResize(raw, (int)size);
+         if(FileReadArray(body, raw, 0, (int)size) == (int)size)
+            json = CharArrayToString(raw, 0, (int)size, CP_UTF8);
+      }
+      FileClose(body);
+   }
+   if(StringLen(json) < 8) { json = ""; return(false); }
+   return(fetchedUtc > 0 && TimeGMT() >= fetchedUtc && TimeGMT() - fetchedUtc <= NG_STALE_MAX);
+}
+
+void NewsGuardWriteCache(const string json, const datetime fetchedUtc)
+{
+   if(StringLen(json) < 8) return;
+   int body = FileOpen(NG_BODY, FILE_WRITE | FILE_BIN | FILE_COMMON);
+   if(body == INVALID_HANDLE) return;
+   uchar raw[];
+   int len = StringToCharArray(json, raw, 0, -1, CP_UTF8);
+   if(len > 1) FileWriteArray(body, raw, 0, len - 1);
+   FileClose(body);
+   int meta = FileOpen(NG_META, FILE_WRITE | FILE_TXT | FILE_COMMON);
+   if(meta == INVALID_HANDLE) return;
+   FileWriteString(meta, IntegerToString((long)fetchedUtc));
+   FileClose(meta);
+}
+
+int NewsGuardFetch(string &json, datetime &fetchedUtc)
+{
+   json = "";
+   int status = 0;
+   datetime now = TimeGMT();
+   bool haveCache = NewsGuardReadCache(json, fetchedUtc);
+   if(haveCache && now >= fetchedUtc && now - fetchedUtc < NG_TTL) return(200);
+   if(!(bool)TerminalInfoInteger(TERMINAL_CONNECTED)) return(haveCache ? 200 : 0);
+   char request[], response[];
+   string headers;
+   ResetLastError();
+   status = WebRequest("GET", NG_URL, "User-Agent: Mozilla/5.0\r\nAccept: application/json\r\n", 5000, request, response, headers);
+   int error = GetLastError();
+   if(status == 200 && ArraySize(response) > 8)
+   {
+      string payload = CharArrayToString(response, 0, -1, CP_UTF8);
+      NGEvent validated[];
+      if(StringLen(payload) > 8
+         && NewsGuardParse(payload, NewsGuardWeek(ClkUtcToNy(now)), validated))
+      {
+         json = payload;
+         fetchedUtc = TimeGMT();
+         NewsGuardWriteCache(payload, fetchedUtc);
+         return(200);
+      }
+      status = -3; // Invalid responses never overwrite a last-good snapshot.
+   }
+   if(haveCache) return(200);
+   return(status > 0 ? status : -error);
+}
+
+bool NewsGuardFeedOK()
+{
+   datetime now = TimeGMT();
+   return(g_ngReady && g_ngWeek == NewsGuardWeek(ClkUtcToNy(now))
+          && g_ngFetchedUtc > 0 && now >= g_ngFetchedUtc && now - g_ngFetchedUtc <= NG_STALE_MAX);
+}
+
+void NewsGuardPoll()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester()) return;
+   ulong tick = GetTickCount64();
+   if(g_ngAttemptMs > 0 && tick - g_ngAttemptMs < (ulong)(NewsGuardFeedOK() ? 1800000 : 300000)) return;
+   g_ngAttemptMs = tick;
+   string payload;
+   datetime fetched = 0;
+   int status = NewsGuardFetch(payload, fetched);
+   if(status != 200)
+   {
+      g_ngStatus = status;
+      if(!g_ngLogged)
+      {
+         PrintFormat("NEWS_UNAVAILABLE ForexFactory calendar status %d; new entries stay blocked until it is readable", status);
+         g_ngLogged = true;
+      }
+      return;
+   }
+   datetime week = NewsGuardWeek(ClkUtcToNy(TimeGMT()));
+   NGEvent found[];
+   if(!NewsGuardParse(payload, week, found))
+   {
+      g_ngReady = false;
+      g_ngStatus = -3;
+      if(!g_ngLogged)
+      {
+         Print("NEWS_UNAVAILABLE ForexFactory payload invalid or for another week; new entries stay blocked");
+         g_ngLogged = true;
+      }
+      return;
+   }
+   ArrayResize(g_ngEvents, ArraySize(found));
+   for(int k = 0; k < ArraySize(found); k++) g_ngEvents[k] = found[k];
+   g_ngReady = true;
+   g_ngWeek = week;
+   g_ngFetchedUtc = fetched;
+   g_ngSuccessMs = GetTickCount64();
+   g_ngStatus = 200;
+   if(!g_ngLogged)
+   {
+      PrintFormat("NEWS_READY ForexFactory calendar: %d %s release(s) this week", ArraySize(g_ngEvents), g_ngCurrencies);
+      g_ngLogged = true;
+   }
+}
+
+int NewsGuardHalfWindow()
+{
+   return(g_ngWindowMinutes * 30);
+}
+
+bool NewsGuardBlackout()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester() || !NewsGuardFeedOK()) return(false);
+   datetime nowUtc = TimeGMT();
+   int half = NewsGuardHalfWindow();
+   for(int i = 0; i < ArraySize(g_ngEvents); i++)
+   {
+      datetime eventUtc = g_ngEvents[i].timeUTC;
+      if(nowUtc >= eventUtc - half && nowUtc <= eventUtc + half) return(true);
+   }
+   return(false);
+}
+
+bool NewsGuardPreRelease()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester() || !NewsGuardFeedOK()) return(false);
+   datetime nowUtc = TimeGMT();
+   int half = NewsGuardHalfWindow();
+   for(int i = 0; i < ArraySize(g_ngEvents); i++)
+   {
+      datetime eventUtc = g_ngEvents[i].timeUTC;
+      if(nowUtc >= eventUtc - half && nowUtc < eventUtc) return(true);
+   }
+   return(false);
+}
+
+bool NewsGuardEntryBlocked()
+{
+   if(g_ngImpact == 0 || NewsGuardIsTester()) return(false);
+   if(!NewsGuardFeedOK()) return(true);
+   return(NewsGuardBlackout());
+}
+
+bool NewsGuardModifyPaused(const bool userSetting)
+{
+   return(userSetting && NewsGuardBlackout());
+}
+
+string NewsGuardStatus()
+{
+   if(g_ngImpact == 0) return("off");
+   if(NewsGuardIsTester()) return("tester inert");
+   if(!NewsGuardFeedOK()) return(StringFormat("calendar unavailable (%d)", g_ngStatus));
+   return(StringFormat("%d events, %s, %dm", ArraySize(g_ngEvents), g_ngCurrencies, g_ngWindowMinutes));
+}
+
+#endif // NEWS_GUARD_CORE_MQH
+// ===== NEWS-GUARD 2.0 END =====
 //+------------------------------------------------------------------+
 //|                                         ExecutionRuntime.mqh     |
 //| FVG Duo execution, order tracking, recovery, sizing and journal  |
@@ -797,7 +1153,6 @@ bool     ownedActive       = false;
 
 // Reason passed to the next close so the journal can label the exit the way
 // the Python oracle does (STOP / TARGET / TIME / FLIP).
-string   g_pendingCloseReason = "";
 
 // Last exit, in oracle terms. Used by the engine for the
 // blocked_by_open_position rule and for the OD stop-out branch.
@@ -1199,21 +1554,393 @@ int DealEvidence(ulong positionId, double &inVol, double &outVol,
    return seen;
 }
 
-// Any exposure carrying our magic on this symbol. A dropped or late send result
-// leaves this true while ownedActive is still false, so it is the guard against
-// opening a second position on the same signal.
+// Netting symbol exposure and all our hedged exposure include outstanding entries.
+// A transient selection gap is pending evidence, not permission for another entry.
 bool OwnedExposureExists()
 {
-   int total = PositionsTotal();
-   for(int i = 0; i < total; i++)
+   bool hedging=AccountInfoInteger(ACCOUNT_MARGIN_MODE)==ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;
+   for(int i=0;i<PositionsTotal();i++)
    {
-      ulong t = PositionGetTicket(i);
-      if(t <= 0) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != (long)InpMagic) continue;
-      return true;
+      ulong ticket=PositionGetTicket(i);
+      if(ticket==0)return true;
+      if(PositionGetString(POSITION_SYMBOL)!=_Symbol)continue;
+      if(!hedging || (ulong)PositionGetInteger(POSITION_MAGIC)==InpMagic)return true;
+   }
+   for(int i=0;i<OrdersTotal();i++)
+   {
+      ulong order=OrderGetTicket(i);
+      if(order==0)return true;
+      if(OrderGetString(ORDER_SYMBOL)!=_Symbol)continue;
+      if(!hedging || (ulong)OrderGetInteger(ORDER_MAGIC)==InpMagic)return true;
    }
    return false;
+}
+
+// Durable close/trim transport. Phase 1 is intent; phase 2 is an unsettled request.
+// Missing/ambiguous evidence never authorizes a second request.
+struct FvgCloseState
+{
+   int phase, mode, side, reason, desire, desireReason;
+   ulong id, ticket, order;
+   long token, attempted;
+   double requested, entered, exited, held;
+};
+FvgCloseState g_fvgClose;
+bool g_fvgCloseLoaded=false, g_fvgOwnershipWait=false;
+int g_fvgLease=INVALID_HANDLE;
+uint FvgScopeHash(string text)
+{
+   uint hash=2166136261;
+   for(int i=0;i<StringLen(text);i++) hash=(hash^StringGetCharacter(text,i))*16777619;
+   return hash;
+}
+string FvgCloseRoot()
+{
+   return StringFormat("FGC_%I64d_%I64u_%u",AccountInfoInteger(ACCOUNT_LOGIN),InpMagic,
+                       FvgScopeHash(AccountInfoString(ACCOUNT_SERVER)+"|"+_Symbol));
+}
+double FvgCloseRead(string field) {return GlobalVariableGet(FvgCloseRoot()+"_"+field);}
+ulong FvgCloseReadId(string field)
+{
+   return ((ulong)FvgCloseRead(field+"H")<<32)|(ulong)FvgCloseRead(field+"L");
+}
+bool FvgCloseWriteId(string field,ulong value)
+{
+   if(field=="order" && GlobalVariableSet(FvgCloseRoot()+"_orderC",0)==0)return false;
+   bool high=GlobalVariableSet(FvgCloseRoot()+"_"+field+"H",(double)(value>>32))!=0;
+   bool low=GlobalVariableSet(FvgCloseRoot()+"_"+field+"L",(double)(value&0xffffffff))!=0;
+   bool committed=field!="order" || (high && low && GlobalVariableSet(FvgCloseRoot()+"_orderC",1)!=0);
+   return high && low && committed;
+}
+bool FvgCloseScopeSave()
+{
+   string value=AccountInfoString(ACCOUNT_SERVER)+"|"+_Symbol,root=FvgCloseRoot();
+   if(GlobalVariableSet(root+"_sn",StringLen(value))==0)return false;
+   for(int i=0;i<StringLen(value);i++)
+      if(GlobalVariableSet(root+"_s"+IntegerToString(i),StringGetCharacter(value,i))==0)return false;
+   return true;
+}
+bool FvgCloseScopeMatches()
+{
+   string value=AccountInfoString(ACCOUNT_SERVER)+"|"+_Symbol,root=FvgCloseRoot();
+   if(!GlobalVariableCheck(root+"_sn") || GlobalVariableGet(root+"_sn")!=StringLen(value))return false;
+   for(int i=0;i<StringLen(value);i++)
+   {
+      string key=root+"_s"+IntegerToString(i);
+      if(!GlobalVariableCheck(key) || GlobalVariableGet(key)!=StringGetCharacter(value,i))return false;
+   }
+   return true;
+}
+void FvgCloseKeepAlive()
+{
+   if(g_fvgClose.phase==0)return;
+   string fields[]={"phase","version","idH","idL","ticketH","ticketL","orderH","orderL","orderC",
+                    "mode","side","reason","token","attempted","requested","scope","entered","exited","held",
+                    "desire","dreason"};
+   bool missing=false;
+   for(int i=0;i<ArraySize(fields);i++)
+   {
+      string key=FvgCloseRoot()+"_"+fields[i];
+      if(!GlobalVariableCheck(key))missing=true;
+      else GlobalVariableGet(key); // Access keeps active metadata from expiring while the EA runs.
+   }
+   if((missing || !FvgCloseScopeMatches()) && g_fvgClose.phase!=3)
+      {g_fvgClose.phase=3;Print("FVG_CLOSE_METADATA_MISSING: requests held; protection retained");}
+}
+void FvgCloseLoad()
+{
+   if(g_fvgCloseLoaded){FvgCloseKeepAlive();return;}
+   g_fvgCloseLoaded=true;
+   string root=FvgCloseRoot();
+   if(!GlobalVariableCheck(root+"_phase")) return;
+   g_fvgClose.phase=(int)FvgCloseRead("phase");
+   if(g_fvgClose.phase==0) return;
+   string fields[]={"version","idH","idL","ticketH","ticketL","orderH","orderL","orderC",
+                    "mode","side","reason","token","attempted","requested","scope","entered","exited","held",
+                    "desire","dreason"};
+   for(int i=0;i<ArraySize(fields);i++)
+      if(!GlobalVariableCheck(root+"_"+fields[i])) {g_fvgClose.phase=3;return;}
+   if(FvgCloseRead("version")!=1 || !FvgCloseScopeMatches() || FvgCloseRead("scope")!=
+      (double)FvgScopeHash(_Symbol+"|"+AccountInfoString(ACCOUNT_SERVER)))
+      {g_fvgClose.phase=3;return;}
+   g_fvgClose.id=FvgCloseReadId("id"); g_fvgClose.ticket=FvgCloseReadId("ticket");
+   g_fvgClose.order=FvgCloseRead("orderC")==1?FvgCloseReadId("order"):0;
+   g_fvgClose.mode=(int)FvgCloseRead("mode"); g_fvgClose.side=(int)FvgCloseRead("side");
+   g_fvgClose.reason=(int)FvgCloseRead("reason");
+   g_fvgClose.desire=(int)FvgCloseRead("desire");g_fvgClose.desireReason=(int)FvgCloseRead("dreason");
+   g_fvgClose.token=(long)FvgCloseRead("token");
+   g_fvgClose.attempted=(long)FvgCloseRead("attempted");
+   g_fvgClose.requested=FvgCloseRead("requested");
+   g_fvgClose.entered=FvgCloseRead("entered");g_fvgClose.exited=FvgCloseRead("exited");
+   g_fvgClose.held=FvgCloseRead("held");
+   if(g_fvgClose.id==0 || g_fvgClose.ticket==0 ||
+      (g_fvgClose.phase==2 && (g_fvgClose.token<=0 || g_fvgClose.requested<=0)) ||
+      (g_fvgClose.desire!=0 && g_fvgClose.desire!=1) ||
+      g_fvgClose.held<=0 || g_fvgClose.entered<=0 || g_fvgClose.exited<0 ||
+      (g_fvgClose.side!=1 && g_fvgClose.side!=-1) ||
+      (g_fvgClose.mode!=1 && g_fvgClose.mode!=2) ||
+      (g_fvgClose.phase!=1 && g_fvgClose.phase!=2)) g_fvgClose.phase=3;
+}
+bool FvgCloseSave()
+{
+   string root=FvgCloseRoot();
+   bool ok=FvgCloseScopeSave();
+   ok=FvgCloseWriteId("id",g_fvgClose.id) && ok;
+   ok=FvgCloseWriteId("ticket",g_fvgClose.ticket) && ok;
+   ok=FvgCloseWriteId("order",g_fvgClose.order) && ok;
+   string fields[]={"version","mode","side","reason","token","attempted","requested","scope",
+                    "entered","exited","held","desire","dreason"};
+   double values[]={1,(double)g_fvgClose.mode,(double)g_fvgClose.side,(double)g_fvgClose.reason,
+                    (double)g_fvgClose.token,(double)g_fvgClose.attempted,g_fvgClose.requested,
+                    (double)FvgScopeHash(_Symbol+"|"+AccountInfoString(ACCOUNT_SERVER)),
+                    g_fvgClose.entered,g_fvgClose.exited,g_fvgClose.held,
+                    (double)g_fvgClose.desire,(double)g_fvgClose.desireReason};
+   for(int i=0;i<ArraySize(fields);i++)
+      if(GlobalVariableSet(root+"_"+fields[i],values[i])==0) ok=false;
+   if(ok) ok=GlobalVariableSet(root+"_phase",g_fvgClose.phase)!=0;
+   GlobalVariablesFlush();
+   if(!ok) {g_fvgClose.phase=3;Print("FVG_CLOSE_CHECKPOINT_FAILED: requests held; protection retained");}
+   return ok;
+}
+void FvgCloseClear()
+{
+   if(GlobalVariableSet(FvgCloseRoot()+"_phase",0)==0) {g_fvgClose.phase=3;return;}
+   GlobalVariablesFlush();g_fvgClose.phase=0;g_fvgClose.desire=0;
+}
+bool FvgCloseActive() {FvgCloseLoad();return g_fvgClose.phase!=0;}
+int FvgCloseReason(string reason)
+{
+   if(reason=="NEWS")return 1;if(reason=="TIME")return 2;if(reason=="STOP")return 3;
+   if(reason=="FLIP")return 4;if(reason=="MERGE_CAP")return 5;return 6;
+}
+string FvgCloseReasonText()
+{
+   int reason=g_fvgClose.desire==1?g_fvgClose.desireReason:g_fvgClose.reason;
+   if(reason==1)return "NEWS";if(reason==2)return "TIME";
+   if(reason==3)return "STOP";if(reason==4)return "FLIP";
+   if(reason==5)return "MERGE_CAP";return "RECOVERY_CLOSE";
+}
+// Every opening deal/order must prove exclusive ownership. External OUT/OUT_BY is valid exit evidence.
+bool FvgExclusiveHistory(ulong id,int side,double &entered,double &exited,double &price,datetime &when)
+{
+   entered=0;exited=0;price=0;when=0;
+   if(id==0 || !HistorySelectByPosition(id) || HistoryDealsTotal()==0) return false;
+   int total=HistoryDealsTotal();
+   for(int i=0;i<total;i++)
+   {
+      ulong deal=HistoryDealGetTicket(i);
+      if(deal==0) return false;
+      double volume=HistoryDealGetDouble(deal,DEAL_VOLUME);
+      if(volume<=0) continue;
+      if(HistoryDealGetString(deal,DEAL_SYMBOL)!=_Symbol ||
+         (ulong)HistoryDealGetInteger(deal,DEAL_POSITION_ID)!=id) return false;
+      long entry=HistoryDealGetInteger(deal,DEAL_ENTRY);
+      if(entry==DEAL_ENTRY_IN)
+      {
+         ulong opening=(ulong)HistoryDealGetInteger(deal,DEAL_ORDER);
+         if((ulong)HistoryDealGetInteger(deal,DEAL_MAGIC)!=InpMagic ||
+            HistoryDealGetInteger(deal,DEAL_TYPE)!=(side>0?DEAL_TYPE_BUY:DEAL_TYPE_SELL) ||
+            opening==0 || !HistoryOrderSelect(opening) ||
+            HistoryOrderGetString(opening,ORDER_SYMBOL)!=_Symbol ||
+            (ulong)HistoryOrderGetInteger(opening,ORDER_MAGIC)!=InpMagic ||
+            (ulong)HistoryOrderGetInteger(opening,ORDER_POSITION_ID)!=id ||
+            HistoryOrderGetInteger(opening,ORDER_TYPE)!=(side>0?ORDER_TYPE_BUY:ORDER_TYPE_SELL)) return false;
+         int state=(int)HistoryOrderGetInteger(opening,ORDER_STATE);
+         if(state!=ORDER_STATE_FILLED && state!=ORDER_STATE_CANCELED &&
+            state!=ORDER_STATE_REJECTED && state!=ORDER_STATE_EXPIRED)return false;
+         double openingDeals=0;
+         for(int j=0;j<total;j++)
+         {
+            ulong part=HistoryDealGetTicket(j);
+            if((ulong)HistoryDealGetInteger(part,DEAL_ORDER)==opening &&
+               HistoryDealGetInteger(part,DEAL_ENTRY)==DEAL_ENTRY_IN)
+               openingDeals+=HistoryDealGetDouble(part,DEAL_VOLUME);
+         }
+         double openingFilled=HistoryOrderGetDouble(opening,ORDER_VOLUME_INITIAL)-
+                              HistoryOrderGetDouble(opening,ORDER_VOLUME_CURRENT);
+         if(openingFilled<=0 || MathAbs(openingFilled-openingDeals)>
+            SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.01)return false;
+         entered+=volume;
+      }
+      else if(entry==DEAL_ENTRY_OUT || entry==DEAL_ENTRY_OUT_BY)
+      {
+         exited+=volume;price=HistoryDealGetDouble(deal,DEAL_PRICE);
+         when=(datetime)HistoryDealGetInteger(deal,DEAL_TIME);
+      }
+      else return false; // Reversal/mixed INOUT cannot be adopted.
+   }
+   return entered>0 && exited<=entered+SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.01;
+}
+bool FvgOwnedProof(ulong ticket,ulong id,int side)
+{
+   if(!PositionSelectByTicket(ticket) || PositionGetString(POSITION_SYMBOL)!=_Symbol ||
+      (ulong)PositionGetInteger(POSITION_MAGIC)!=InpMagic ||
+      (ulong)PositionGetInteger(POSITION_IDENTIFIER)!=id ||
+      PositionGetInteger(POSITION_TYPE)!=(side>0?POSITION_TYPE_BUY:POSITION_TYPE_SELL))return false;
+   double held=PositionGetDouble(POSITION_VOLUME),entered,exited,price;datetime when;
+   if(!FvgExclusiveHistory(id,side,entered,exited,price,when))return false;
+   return PositionSelectByTicket(ticket) && (ulong)PositionGetInteger(POSITION_IDENTIFIER)==id &&
+          MathAbs(entered-exited-held)<=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.01 &&
+          MathAbs(PositionGetDouble(POSITION_VOLUME)-held)<=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.01;
+}
+bool FvgCloseSettlement(int state,double requested,double initial,double remaining,
+                        double filled,double entered,double exited,double live,double epsilon,
+                        double beforeEntered,double beforeExited,double beforeHeld)
+{
+   bool terminal=state==ORDER_STATE_FILLED || state==ORDER_STATE_CANCELED ||
+                 state==ORDER_STATE_REJECTED || state==ORDER_STATE_EXPIRED;
+   return terminal && requested>0 && entered>0 && remaining>=0 && filled>=0 &&
+          exited>=0 && exited<=entered+epsilon && live>=0 && beforeHeld>0 &&
+          MathAbs(entered-beforeEntered)<=epsilon && exited+epsilon>=beforeExited+filled &&
+          MathAbs(beforeEntered-beforeExited-beforeHeld)<=epsilon && requested<=beforeHeld+epsilon &&
+          MathAbs(initial-requested)<=epsilon && MathAbs(initial-remaining-filled)<=epsilon &&
+          MathAbs(entered-exited-live)<=epsilon;
+}
+ulong FvgFindCloseOrder()
+{
+   if(g_fvgClose.order!=0)return g_fvgClose.order;
+   if(g_fvgClose.token<=0 || !HistorySelectByPosition(g_fvgClose.id))return 0;
+   string token="FGC-"+IntegerToString(g_fvgClose.token);ulong found=0;
+   for(int i=0;i<HistoryOrdersTotal();i++)
+   {
+      ulong order=HistoryOrderGetTicket(i);
+      if(HistoryOrderGetString(order,ORDER_COMMENT)!=token ||
+         (ulong)HistoryOrderGetInteger(order,ORDER_MAGIC)!=InpMagic ||
+         (ulong)HistoryOrderGetInteger(order,ORDER_POSITION_ID)!=g_fvgClose.id ||
+         HistoryOrderGetString(order,ORDER_SYMBOL)!=_Symbol)continue;
+      if(found!=0 && found!=order)return 0;found=order;
+   }
+   return found; // Active/unknown orders wait; only terminal history can settle an attempt.
+}
+bool FvgActivePositionOrder(ulong id)
+{
+   for(int i=0;i<OrdersTotal();i++)
+   {
+      ulong order=OrderGetTicket(i);
+      if(order!=0 && (ulong)OrderGetInteger(ORDER_POSITION_ID)==id)return true;
+   }
+   return false;
+}
+bool FvgCloseAdvance()
+{
+   FvgCloseLoad();
+   if(g_fvgClose.phase==0)return true;
+   if(g_fvgClose.phase==1)
+   {
+      // Complete phase 1 proves no unresolved transport. A rejected/unattempted trim
+      // is discardable; a separately saved full-close desire must instead be promoted.
+      if(g_fvgClose.mode==2 && g_fvgClose.desire==0)FvgCloseClear();
+      else if(g_fvgClose.mode==2)
+      {
+         g_fvgClose.mode=1;g_fvgClose.reason=g_fvgClose.desireReason;
+         if(!FvgCloseSave())return false;
+      }
+      return g_fvgClose.phase==0 || g_fvgClose.phase==1;
+   }
+   if(g_fvgClose.phase!=2 || FvgActivePositionOrder(g_fvgClose.id))return false;
+   double live=0;
+   if(PositionSelectByTicket(g_fvgClose.ticket))
+   {
+      if(!FvgOwnedProof(g_fvgClose.ticket,g_fvgClose.id,g_fvgClose.side))return false;
+      live=PositionGetDouble(POSITION_VOLUME);
+   }
+   else
+   {
+      for(int i=0;i<PositionsTotal();i++)
+         if(PositionGetTicket(i)!=0 && (ulong)PositionGetInteger(POSITION_IDENTIFIER)==g_fvgClose.id)
+            return false; // A changed ticket is unresolved, never proof of a flat position.
+   }
+   ulong order=FvgFindCloseOrder();
+   if(order==0 || OrderSelect(order) || !HistoryOrderSelect(order))return false;
+   if((ulong)HistoryOrderGetInteger(order,ORDER_MAGIC)!=InpMagic ||
+      (ulong)HistoryOrderGetInteger(order,ORDER_POSITION_ID)!=g_fvgClose.id ||
+      HistoryOrderGetString(order,ORDER_SYMBOL)!=_Symbol ||
+      HistoryOrderGetInteger(order,ORDER_TYPE)!=(g_fvgClose.side>0?ORDER_TYPE_SELL:ORDER_TYPE_BUY))return false;
+   int state=(int)HistoryOrderGetInteger(order,ORDER_STATE);
+   double initial=HistoryOrderGetDouble(order,ORDER_VOLUME_INITIAL);
+   double remaining=HistoryOrderGetDouble(order,ORDER_VOLUME_CURRENT);
+   double entered,exited,price,filled=0;datetime when;
+   if(!FvgExclusiveHistory(g_fvgClose.id,g_fvgClose.side,entered,exited,price,when))return false;
+   for(int i=0;i<HistoryDealsTotal();i++)
+   {
+      ulong deal=HistoryDealGetTicket(i);
+      if((ulong)HistoryDealGetInteger(deal,DEAL_ORDER)!=order)continue;
+      long entry=HistoryDealGetInteger(deal,DEAL_ENTRY);
+      if((entry!=DEAL_ENTRY_OUT && entry!=DEAL_ENTRY_OUT_BY) ||
+         (ulong)HistoryDealGetInteger(deal,DEAL_MAGIC)!=InpMagic ||
+         HistoryDealGetInteger(deal,DEAL_TYPE)!=(g_fvgClose.side>0?DEAL_TYPE_SELL:DEAL_TYPE_BUY))return false;
+      filled+=HistoryDealGetDouble(deal,DEAL_VOLUME);
+   }
+   if(!FvgCloseSettlement(state,g_fvgClose.requested,initial,remaining,filled,entered,exited,live,
+                          SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.01,
+                          g_fvgClose.entered,g_fvgClose.exited,g_fvgClose.held))return false;
+   if(live==0 || (g_fvgClose.mode==2 && g_fvgClose.desire==0))FvgCloseClear();
+   else
+   {
+      g_fvgClose.phase=1;g_fvgClose.mode=1;g_fvgClose.reason=g_fvgClose.desireReason;
+      if(!FvgCloseSave())return false;
+   }
+   return g_fvgClose.phase!=3;
+}
+bool FvgDefiniteCloseReject(uint code)
+{
+   return code==TRADE_RETCODE_REJECT || code==TRADE_RETCODE_REQUOTE || code==TRADE_RETCODE_INVALID ||
+          code==TRADE_RETCODE_INVALID_VOLUME || code==TRADE_RETCODE_INVALID_PRICE ||
+          code==TRADE_RETCODE_INVALID_STOPS || code==TRADE_RETCODE_INVALID_FILL ||
+          code==TRADE_RETCODE_TRADE_DISABLED || code==TRADE_RETCODE_MARKET_CLOSED ||
+          code==TRADE_RETCODE_NO_MONEY || code==TRADE_RETCODE_PRICE_CHANGED || code==TRADE_RETCODE_PRICE_OFF;
+}
+bool FvgSendClose(double volume,int mode,string reason)
+{
+   if(!FvgCloseAdvance() || g_fvgClose.phase==3 || FvgActivePositionOrder(ownedPositionId) ||
+      !FvgOwnedProof(ownedTicket,ownedPositionId,ownedSide))return false;
+   double held=PositionGetDouble(POSITION_VOLUME),step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
+   double maximum=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX);
+   if(step<=0 || maximum<=0 || volume<=0 || volume>held+step*0.5)return false;
+   long now=(long)TimeTradeServer();
+   if(now<=0)now=(long)TimeCurrent();
+   if(now<=g_fvgClose.attempted)return false;
+   if(g_fvgClose.phase==0)
+   {
+      g_fvgClose.id=ownedPositionId;g_fvgClose.ticket=ownedTicket;g_fvgClose.side=ownedSide;
+      g_fvgClose.mode=mode;g_fvgClose.reason=FvgCloseReason(reason);
+      g_fvgClose.desire=mode==1?1:0;g_fvgClose.desireReason=g_fvgClose.reason;
+   }
+   else if(g_fvgClose.id!=ownedPositionId || g_fvgClose.ticket!=ownedTicket || g_fvgClose.mode!=mode)return false;
+   MqlTradeRequest request={};MqlTradeResult result={};
+   request.action=TRADE_ACTION_DEAL;request.position=ownedTicket;request.symbol=_Symbol;request.magic=InpMagic;
+   request.type=ownedSide>0?ORDER_TYPE_SELL:ORDER_TYPE_BUY;
+   request.price=SymbolInfoDouble(_Symbol,ownedSide>0?SYMBOL_BID:SYMBOL_ASK);
+   request.volume=MathFloor((MathMin(volume,maximum)+step*1e-8)/step)*step;
+   request.deviation=InpDeviation;
+   long filling=SymbolInfoInteger(_Symbol,SYMBOL_FILLING_MODE);
+   if((filling&SYMBOL_FILLING_FOK)!=0)request.type_filling=ORDER_FILLING_FOK;
+   else if((filling&SYMBOL_FILLING_IOC)!=0)request.type_filling=ORDER_FILLING_IOC;
+   else if(SymbolInfoInteger(_Symbol,SYMBOL_TRADE_EXEMODE)!=SYMBOL_TRADE_EXECUTION_MARKET)
+      request.type_filling=ORDER_FILLING_RETURN;
+   else return false;
+   if(request.price<=0 || request.volume<SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN))return false;
+   double snapshotPrice;datetime snapshotTime;
+   if(!FvgExclusiveHistory(ownedPositionId,ownedSide,g_fvgClose.entered,g_fvgClose.exited,
+                          snapshotPrice,snapshotTime) || !FvgOwnedProof(ownedTicket,ownedPositionId,ownedSide))return false;
+   g_fvgClose.held=PositionGetDouble(POSITION_VOLUME);
+   if(request.volume>g_fvgClose.held+step*0.5)return false;
+   g_fvgClose.token=(long)MathMax((double)(g_fvgClose.token+1),
+                                (double)(now*1000+(long)(GetTickCount64()%1000)));
+   request.comment="FGC-"+IntegerToString(g_fvgClose.token);
+   g_fvgClose.order=0;g_fvgClose.requested=request.volume;g_fvgClose.attempted=now;g_fvgClose.phase=2;
+   if(!FvgCloseSave())return false; // Flush the outstanding attempt BEFORE invoking transport.
+   bool submitted=OrderSend(request,result);
+   g_fvgClose.order=result.order;
+   if(g_fvgClose.order==0 && result.deal!=0 && HistoryDealSelect(result.deal))
+      g_fvgClose.order=(ulong)HistoryDealGetInteger(result.deal,DEAL_ORDER);
+   if(FvgDefiniteCloseReject(result.retcode) && g_fvgClose.order==0 && result.deal==0)
+      g_fvgClose.phase=1;
+   FvgCloseSave();
+   if(g_fvgClose.phase==1 && g_fvgClose.mode==2)FvgCloseClear();
+   PrintFormat("FVG_CLOSE_ATTEMPT pos=%I64u order=%I64u volume=%.2f code=%u submitted=%d phase=%d",
+               g_fvgClose.id,g_fvgClose.order,request.volume,result.retcode,submitted,g_fvgClose.phase);
+   return submitted && (result.retcode==TRADE_RETCODE_DONE || result.retcode==TRADE_RETCODE_DONE_PARTIAL);
 }
 
 //+------------------------------------------------------------------+
@@ -1221,14 +1948,17 @@ bool OwnedExposureExists()
 //+------------------------------------------------------------------+
 void ReconcileOwnedPosition()
 {
-   ulong  prevTicket = ownedTicket;
-   ulong  prevPosId  = ownedPositionId;
+   FvgCloseLoad();
+   if(g_fvgClose.phase==3) {g_fvgOwnershipWait=true;return;}
+   ulong  prevTicket = ownedTicket!=0?ownedTicket:g_fvgClose.ticket;
+   ulong  prevPosId  = ownedPositionId!=0?ownedPositionId:(FvgCloseActive()?g_fvgClose.id:0);
+   int    prevSide   = ownedPositionId!=0?ownedSide:g_fvgClose.side;
    string prevSource = ownedSource;
    double prevSignal = ownedSignalEntry;
-
+   g_fvgOwnershipWait=false;
    ownedActive = false;
-   ownedTicket = 0;
-   ownedPositionId = 0;
+   ownedTicket = prevTicket;
+   ownedPositionId = prevPosId;
    ownedVolume = 0.0;
 
    int total = PositionsTotal();
@@ -1238,7 +1968,13 @@ void ReconcileOwnedPosition()
       if(ticket <= 0) continue;
       if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
       if(PositionGetInteger(POSITION_MAGIC) != (long)InpMagic) continue;
-
+      ulong candidateId=(ulong)PositionGetInteger(POSITION_IDENTIFIER);
+      int candidateSide=PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY?1:-1;
+      if((FvgCloseActive() && candidateId!=g_fvgClose.id) ||
+         !FvgOwnedProof(ticket,candidateId,candidateSide))
+      {
+         g_fvgOwnershipWait=true;return; // Keep broker protection; never adopt mixed/missing ownership.
+      }
       ownedTicket     = ticket;
       ownedPositionId = (ulong)PositionGetInteger(POSITION_IDENTIFIER);
       long type       = PositionGetInteger(POSITION_TYPE);
@@ -1265,34 +2001,26 @@ void ReconcileOwnedPosition()
       ownedSignalEntry = (ticket == prevTicket && prevSignal > 0.0)
                          ? prevSignal : ownedEntryPrice;
       ownedActive = true;
+      if(FvgCloseActive())FvgCloseAdvance();
       return;
    }
 
-   // Nothing open: if we were tracking a position, the broker took it out.
+   // A missing position alone is not closure: require complete, exclusively owned deal evidence.
    if(prevPosId != 0)
    {
-      double   inVol = 0.0, outVol = 0.0, outPrice = 0.0;
-      datetime when = 0;
-      string   reason = "";
-      DealEvidence(prevPosId, inVol, outVol, outPrice, when, reason);
-
-      if(outVol > 0.0)
-      {
-         if(reason == "") reason = "STOP";
-         JournalClose(prevPosId, when, outPrice, reason);
-      }
-      else
-      {
-         // No exit deal is visible yet: journal what the server reported rather
-         // than inventing a fill and a reason for a position we cannot see.
-         PrintFormat("[FVG_DUO] Exit unconfirmed for pos=%I64u (no out deal yet)", prevPosId);
-         JournalClose(prevPosId, TimeCurrent(), 0.0, "UNCONFIRMED");
-      }
-
+      double inVol=0,outVol=0,outPrice=0;datetime when=0;
+      string reason=FvgCloseActive() && g_fvgClose.desire==1?FvgCloseReasonText():"";
+      if(FvgActivePositionOrder(prevPosId) ||
+         !FvgExclusiveHistory(prevPosId,prevSide,inVol,outVol,outPrice,when) ||
+         MathAbs(inVol-outVol)>SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.01 ||
+         (FvgCloseActive() && (!FvgCloseAdvance() || g_fvgClose.phase==2 || g_fvgClose.phase==3)))
+      {g_fvgOwnershipWait=true;return;}
+      if(reason=="")DealEvidence(prevPosId,inVol,outVol,outPrice,when,reason);
+      if(reason=="")reason="BROKER_EXIT";
+      JournalClose(prevPosId,when,outPrice,reason);
+      FvgCloseClear();
       ClearPersistedMergedPosition(prevPosId);
-      ownedVolume      = 0.0;
-      ownedSignalEntry = 0.0;
-      ownedSource = "";
+      ownedTicket=0;ownedPositionId=0;ownedVolume=0;ownedSignalEntry=0;ownedSource="";
    }
 }
 
@@ -1302,14 +2030,15 @@ void ReconcileOwnedPosition()
 bool ExecuteEntry(int side, double signalEntry, double sl, double tp, string source)
 {
    if(side == 0) return false;
-   if(ownedActive) return false;
+   if(NewsGuardEntryBlocked()) return false;
+   if(ownedActive || g_fvgOwnershipWait || FvgCloseActive()) return false;
 
    // A previous send can fill while its result is lost (requote, timeout,
    // restart). Adopt that exposure instead of opening a second one.
    if(OwnedExposureExists())
    {
       ReconcileOwnedPosition();
-      PrintFormat("[FVG_DUO] Entry suppressed: existing magic exposure adopted (src=%s)", ownedSource);
+      PrintFormat("[FVG_DUO] Entry suppressed: existing exposure requires exclusive ownership (src=%s)", ownedSource);
       return false;
    }
 
@@ -1350,7 +2079,7 @@ bool ExecuteEntry(int side, double signalEntry, double sl, double tp, string sou
    }
    g_dashLots    = lots;
    g_dashRiskBudget = budget;
-   string comment = "FVG_" + source;
+   string comment = "FVG " + source;
 
    bool res = false;
    if(side > 0)
@@ -1433,59 +2162,28 @@ bool ExecuteEntry(int side, double signalEntry, double sl, double tp, string sou
 //+------------------------------------------------------------------+
 bool ExecuteClose(string reason)
 {
-   if(!ownedActive || ownedTicket == 0) return true;
-
-   ulong posId  = ownedPositionId;
-   ulong ticket = ownedTicket;
-
-   extTrade.SetExpertMagicNumber(InpMagic);
-   extTrade.SetDeviationInPoints(InpDeviation);
-
-   g_pendingCloseReason = reason;
-   bool res = extTrade.PositionClose(ticket);
-   string pending = g_pendingCloseReason;
-   g_pendingCloseReason = "";
-
-   if(!res)
+   ReconcileOwnedPosition();
+   if(!ownedActive || ownedTicket==0)return !g_fvgOwnershipWait && !FvgCloseActive();
+   if(g_fvgClose.phase==3 || !FvgOwnedProof(ownedTicket,ownedPositionId,ownedSide))return false;
+   if(g_fvgClose.desire!=1 || g_fvgClose.phase==0)
    {
-      PrintFormat("[FVG_DUO] PositionClose failed ticket=%I64u retcode=%u (%s)",
-                  ticket, extTrade.ResultRetcode(), extTrade.ResultRetcodeDescription());
-      return false;
+      if(g_fvgClose.phase==0)
+      {
+         double price;datetime when;
+         if(!FvgExclusiveHistory(ownedPositionId,ownedSide,g_fvgClose.entered,g_fvgClose.exited,price,when) ||
+            !PositionSelectByTicket(ownedTicket))return false;
+         g_fvgClose.held=PositionGetDouble(POSITION_VOLUME);
+         g_fvgClose.id=ownedPositionId;g_fvgClose.ticket=ownedTicket;g_fvgClose.side=ownedSide;
+         g_fvgClose.phase=1;g_fvgClose.mode=1;g_fvgClose.requested=0;g_fvgClose.order=0;
+         g_fvgClose.attempted=0;g_fvgClose.reason=FvgCloseReason(reason);
+      }
+      g_fvgClose.desire=1;g_fvgClose.desireReason=FvgCloseReason(reason);
+      if(!FvgCloseSave())return false; // Desire survives missing quotes and an unsettled trim.
    }
-
-   // The retcode only reports the request. Ownership is released only when the
-   // server no longer lists the position; anything else stays tracked and is
-   // retried on the next bar.
-   if(PositionSelectByTicket(ticket))
-   {
-      PrintFormat("[FVG_DUO] CLOSE unconfirmed ticket=%I64u still open vol=%.2f (ownership retained)",
-                  ticket, PositionGetDouble(POSITION_VOLUME));
-      ownedVolume = PositionGetDouble(POSITION_VOLUME);
-      return false;
-   }
-
-   double   inVol = 0.0, outVol = 0.0, outPrice = 0.0;
-   datetime dealTime = 0;
-   string   evReason = "";
-   DealEvidence(posId, inVol, outVol, outPrice, dealTime, evReason);
-
-   datetime when  = (dealTime > 0) ? dealTime : TimeCurrent();
-   double   price = (outPrice > 0.0) ? outPrice : extTrade.ResultPrice();
-   if(outVol + SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP) * 0.5 < ownedVolume)
-      PrintFormat("[FVG_DUO] CLOSE volume mismatch pos=%I64u tracked=%.2f out=%.2f (recording booked volume)",
-                  posId, ownedVolume, outVol);
-
-   JournalClose(posId, when, price, pending);
-
-   PrintFormat("[FVG_DUO] CLOSE ticket=%I64u reason=%s price=%.2f out=%.2f", ticket, pending, price, outVol);
-   ClearPersistedMergedPosition(posId);
-   ownedActive = false;
-   ownedTicket = 0;
-   ownedPositionId = 0;
-   ownedVolume = 0.0;
-   ownedSignalEntry = 0.0;
-   ownedSource = "";
-   return true;
+   if(!PositionSelectByTicket(ownedTicket) ||
+      !FvgSendClose(PositionGetDouble(POSITION_VOLUME),1,reason))return false;
+   ReconcileOwnedPosition();
+   return !ownedActive && !g_fvgOwnershipWait && !FvgCloseActive();
 }
 
 //+------------------------------------------------------------------+
@@ -1510,6 +2208,7 @@ double AllowedVolumeAtStop(int side, double entry, double stopPrice, double budg
 // the cap. Returns true only when the held volume is confirmed inside the cap.
 bool TrimToRiskCap(double stopPrice)
 {
+   if(!FvgCloseAdvance() || FvgCloseActive() || !FvgOwnedProof(ownedTicket,ownedPositionId,ownedSide))return false;
    if(InpSizingMode == SIZING_FIXED) return true;
    if(!PositionSelectByTicket(ownedTicket)) return false;
 
@@ -1532,12 +2231,8 @@ bool TrimToRiskCap(double stopPrice)
    }
 
    double cut = held - keep;
-   if(!extTrade.PositionClosePartial(ownedTicket, cut))
-   {
-      PrintFormat("[FVG_DUO] Merge trim failed ticket=%I64u cut=%.2f retcode=%u (%s)",
-                  ownedTicket, cut, extTrade.ResultRetcode(), extTrade.ResultRetcodeDescription());
-      return false;
-   }
+   if(!FvgSendClose(cut,2,"MERGE_CAP"))return false;
+   if(!FvgCloseAdvance() || FvgCloseActive())return false;
    if(!PositionSelectByTicket(ownedTicket))
    {
       // The broker closed the remainder instead of trimming it: nothing is left
@@ -1567,7 +2262,9 @@ bool TrimToRiskCap(double stopPrice)
 
 bool ExecuteModify(double newSL, double newTP, string newComment)
 {
-   if(!ownedActive || ownedTicket == 0) return false;
+   if(NewsGuardModifyPaused(News_Block_Modification)) return false;
+   if(!ownedActive || ownedTicket == 0 || FvgCloseActive() ||
+      !FvgOwnedProof(ownedTicket,ownedPositionId,ownedSide)) return false;
 
    extTrade.SetExpertMagicNumber(InpMagic);
    double slSend = (newSL > 0.0) ? GridPrice(newSL) : 0.0;

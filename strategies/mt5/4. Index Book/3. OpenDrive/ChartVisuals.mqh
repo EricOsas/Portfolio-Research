@@ -193,42 +193,9 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
    }
    OD_Lbl(ODPFX+"SL", x, OD_PY+166, slStr, 8, C'200,70,70');
 
-   // Row 9: News Guard Status
-   string newsStr;
-   color newsColor;
-   if(News_Impact == NEWS_DISABLED)
-   {
-      newsStr = "News: OFF";
-      newsColor = C'140,158,185';
-   }
-   else if(g_newsBlocked)
-   {
-      string title = (g_activeNewsTitle != "") ? g_activeNewsTitle : "High Impact";
-      newsStr = "News: BLACKOUT [" + StringSubstr(title, 0, 16) + "]";
-      newsColor = C'255,100,100';
-   }
-   else if(g_costCoveredApplied)
-   {
-      newsStr = "News: Cost BE Locked";
-      newsColor = C'100,230,120';
-   }
-   else if(g_upcomingNewsTime > 0)
-   {
-      datetime nyNews = ConvertServerToNY(g_upcomingNewsTime);
-      string timeStr = TimeToString(nyNews, TIME_MINUTES);
-      newsStr = StringFormat("News: %s NY [%s]", timeStr, StringSubstr(g_upcomingNewsTitle, 0, 14));
-      newsColor = C'240,200,90';
-   }
-   else if(g_newsReady)
-   {
-      newsStr = "News: Active (No Events Soon)";
-      newsColor = C'120,210,150';
-   }
-   else
-   {
-      newsStr = "News: Syncing Calendar...";
-      newsColor = C'140,158,185';
-   }
+   // Row 9: canonical news status (no legacy BE or per-EA feed state).
+   string newsStr = "News: " + NewsGuardStatus();
+   color newsColor = NewsGuardEntryBlocked() ? C'255,100,100' : C'140,158,185';
    OD_Lbl(ODPFX+"NEWS", x, OD_PY+185, newsStr, 8, newsColor);
 }
 

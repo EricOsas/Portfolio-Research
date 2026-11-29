@@ -1,172 +1,5 @@
 #ifndef RBE_STRATEGY_ENGINE
 #define RBE_STRATEGY_ENGINE
-#ifndef RBE_NEWS_FEED
-#define RBE_NEWS_FEED
-// ===== NEWS-FEED 1.0 BEGIN ===================================================================================
-#define NF_VERSION        "1.0"
-#define NF_TTL_FRESH      3600        // seconds a payload is considered current
-#define NF_RETRY          300         // seconds between failed attempts
-#define NF_STALE_MAX      604800      // one week: the calendar itself is weekly
-#define NF_URL            "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-#define NF_BODY           "NewsFeed_ff_weekly.json"
-#define NF_META           "NewsFeed_ff_weekly.meta"
-
-// Reads the shared snapshot. Returns true when a payload no older than NF_STALE_MAX is present.
-bool NewsFeedReadCache(string &json, datetime &fetchedUtc, long &retryUntil)
-{
-   json = "";
-   fetchedUtc = 0;
-   retryUntil = 0;
-   int meta = FileOpen(NF_META, FILE_READ | FILE_TXT | FILE_COMMON);
-   if(meta != INVALID_HANDLE)
-   {
-      string line = FileReadString(meta);
-      FileClose(meta);
-      long stamp = (long)StringToInteger(line);
-      if(stamp > 0) fetchedUtc = (datetime)stamp;
-   }
-   int body = FileOpen(NF_BODY, FILE_READ | FILE_BIN | FILE_COMMON);
-   if(body != INVALID_HANDLE)
-   {
-      ulong size = FileSize(body);
-      if(size > 8 && size < 4000000)
-      {
-         uchar raw[];
-         ArrayResize(raw, (int)size);
-         if(FileReadArray(body, raw, 0, (int)size) == (int)size)
-            json = CharArrayToString(raw, 0, (int)size, CP_UTF8);
-      }
-      FileClose(body);
-   }
-   if(StringLen(json) < 8)
-   {
-      json = "";
-      return false;
-   }
-   return(fetchedUtc > 0 && TimeGMT() >= fetchedUtc && TimeGMT() - fetchedUtc <= NF_STALE_MAX);
-}
-
-// Stores a payload plus its fetch time. Best effort: a read-only sandbox must not break the EA.
-void NewsFeedWriteCache(const string json, const datetime fetchedUtc)
-{
-   if(StringLen(json) < 8) return;
-   int body = FileOpen(NF_BODY, FILE_WRITE | FILE_BIN | FILE_COMMON);
-   if(body == INVALID_HANDLE) return;
-   uchar raw[];
-   int len = StringToCharArray(json, raw, 0, -1, CP_UTF8);
-   if(len > 1) FileWriteArray(body, raw, 0, len - 1);   // drop the terminating zero
-   FileClose(body);
-   int meta = FileOpen(NF_META, FILE_WRITE | FILE_TXT | FILE_COMMON);
-   if(meta == INVALID_HANDLE) return;
-   FileWriteString(meta, IntegerToString((long)fetchedUtc));
-   FileClose(meta);
-}
-
-// One accessor for every EA. Never halts, never blocks longer than the request timeout.
-int NewsFeedGet(string &json, datetime &fetchedUtc, bool &fromCache, bool allowCacheInTester)
-{
-   json = "";
-   fromCache = false;
-   long retryUntil = 0;
-   bool haveCache = NewsFeedReadCache(json, fetchedUtc, retryUntil);
-
-   bool tester = (bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_OPTIMIZATION);
-   if(tester)
-   {
-      // The tester forbids WebRequest. Only an explicit opt-in makes backtests news-aware, and then
-      // the snapshot is a fixed input: same file, same result, every run.
-      if(haveCache && allowCacheInTester)
-      {
-         fromCache = true;
-         return(200);
-      }
-      json = "";
-      return(0);
-   }
-
-   datetime now = TimeGMT();
-   if(haveCache && now >= fetchedUtc && now - fetchedUtc < NF_TTL_FRESH)
-      return(200);                                   // current: no request at all
-   if(now < retryUntil)
-   {
-      if(haveCache)
-      {
-         fromCache = true;
-         return(200);
-      }
-      return(-1);
-   }
-
-   if(!(bool)TerminalInfoInteger(TERMINAL_CONNECTED))
-   {
-      if(haveCache)
-      {
-         fromCache = true;
-         return(200);
-      }
-      return(0);
-   }
-
-   char request[], response[];
-   string headers;
-   ResetLastError();
-   int status = WebRequest("GET", NF_URL, "User-Agent: Mozilla/5.0\r\nAccept: application/json\r\n",
-                           5000, request, response, headers);
-   int requestError = GetLastError();
-   if(status == 200 && ArraySize(response) > 8)
-   {
-      string payload = CharArrayToString(response, 0, -1, CP_UTF8);
-      if(StringLen(payload) > 8)
-      {
-         json = payload;
-         fetchedUtc = TimeGMT();
-         NewsFeedWriteCache(payload, fetchedUtc);
-         return(200);
-      }
-   }
-
-   // Failure: back off, and serve the snapshot if there is one. A stale-but-real calendar is better
-   // than no calendar, and the EA's own policy decides what to do with it.
-   int backoff = FileOpen(NF_META, FILE_WRITE | FILE_TXT | FILE_COMMON);
-   if(backoff != INVALID_HANDLE)
-   {
-      FileWriteString(backoff, IntegerToString((long)(haveCache && fetchedUtc > 0 ? fetchedUtc : now)));
-      FileClose(backoff);
-   }
-   if(haveCache)
-   {
-      fromCache = true;
-      return(200);
-   }
-   json = "";
-   return(status > 0 ? status : -requestError);
-}
-// ===== NEWS-FEED 1.0 END =====================================================================================
-
-// The payload acquisition is owned by the standard feed block (verbatim, above). The parse and the
-// week/policy logic stay here, so behaviour is unchanged; the feed adds a shared snapshot and never
-// calls WebRequest in the tester.
-string g_rbeFeedJson="";
-datetime g_rbeFeedFetched=0,g_rbeFeedRetry=0;
-int g_rbeFeedStatus=0;
-// Set from InpNewsCacheInTester in OnInit (the input is declared further down, after this function).
-bool RBEUseCacheInTester=false;
-
-int RBEFeedGet(string &json,datetime &fetched,int &requestError)
-{
-   json="";fetched=0;requestError=0;
-   string payload="";datetime stamp=0;bool cached=false;
-   int status=NewsFeedGet(payload,stamp,cached,RBEUseCacheInTester);
-   g_rbeFeedStatus=status;
-   if(status!=200 || StringLen(payload)<2) return status;
-   StringTrimLeft(payload);StringTrimRight(payload);
-   if(StringSubstr(payload,0,1)!="[" || StringSubstr(payload,StringLen(payload)-1,1)!="]"){g_rbeFeedStatus=-3;return -3;}
-   fetched=stamp>0?stamp:TimeGMT();
-   json=payload;g_rbeFeedJson=payload;g_rbeFeedFetched=fetched;g_rbeFeedRetry=fetched+1800;
-   return 200;
-}
-#endif
-
 //+------------------------------------------------------------------+
 //|                                             RangeBreakout.mq5   |
 //| Rene Balke logic — panel/visual style from ORB Scalper          |
@@ -176,7 +9,7 @@ int RBEFeedGet(string &json,datetime &fetched,int &requestError)
 #property version   "1.17"
 #property strict
 
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -201,7 +34,7 @@ int RBEFeedGet(string &json,datetime &fetched,int &requestError)
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -434,20 +267,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -558,7 +401,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 // Embedded installed platform trade implementation; no external include dependency.
 // BEGIN EMBEDDED SDK: Trade/Trade.mqh
@@ -4243,32 +4086,55 @@ enum ENUM_RBE_COST_STAGE
     RBE_COST_LOCKED   = 3    // stop moved past anchor
 };
 
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
 enum ENUM_NEWS_IMPACT
 {
-    NEWS_DISABLED   = 0, // Off
-    NEWS_RED_ONLY   = 1, // Red folder only
-    NEWS_RED_YELLOW = 2, // Red and yellow folders
-    NEWS_ALL        = 3  // All news
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
 };
+
 enum ENUM_NEWS_WINDOW
 {
-    NEWS_WINDOW_5  = 5,  // 5 min total: 2m30s before / after
-    NEWS_WINDOW_10 = 10, // 10 min total: 5m before / after
-    NEWS_WINDOW_14 = 14, // 14 min total: 7m before / after
-    NEWS_WINDOW_20 = 20  // 20 min total: 10m before / after
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
 };
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
 
 //+------------------------------------------------------------------+
 //| Inputs                                                           |
 //+------------------------------------------------------------------+
-input group "==========  General  =========="
-input double           Risk_Money       = 250.0;        // Risk money ($)
-
-input group "          "
-input group "==========  Risk Cost Model  =========="
-input bool             Include_Costs_In_Risk    = true;          // Include modeled costs inside risk budget
-input double           Commission_Per_Lot_Override = 7.0;        // Explicit RT commission per lot (0=zero)
-input int              Assumed_Slip_Points      = 3;             // Expected slippage each way (points)
+input group "1 - Risk"
+input(name="Cash risk per trade")   double Risk_Money                  = 250.0; // In account currency
+input(name="Include modeled costs") bool   Include_Costs_In_Risk       = true;  // Costs come out of the risk budget
+input(name="Commission per lot")    double Commission_Per_Lot_Override = 7.0;   // Round-turn; 0 = none
+input(name="Slippage per side")     int    Assumed_Slip_Points         = 3;     // In points
 const double           Stop_Value       = 0.6;          // SL value (% of range-side price)
 
 const int Range_Start_Hour=20, Range_Start_Min=5, Range_End_Hour=23, Range_End_Min=5;
@@ -4282,20 +4148,27 @@ const double           TSL_Trigger      = 2.6;          // Activate trailing at 
 const double           TSL_Value        = 0.6;          // Trail distance
 const double           TSL_Step         = 100.0;        // Min step to move SL (pts)
 
-input group "   "
-input group "==========  Trade Direction  =========="
-enum ENUM_RBE_DIRECTION { RBE_BOTH, RBE_LONG_ONLY, RBE_SHORT_ONLY, RBE_OFF };
-input(name="Trade direction") ENUM_RBE_DIRECTION Trade_Direction=RBE_BOTH;
+input group " "
+input group "2 - Trade Direction"
+enum ENUM_RBE_DIRECTION
+{
+    RBE_BOTH       = 0, // Both directions
+    RBE_LONG_ONLY  = 1, // Long only
+    RBE_SHORT_ONLY = 2, // Short only
+    RBE_OFF        = 3  // No new trades
+};
+input(name="Trade direction") ENUM_RBE_DIRECTION Trade_Direction=RBE_BOTH;  // Allowed trade directions
 #define Max_Buy ((Trade_Direction==RBE_BOTH || Trade_Direction==RBE_LONG_ONLY) ? 1 : 0)
 #define Max_Sell ((Trade_Direction==RBE_BOTH || Trade_Direction==RBE_SHORT_ONLY) ? 1 : 0)
 const int              Max_Trades       = 2;            // Max total trades per day
 
-input group "==========  News Guard  =========="
-input(name="News impact (USD)") ENUM_NEWS_IMPACT News_Impact = NEWS_RED_ONLY;
-input(name="Use saved calendar in tester") bool InpNewsCacheInTester = false;
-input(name="Blackout around release") ENUM_NEWS_WINDOW News_Window = NEWS_WINDOW_10;
-input(name="Move stop to cost-covered BE") bool News_Cost_Covered_BE = true;
-input(name="Close position before news") bool News_Flatten_Before = false;
+input group " "
+input group "3 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+input bool             News_Flatten_Before     = false;           // Close the position before the release
+input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
 
 // Fixed range filter.
 const double           Min_Range_Pct    = 0.4;          // Min range % (0=off)
@@ -4306,9 +4179,9 @@ const color            Range_Color      = C'25,35,45';  // Range box fill color
 const bool             Show_Panel       = true;         // Show info panel
 const bool             Show_Visuals     = true;         // Draw range box + lines
 
-input group "      "
-input group "==========  Order Ownership  =========="
-input long             Magic            = 111;          // Magic number
+input group " "
+input group "4 - Order Ownership"
+input long             Magic            = 111;  // Magic number (unique per chart and pair)
 const string           Commentary       = "RBE";        // Trade comment
 
 // Fixed model selectors;
@@ -4333,13 +4206,6 @@ const string PPFX = "RBEP_";
 double   g_rngHi      = 0;
 double   g_rngLo      = 0;
 bool     g_rangeReady = false;
-datetime g_newsEvents[];
-ulong g_newsAttemptMs=0,g_newsSuccessMs=0;
-datetime g_newsWeek=0;
-bool g_newsReady=false,g_newsBlocked=false;
-bool g_newsLaunchLogged=false;
-double g_newsObservedCommission=0;
-datetime g_newsCommissionChecked=0;
 datetime g_dayBase    = 0;
 datetime g_t0         = 0;  // range start today
 datetime g_t1         = 0;  // range end today
@@ -4546,7 +4412,8 @@ int OnInit()
 {
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());
-    RBEUseCacheInTester = InpNewsCacheInTester;
+   NewsGuardConfigure((int)News_Impact, (int)News_Window, "USD");
+   NewsGuardPoll();
     if(CanPanel())
     {
         g_savedForeground=ChartGetInteger(0,CHART_FOREGROUND);
@@ -4559,10 +4426,11 @@ int OnInit()
     g_terminalConnected=(bool)TerminalInfoInteger(TERMINAL_CONNECTED);
     g_trade.SetDeviationInPoints(30);
     if(!MQLInfoInteger(MQL_TESTER))
-        PrintFormat("[RBE] NEWS_SETTINGS impact=%d windowMinutes=%d BE=%s flatten=%s build=1.17",
-            News_Impact,News_Window,News_Cost_Covered_BE?"on":"off",News_Flatten_Before?"on":"off");
+        PrintFormat("[RBE] NEWS_SETTINGS impact=%d windowMinutes=%d block_modification=%s flatten=%s cancel_pending=%s build=1.17",
+            News_Impact,News_Window,News_Block_Modification?"on":"off",News_Flatten_Before?"on":"off",
+            News_Cancel_Pending?"on":"off");
     if((bool)MQLInfoInteger(MQL_TESTER) && News_Impact!=NEWS_DISABLED)
-        Print("[RBE] Tester news guard omitted: ForexFactory has no historical WebRequest feed. Results exclude news blackout, news BE, and news flattening.");
+        Print("[RBE] Tester news guard inert: no calendar feed in the Strategy Tester. Backtest results exclude news blackout.");
     ObjectsDeleteAll(0,PFX);
     MqlTick tick;
     if(SymbolInfoTick(_Symbol,tick))
@@ -4570,7 +4438,6 @@ int OnInit()
         g_liveAfterMsc=tick.time_msc;
         DailyReset(tick.time); BuildRange(tick.time); UpdateLevelVisuals();
     }
-    RBENewsRefresh(TimeTradeServer());
     RBENewsGuard(TimeTradeServer());
     DeleteOrders(TimeTradeServer());
     PruneConsumedOrders();
@@ -4673,6 +4540,7 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
+    NewsGuardPoll();
     datetime now=TimeTradeServer();
     MqlTick tick;
     if(!RBERecoveryQuote(tick))
@@ -4686,7 +4554,6 @@ void OnTimer()
     }
     DailyReset(now);
     BuildRange(now);
-    RBENewsRefresh(now);
     RBENewsGuard(now);
     DeleteOrders(now);
     ClosePosTime(now);

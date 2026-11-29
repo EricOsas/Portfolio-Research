@@ -1,4 +1,45 @@
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== NEWS-VOCABULARY 2.0 BEGIN =====
+//+------------------------------------------------------------------+
+//|                                           NEWS_FEED_STANDARD.mqh |
+//|        Canonical News Guard vocabulary shared by every EA.        |
+//|  Only the enums live here; the engine is NewsGuardCore.mqh.       |
+//|  Input text is fixed: copy it verbatim so every EA reads the same.|
+//+------------------------------------------------------------------+
+#ifndef NEWS_FEED_STANDARD_MQH
+#define NEWS_FEED_STANDARD_MQH
+
+enum ENUM_NEWS_IMPACT
+{
+   NEWS_DISABLED   = 0, // Off
+   NEWS_RED_ONLY   = 1, // High impact only
+   NEWS_RED_YELLOW = 2, // High and medium impact
+   NEWS_ALL        = 3  // Every impact level
+};
+
+enum ENUM_NEWS_WINDOW
+{
+   NEWS_WINDOW_5  = 5,  // 5 minutes total (2m30s before / 2m30s after)
+   NEWS_WINDOW_10 = 10, // 10 minutes total (5m before / 5m after)
+   NEWS_WINDOW_14 = 14, // 14 minutes total (7m before / 7m after)
+   NEWS_WINDOW_20 = 20  // 20 minutes total (10m before / 10m after)
+};
+
+// Canonical input block. Copy verbatim, in this order, under
+// input group "=== News Guard ===":
+//
+// input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+// input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+// input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+// input bool             News_Flatten_Before     = false;           // Close the position before the release
+// input bool             News_Cancel_Pending     = false;           // Cancel pending orders during the blackout
+//
+// News_Cancel_Pending exists only where the EA places pending orders.
+// There is never an enable/disable-entries toggle: NEWS_DISABLED is the only off switch.
+
+#endif // NEWS_FEED_STANDARD_MQH
+// ===== NEWS-VOCABULARY 2.0 END =====
+
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -23,7 +64,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -256,20 +297,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -380,7 +431,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 const int CLOCK_UNKNOWN=-999999;   // sentinel: the clock cannot answer for this stamp
 // Embedded installed platform trade implementation; no external include dependency.
@@ -423,65 +474,279 @@ bool StrategyRestriction(uint code,string comment)
       StringFind(comment,"liquidation only")>=0 || StringFind(comment,"liquidation-only")>=0 ||
       StringFind(comment,"account restricted")>=0 || StringFind(comment,"no trading permissions")>=0;
 }
-bool StrategyCloseSettled(string key,double volume,ulong id,ulong magic)
+// Durable close transport v2. Desire survives independently of one attempt.
+string StrategyCloseKey(ulong magic,ulong id)
+{return StrategyScope(magic)+".C"+IntegerToString((long)id);}
+ulong StrategyCloseU64(string key)
+{return ((ulong)(uint)GlobalVariableGet(key+"h")<<32)|(ulong)(uint)GlobalVariableGet(key+"l");}
+bool StrategyCloseSaveU64(string key,ulong value)
+{return StrategyPersist(key+"h",(double)(uint)(value>>32)) && StrategyPersist(key+"l",(double)(uint)value);}
+string StrategyCloseToken(string key,ulong id)
+{return StringFormat("C%I64X.%X",id,(uint)GlobalVariableGet(key+".seq"));}
+bool StrategyCloseTerminal(long state)
+{return state==ORDER_STATE_FILLED || state==ORDER_STATE_CANCELED ||
+        state==ORDER_STATE_REJECTED || state==ORDER_STATE_EXPIRED;}
+bool StrategyCloseQuantities(double before,double attempted,double current,double filled,
+                             double matched,double exitBefore,double exited,double step)
 {
-   ulong order=((ulong)(uint)GlobalVariableGet(key+".hi")<<32)|(ulong)(uint)GlobalVariableGet(key+".lo");
-   if(order==0 && HistorySelectByPosition(id))
+   double eps=step*.01;
+   return step>0 && before>0 && attempted>0 && attempted<=before+eps &&
+      filled>=0 && filled<=attempted+eps && MathAbs(filled-matched)<=eps &&
+      exited+eps>=exitBefore+matched &&
+      MathAbs(current-(before-(exited-exitBefore)))<=eps && current>=0;
+}
+bool StrategyCloseHistory(ulong id,ulong magic,long side,double &entered,double &exited)
+{
+   entered=0;exited=0;
+   if(!HistorySelectByPosition(id))return false;
+   for(int i=0;i<HistoryDealsTotal();i++)
    {
-      for(int i=0;i<HistoryDealsTotal();i++)
+      ulong deal=HistoryDealGetTicket(i);long kind=HistoryDealGetInteger(deal,DEAL_ENTRY);
+      if(deal==0 || (ulong)HistoryDealGetInteger(deal,DEAL_POSITION_ID)!=id ||
+         HistoryDealGetString(deal,DEAL_SYMBOL)!=_Symbol || kind==DEAL_ENTRY_INOUT)return false;
+      if(kind==DEAL_ENTRY_IN)
       {
-         ulong deal=HistoryDealGetTicket(i);long kind=HistoryDealGetInteger(deal,DEAL_ENTRY);
-         if((kind!=DEAL_ENTRY_OUT && kind!=DEAL_ENTRY_OUT_BY) || (ulong)HistoryDealGetInteger(deal,DEAL_MAGIC)!=magic ||
-            HistoryDealGetInteger(deal,DEAL_TIME_MSC)<(long)GlobalVariableGet(key+".time"))continue;
-         ulong found=(ulong)HistoryDealGetInteger(deal,DEAL_ORDER);
-         if(order!=0 && order!=found)return false;
-         order=found;
+         if((ulong)HistoryDealGetInteger(deal,DEAL_MAGIC)!=magic ||
+            HistoryDealGetInteger(deal,DEAL_TYPE)!=(side==POSITION_TYPE_BUY?DEAL_TYPE_BUY:DEAL_TYPE_SELL))return false;
+         ulong opening=(ulong)HistoryDealGetInteger(deal,DEAL_ORDER);long state=0;
+         if(!HistoryOrderGetInteger(opening,ORDER_STATE,state) || !StrategyCloseTerminal(state) ||
+            HistoryOrderGetString(opening,ORDER_SYMBOL)!=_Symbol ||
+            (ulong)HistoryOrderGetInteger(opening,ORDER_MAGIC)!=magic ||
+            (ulong)HistoryOrderGetInteger(opening,ORDER_POSITION_ID)!=id)return false;
+         double openingDeals=0;
+         for(int j=0;j<HistoryDealsTotal();j++)
+         {
+            ulong d=HistoryDealGetTicket(j);
+            if((ulong)HistoryDealGetInteger(d,DEAL_ORDER)==opening &&
+               HistoryDealGetInteger(d,DEAL_ENTRY)==DEAL_ENTRY_IN)openingDeals+=HistoryDealGetDouble(d,DEAL_VOLUME);
+         }
+         double openingFilled=HistoryOrderGetDouble(opening,ORDER_VOLUME_INITIAL)-
+                              HistoryOrderGetDouble(opening,ORDER_VOLUME_CURRENT);
+         if(openingFilled<=0 || MathAbs(openingFilled-openingDeals)>SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*.01)
+            return false;
+         entered+=HistoryDealGetDouble(deal,DEAL_VOLUME);
       }
-      if(order>0){StrategyPersist(key+".hi",(double)(uint)(order>>32));StrategyPersist(key+".lo",(double)(uint)order);GlobalVariablesFlush();}
+      else if(kind==DEAL_ENTRY_OUT || kind==DEAL_ENTRY_OUT_BY)exited+=HistoryDealGetDouble(deal,DEAL_VOLUME);
    }
-   if(order==0 || OrderSelect(order) || !HistoryOrderSelect(order))return false;
-   if(HistoryOrderGetString(order,ORDER_SYMBOL)!=_Symbol || (ulong)HistoryOrderGetInteger(order,ORDER_MAGIC)!=magic ||
-      (ulong)HistoryOrderGetInteger(order,ORDER_POSITION_ID)!=id)return false;
+   return entered>0;
+}
+bool StrategyCloseOrderMatches(string key,ulong order,ulong id,ulong magic,bool tokenRequired,bool live)
+{
+   string symbol=live?OrderGetString(ORDER_SYMBOL):HistoryOrderGetString(order,ORDER_SYMBOL);
+   string comment=live?OrderGetString(ORDER_COMMENT):HistoryOrderGetString(order,ORDER_COMMENT);
+   ulong omagic=(ulong)(live?OrderGetInteger(ORDER_MAGIC):HistoryOrderGetInteger(order,ORDER_MAGIC));
+   ulong oid=(ulong)(live?OrderGetInteger(ORDER_POSITION_ID):HistoryOrderGetInteger(order,ORDER_POSITION_ID));
+   long type=live?OrderGetInteger(ORDER_TYPE):HistoryOrderGetInteger(order,ORDER_TYPE);
+   double volume=live?OrderGetDouble(ORDER_VOLUME_INITIAL):HistoryOrderGetDouble(order,ORDER_VOLUME_INITIAL);
+   long side=(long)GlobalVariableGet(key+".side");
+   return symbol==_Symbol && omagic==magic && oid==id &&
+      type==(side==POSITION_TYPE_BUY?ORDER_TYPE_SELL:ORDER_TYPE_BUY) &&
+      MathAbs(volume-GlobalVariableGet(key+".attempt"))<=SymbolInfoDouble(symbol,SYMBOL_VOLUME_STEP)*.01 &&
+      (!tokenRequired || comment==StrategyCloseToken(key,id));
+}
+bool StrategyClosePositionBusy(ulong id)
+{
+   for(int i=OrdersTotal()-1;i>=0;i--)
+   {
+      ulong ticket=OrderGetTicket(i);
+      if(ticket==0)return true; // An unreadable active order is pending evidence.
+      if(OrderGetString(ORDER_SYMBOL)==_Symbol && (ulong)OrderGetInteger(ORDER_POSITION_ID)==id)return true;
+   }
+   return false;
+}
+bool StrategyCloseEvidence(string key,double current,ulong id,ulong magic)
+{
+   if(StrategyClosePositionBusy(id))return false;
+   if(GlobalVariableGet(key+".v")!=2 || !StrategyCloseScopeMatches(key))return false;
+   ulong order=0;
+   if(GlobalVariableGet(key+".seq")>0 && GlobalVariableGet(key+".ack")==GlobalVariableGet(key+".seq"))
+      order=((ulong)(uint)GlobalVariableGet(key+".hi")<<32)|(ulong)(uint)GlobalVariableGet(key+".lo");
+   if(order==0)
+   {
+      // Saved request token, not remaining position or elapsed time, resolves ambiguity.
+      for(int i=0;i<OrdersTotal();i++)
+      {
+         ulong candidate=OrderGetTicket(i);
+         if(candidate>0 && StrategyCloseOrderMatches(key,candidate,id,magic,true,true))return false;
+      }
+      if(!HistorySelectByPosition(id))return false;
+      for(int i=0;i<HistoryOrdersTotal();i++)
+      {
+         ulong candidate=HistoryOrderGetTicket(i);
+         if(candidate==0 || !StrategyCloseOrderMatches(key,candidate,id,magic,true,false))continue;
+         if(order!=0 && order!=candidate)return false;
+         order=candidate;
+      }
+      if(order==0)return false;
+      if(!StrategyPersist(key+".hi",(double)(uint)(order>>32)) ||
+         !StrategyPersist(key+".lo",(double)(uint)order))return false;
+      GlobalVariablesFlush();
+      if(!StrategyPersist(key+".ack",GlobalVariableGet(key+".seq")))return false;
+      GlobalVariablesFlush();
+   }
+   if(OrderSelect(order) || !HistoryOrderSelect(order) ||
+      !StrategyCloseOrderMatches(key,order,id,magic,false,false))return false;
    long state=HistoryOrderGetInteger(order,ORDER_STATE);
-   if(state!=ORDER_STATE_FILLED && state!=ORDER_STATE_CANCELED && state!=ORDER_STATE_REJECTED && state!=ORDER_STATE_EXPIRED)return false;
+   if(!StrategyCloseTerminal(state))return false;
    double filled=HistoryOrderGetDouble(order,ORDER_VOLUME_INITIAL)-HistoryOrderGetDouble(order,ORDER_VOLUME_CURRENT);
-   return volume<=GlobalVariableGet(key+".volume")-filled+SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*.5;
+   double entered=0,exited=0,matched=0;
+   if(!StrategyCloseHistory(id,magic,(long)GlobalVariableGet(key+".side"),entered,exited))return false;
+   for(int i=0;i<HistoryDealsTotal();i++)
+   {
+      ulong deal=HistoryDealGetTicket(i);
+      if((ulong)HistoryDealGetInteger(deal,DEAL_ORDER)!=order)continue;
+      long kind=HistoryDealGetInteger(deal,DEAL_ENTRY);
+      if((kind!=DEAL_ENTRY_OUT && kind!=DEAL_ENTRY_OUT_BY) ||
+         (ulong)HistoryDealGetInteger(deal,DEAL_MAGIC)!=magic ||
+         HistoryDealGetInteger(deal,DEAL_TYPE)!=
+         (GlobalVariableGet(key+".side")==POSITION_TYPE_BUY?DEAL_TYPE_SELL:DEAL_TYPE_BUY))return false;
+      matched+=HistoryDealGetDouble(deal,DEAL_VOLUME);
+   }
+   double step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
+   if(MathAbs(entered-GlobalVariableGet(key+".entered"))>step*.01 ||
+      MathAbs(entered-exited-current)>step*.01)return false;
+   return StrategyCloseQuantities(GlobalVariableGet(key+".volume"),GlobalVariableGet(key+".attempt"),
+      current,filled,matched,GlobalVariableGet(key+".exited"),exited,step);
+}
+bool StrategyCloseScopeSave(string key)
+{
+   string server=AccountInfoString(ACCOUNT_SERVER)+"|"+_Symbol;
+   if(!StrategyPersist(key+".sn",StringLen(server)))return false;
+   for(int i=0;i<StringLen(server);i++)
+      if(!StrategyPersist(key+".s"+IntegerToString(i),(double)StringGetCharacter(server,i)))return false;
+   return true;
+}
+bool StrategyCloseScopeMatches(string key)
+{
+   string server=AccountInfoString(ACCOUNT_SERVER)+"|"+_Symbol;
+   if(!GlobalVariableCheck(key+".sn") || GlobalVariableGet(key+".sn")!=StringLen(server))return false;
+   for(int i=0;i<StringLen(server);i++)
+      if(GlobalVariableGet(key+".s"+IntegerToString(i))!=StringGetCharacter(server,i))return false;
+   return true;
+}
+bool StrategyCloseIdMatches(string key,ulong id)
+{
+   // Legacy v2 attempts encode the ID in the key; new unattempted desires also store both halves.
+   if(!GlobalVariableCheck(key+".ih") && !GlobalVariableCheck(key+".il"))return true;
+   return GlobalVariableCheck(key+".ih") && GlobalVariableCheck(key+".il") && StrategyCloseU64(key+".i")==id;
+}
+bool StrategyCloseWant(ulong ticket,ulong magic)
+{
+   ulong id=0;double volume=0;
+   if(StrategyStorageFault || !StrategyOwnedPosition(ticket,magic,id,volume) ||
+      !PositionSelectByTicket(ticket))return false;
+   long side=PositionGetInteger(POSITION_TYPE);
+   double entered=0,exited=0,step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
+   if(!StrategyCloseHistory(id,magic,side,entered,exited) || step<=0 ||
+      MathAbs(entered-exited-volume)>step*.01)return false;
+   string key=StrategyCloseKey(magic,id);
+   if(GlobalVariableCheck(key+".active") || GlobalVariableCheck(key+".want"))
+      return GlobalVariableGet(key+".v")==2 && StrategyCloseScopeMatches(key) && StrategyCloseIdMatches(key,id) &&
+         StrategyCloseU64(key+".t")==ticket && GlobalVariableGet(key+".side")==side &&
+         MathAbs(GlobalVariableGet(key+".entered")-entered)<=step*.01;
+   // No request has been attempted. Commit desire only after its complete payload is durable.
+   if(!StrategyCloseScopeSave(key) || !StrategyPersist(key+".v",2) ||
+      !StrategyCloseSaveU64(key+".i",id) || !StrategyCloseSaveU64(key+".t",ticket) ||
+      !StrategyPersist(key+".side",(double)side) || !StrategyPersist(key+".volume",volume) ||
+      !StrategyPersist(key+".entered",entered) || !StrategyPersist(key+".exited",exited))return false;
+   GlobalVariablesFlush();
+   if(!StrategyPersist(key+".want",1))return false;
+   GlobalVariablesFlush();
+   return true;
+}
+bool StrategyClosePrepare(MqlTradeRequest &request,string &pending)
+{
+   ulong id=0;double volume=0;
+   if(!StrategyOwnedPosition(request.position,request.magic,id,volume))return false;
+   string key=StrategyCloseKey(request.magic,id);
+   if((GlobalVariableCheck(key+".active") || GlobalVariableCheck(key+".want")) &&
+      (!StrategyCloseScopeMatches(key) || !StrategyCloseIdMatches(key,id) ||
+       StrategyCloseU64(key+".t")!=request.position))return false;
+   if(GlobalVariableCheck(key+".active"))
+   {
+      if(StrategyCloseU64(key+".t")!=request.position ||
+         !StrategyCloseEvidence(key,volume,id,request.magic))return false;
+      GlobalVariableDel(key+".active");GlobalVariablesFlush();
+   }
+   if(request.action!=TRADE_ACTION_DEAL)return true;
+   if(StrategyClosePositionBusy(id))return false;
+   if(!PositionSelectByTicket(request.position))return false;
+   long side=PositionGetInteger(POSITION_TYPE);
+   if(request.type!=(side==POSITION_TYPE_BUY?ORDER_TYPE_SELL:ORDER_TYPE_BUY) ||
+      request.volume<=0 || request.volume>volume+SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*.01)return false;
+   double entered=0,exited=0;
+   if(!StrategyCloseHistory(id,request.magic,side,entered,exited) ||
+      !StrategyCloseWant(request.position,request.magic))return false;
+   uint seq=(uint)GlobalVariableGet(key+".seq");if(seq==UINT_MAX)return false;
+   // Commit active last. A pre-send crash waits, never duplicates.
+   if(!StrategyCloseScopeSave(key) || !StrategyPersist(key+".v",2) || !StrategyPersist(key+".seq",(double)(seq+1)) ||
+      !StrategyCloseSaveU64(key+".t",request.position) || !StrategyPersist(key+".side",(double)side) ||
+      !StrategyPersist(key+".volume",volume) || !StrategyPersist(key+".attempt",request.volume) ||
+      !StrategyPersist(key+".entered",entered) || !StrategyPersist(key+".exited",exited) ||
+      !StrategyPersist(key+".hi",0) || !StrategyPersist(key+".lo",0) || !StrategyPersist(key+".ack",0))return false;
+   GlobalVariablesFlush(); // Payload is durable before active commit, and before send.
+   if(!StrategyPersist(key+".active",1))return false;
+   GlobalVariablesFlush();
+   request.comment=StrategyCloseToken(key,id);pending=key;
+   return true;
+}
+bool StrategyCloseRejected(uint code)
+{
+   return code==TRADE_RETCODE_REQUOTE || code==TRADE_RETCODE_REJECT || code==TRADE_RETCODE_CANCEL ||
+      code==TRADE_RETCODE_INVALID || code==TRADE_RETCODE_INVALID_VOLUME || code==TRADE_RETCODE_INVALID_PRICE ||
+      code==TRADE_RETCODE_INVALID_STOPS || code==TRADE_RETCODE_TRADE_DISABLED || code==TRADE_RETCODE_MARKET_CLOSED ||
+      code==TRADE_RETCODE_NO_MONEY || code==TRADE_RETCODE_PRICE_CHANGED || code==TRADE_RETCODE_PRICE_OFF ||
+      code==TRADE_RETCODE_INVALID_EXPIRATION || code==TRADE_RETCODE_TOO_MANY_REQUESTS ||
+      code==TRADE_RETCODE_SERVER_DISABLES_AT || code==TRADE_RETCODE_CLIENT_DISABLES_AT ||
+      code==TRADE_RETCODE_FROZEN || code==TRADE_RETCODE_INVALID_FILL || code==TRADE_RETCODE_ONLY_REAL ||
+      code==TRADE_RETCODE_LIMIT_ORDERS || code==TRADE_RETCODE_LIMIT_VOLUME || code==TRADE_RETCODE_INVALID_ORDER ||
+      code==TRADE_RETCODE_POSITION_CLOSED || code==TRADE_RETCODE_INVALID_CLOSE_VOLUME ||
+      code==TRADE_RETCODE_LIMIT_POSITIONS || code==TRADE_RETCODE_REJECT_CANCEL || code==TRADE_RETCODE_LONG_ONLY ||
+      code==TRADE_RETCODE_SHORT_ONLY || code==TRADE_RETCODE_CLOSE_ONLY || code==TRADE_RETCODE_FIFO_CLOSE;
+}
+void StrategyCloseResult(string key,const MqlTradeResult &result)
+{
+   if(key=="")return;
+   if(result.order>0)
+   {
+      if(!StrategyPersist(key+".hi",(double)(uint)(result.order>>32)) ||
+         !StrategyPersist(key+".lo",(double)(uint)result.order))return;
+      GlobalVariablesFlush(); // Never accept a torn 64-bit acknowledgement as identity.
+      if(!StrategyPersist(key+".ack",GlobalVariableGet(key+".seq")))return;
+      GlobalVariablesFlush();
+   }
+   // Accepted, ambiguous, close-order-exists, and unknown codes retain identity.
+   if(StrategyCloseRejected(result.retcode) && result.order==0 && result.deal==0)
+      GlobalVariableDel(key+".active");
+   GlobalVariablesFlush();
+}
+bool StrategyCloseOutstanding(ulong magic)
+{
+   string prefix=StrategyScope(magic)+".C";
+   for(int i=GlobalVariablesTotal()-1;i>=0;i--)
+   {
+      string name=GlobalVariableName(i);
+      if(StringFind(name,prefix)!=0)continue;
+      if(StringFind(name,".want")>0 || StringFind(name,".active")>0)return true;
+   }
+   return false;
 }
 bool StrategyOrderSend(const MqlTradeRequest &request,MqlTradeResult &result,bool async)
 {
-   if(MQLInfoInteger(MQL_TESTER))return async ? ::OrderSendAsync(request,result) : ::OrderSend(request,result);
    string scope=StrategyScope(request.magic),pending="";
    if(StrategyStorageFault || GlobalVariableCheck(scope+".restricted"))
    {ZeroMemory(result);result.retcode=TRADE_RETCODE_TRADE_DISABLED;result.comment="TT durable broker restriction; protection retained";return false;}
+   MqlTradeRequest owned=request;
    if(request.position>0)
    {
-      ulong id=0;double volume=0;
-      if(!StrategyOwnedPosition(request.position,request.magic,id,volume))
-      {ZeroMemory(result);result.retcode=TRADE_RETCODE_LOCKED;result.comment="Waiting for exact owned position/history";return false;}
-      pending=scope+".C"+IntegerToString((long)id);
-      if(GlobalVariableCheck(pending+".active"))
-      {
-         if(!StrategyCloseSettled(pending,volume,id,request.magic))
-         {ZeroMemory(result);result.retcode=TRADE_RETCODE_LOCKED;result.comment="Waiting for prior owned close acknowledgement";return false;}
-         GlobalVariableDel(pending+".active");GlobalVariablesFlush();
-      }
-      if(request.action==TRADE_ACTION_DEAL)
-      {
-         MqlTick quote;if(!SymbolInfoTick(_Symbol,quote))return false;
-         if(!StrategyPersist(pending+".time",(double)quote.time_msc) || !StrategyPersist(pending+".volume",volume) || !StrategyPersist(pending+".hi",0) || !StrategyPersist(pending+".lo",0) || !StrategyPersist(pending+".active",1))return false;
-         GlobalVariablesFlush(); // Intent precedes submission. Unknown acknowledgements never duplicate a close.
-      }
-      else pending="";
+      if(!StrategyClosePrepare(owned,pending))
+      {ZeroMemory(result);result.retcode=TRADE_RETCODE_LOCKED;result.comment="Waiting for exact close settlement";return false;}
    }
-   bool sent=async ? ::OrderSendAsync(request,result) : ::OrderSend(request,result);
-   if(pending!="")
-   {
-      if(result.order>0){StrategyPersist(pending+".hi",(double)(uint)(result.order>>32));StrategyPersist(pending+".lo",(double)(uint)result.order);}
-      bool ambiguous=result.retcode==0 || result.retcode==TRADE_RETCODE_TIMEOUT || result.retcode==TRADE_RETCODE_CONNECTION || result.retcode==TRADE_RETCODE_PLACED;
-      if(!sent && !ambiguous)GlobalVariableDel(pending+".active");
-      else if(result.retcode!=TRADE_RETCODE_DONE && result.retcode!=TRADE_RETCODE_DONE_PARTIAL && !ambiguous)GlobalVariableDel(pending+".active");
-      GlobalVariablesFlush();
-   }
+   else if((request.action==TRADE_ACTION_DEAL || request.action==TRADE_ACTION_PENDING) &&
+           StrategyCloseOutstanding(request.magic))
+   {ZeroMemory(result);result.retcode=TRADE_RETCODE_LOCKED;return false;}
+   bool sent=async ? ::OrderSendAsync(owned,result) : ::OrderSend(owned,result);
+   StrategyCloseResult(pending,result);
    if(StrategyRestriction(result.retcode,result.comment))
    {StrategyPersist(scope+".restricted",(double)result.retcode);GlobalVariablesFlush();PrintFormat("TT_BROKER_RESTRICTED code=%u detail=%s; protection retained",result.retcode,result.comment);}
    return sent;
@@ -4095,60 +4360,39 @@ enum TTRiskMode
    Fixed_Lots=0,       // Fixed lots
    Cash_Risk_Budget=1  // Cash risk budget
 };
-enum TTNewsImpact
-{
-   News_Off=0,
-   News_Red_Only=1,
-   News_Red_Yellow=2,
-   News_All=3
-};
-enum TTNewsWindow
-{
-   News_Custom=0,
-   News_5_Minutes=5,
-   News_10_Minutes=10,
-   News_14_Minutes=14,
-   News_20_Minutes=20
-};
 
-input group "==========  1 - Strategy  =========="
-input bool       EnableTrading=true;
-input TTModel    Model=T1_OnePercentDrop; // research candidates: NQ/MNQ T1; ES/MES T4 (manual selection)
-input string     AssetRoot="AUTO"; // AUTO, ES, NQ, MES or MNQ
+
+input group "1 - Strategy"
+input bool       EnableTrading=true;       // Enable new entries (open trades stay managed when off)
+input TTModel    Model=T1_OnePercentDrop;  // Model variant (T1 for NQ/MNQ, T4 for ES/MES)
+input string     AssetRoot="AUTO";         // Asset root: AUTO, ES, NQ, MES or MNQ
 
 input group " "
-input group "==========  2 - Risk  =========="
-input TTRiskMode Sizing=Fixed_Lots;
-input double     FixedVolume=1.0;
-input double     RiskMoney=500.0;
-input double     CostPerContract=0.0; // legacy total-cost override; 0 learns commission then adds slippage
-input double     AssumedSlippageTicksPerSide=1.0;
+input group "2 - Risk"
+input TTRiskMode Sizing=Fixed_Lots;                // Sizing mode
+input double     FixedVolume=1.0;                  // Lots per trade when fixed sizing is on
+input double     RiskMoney=500.0;                  // Cash risk per trade in account currency; 0 = use risk %
+input double     CostPerContract=0.0;              // Cost per contract; 0 = learn commission, then add slippage
+input double     AssumedSlippageTicksPerSide=1.0;  // Expected slippage per side, in ticks
 
-input group "  "
-input group "==========  3 - Exit  =========="
-input bool       EnableFixedSelfClose=false;
-input int        FixedSelfCloseHHMMSS=164455; // New York time
-input int        BaseCloseHHMMSS=165955;       // executable proxy before 17:00 New York
+input group " "
+input group "3 - Exit"
+input bool       EnableFixedSelfClose=false;   // Close every position at the fixed time
+input int        FixedSelfCloseHHMMSS=164455;  // Fixed close time, HHMMSS New York
+input int        BaseCloseHHMMSS=165955;       // Fallback close time, HHMMSS New York
 
-input group "   "
-input group "==========  4 - News  =========="
-input bool       EnableNewsFilter=true;
-input TTNewsImpact NewsImpact=News_Red_Only;
-input TTNewsWindow NewsWindow=News_10_Minutes;
-input double     CustomNewsMinutesBefore=5.0;
-input double     CustomNewsMinutesAfter=5.0;
-input string     NewsCurrencies="USD";
-input bool       CancelPendingAtBlackout=true;
-input bool       FreezeTrailingDuringNews=true;
-input bool       FlattenAtBlackout=false;
-input bool       MoveToCostCoveredBEAtBlackout=true;
-input string     HistoricalNewsCsv=""; // Common Files CSV for tester: UTC time,currency,impact,title
+input group " "
+input group "4 - News Guard"
+input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum impact that blocks new entries
+input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
+input bool             News_Block_Modification = true;            // Pause stop and target changes during the blackout
+input bool             News_Flatten_Before     = false;           // Close the position before the release
 
-input group "    "
-input group "==========  5 - Display & Audit  =========="
-input bool       ShowVisuals=true;
-input bool       WriteAuditLog=false;
-input ulong      MagicBase=91008010; // effective magic = base + model; use another base for duplicate instances
+input group " "
+input group "5 - Display & Audit"
+input bool       ShowVisuals=true;     // Draw levels, markers and the info panel
+input bool       WriteAuditLog=false;  // Write a decision and audit log
+input ulong      MagicBase=91008010;   // Magic base; effective magic = base + model
 
 ulong Magic=0;
 const string TTName="Tuesday Turnaround";
@@ -4353,8 +4597,8 @@ void TTProcessCompletedDay(datetime now,int shift=1,bool allowEntry=true)
    ttMondaySignalConsumed=!allowEntry;ttArmed=signal && allowEntry && !TTOwnPosition();ttStop=TTStopPrice(closed);ttHeldSessions=0;TTStateSave();
    if(!signal){TTCancelOwnedOrders("MONDAY_REJECT");ttStatus="Monday rejected";return;}
    ttStatus="Signal armed for Tuesday open";
-   if(allowEntry && EnableTrading && !TTNewsBlackout(now)) TTOpenLong();
-   else if(TTNewsBlackout(now)){ttArmed=false;ttMondaySignalConsumed=true;TTStateSave();TTCancelOwnedOrders("NEWS_AT_ENTRY");ttStatus="Signal consumed by news; no refill";}
+   if(allowEntry && EnableTrading && !TTNewsEntryBlocked()) TTOpenLong();
+   else if(TTNewsEntryBlocked()){ttArmed=false;ttMondaySignalConsumed=true;TTStateSave();ttStatus="Signal consumed by news; no refill";}
 }
 void TTReplayCompletedDays(datetime now)
 {
@@ -4371,6 +4615,7 @@ void TTReplayCompletedDays(datetime now)
 }
 void TTManage(datetime now)
 {
+   TTRememberNewsClose();
    if(!TTTradeConnectionReady()){ttStatus="Disconnected; management pending";return;}
    if(TTRecoveryBlocked)return;
    if(now!=ttLastReconcile){ttLastReconcile=now;TTReconcileOwned();}
@@ -4378,11 +4623,9 @@ void TTManage(datetime now)
    TTReplayCompletedDays(now);
    if(TTRecoveryBlocked)return;
    bool blocked=TTNewsBlackout(now);
-   bool selectedPreEvent=blocked&&ttNewsActive!=""&&ttNewsPreEvent;
+   bool selectedPreEvent=blocked&&ttNewsPreEvent;
    if(blocked && !ttNewsBlocked)
    {
-      int newsBefore=0,newsAfter=0;TTNewsWindowSeconds(newsBefore,newsAfter);
-      if(CancelPendingAtBlackout){ttCancelBlackout=true;ttCancelGuardUntil=now+newsBefore+newsAfter+60;if(ttArmed){ttArmed=false;ttMondaySignalConsumed=true;}TTStateSave();TTCancelOwnedOrders("NEWS_BLACKOUT");}
       ttNewsBlocked=true;
       TTAudit("NEWS_START",TTNewsSummary(),0);
    }
@@ -4392,23 +4635,14 @@ void TTManage(datetime now)
    if(!TTOwnPosition()) return;
    if(ttFlattenRequested){TTCloseOwned("RECOVERY_DEFERRED_EXIT");return;}
    // Position actions require a real selected event and only run before its release.
-   // Missing calendar data remains fail-closed for entries/cancellation but never moves or flattens a position.
-   if(selectedPreEvent && FlattenAtBlackout){ttFlattenRequested=true;TTCloseOwned("NEWS_BLACKOUT");return;}
-   if(selectedPreEvent && MoveToCostCoveredBEAtBlackout && !ttBreakEven && PositionSelectByTicket(TTOwnPositionTicket()))
-   {
-      double unit=TTMoneyPerPriceUnit();
-      if(unit>0)
-      {
-         double be=TTRoundUp(PositionGetDouble(POSITION_PRICE_OPEN)+TTCost()/unit);
-         if(TTModifyOwnedStop(be)){ttBreakEven=true;TTStateSave();TTAudit("STOP_MOVE","NEWS_COST_BE",be);}
-      }
-   }
+   // Missing calendar data blocks entries only; position actions require a known release.
+   if(selectedPreEvent && News_Flatten_Before){TTCloseOwned("NEWS_FLATTEN");return;}
     if(TTFixedCloseDue(now)||(EnableFixedSelfClose&&ttHeldSessions>=1)){TTCloseOwned("FIXED_SELF_CLOSE");return;}
    if(TTBaseCloseDue(now)){TTCloseOwned((Model==T1_OnePercentDrop||Model==T2_BearishLowIBS)?"FIRST_SESSION_CLOSE":"FOURTH_SESSION_CLOSE");return;}
    // Recovery only: if the terminal missed the intended closing clock, close on the next quote.
    if((Model==T1_OnePercentDrop || Model==T2_BearishLowIBS) && ttHeldSessions>=1){TTCloseOwned("FIRST_SESSION_CLOSE");return;}
    if((Model==T3_WeakMondayFourSessions || Model==T4_WeakMondayAdaptiveExit) && ttHeldSessions>=4){TTCloseOwned("FOURTH_SESSION_CLOSE");return;}
-   if(TTUsesBE() && !ttBreakEven && !(blocked && FreezeTrailingDuringNews))
+   if(TTUsesBE() && !ttBreakEven && !NewsGuardModifyPaused(News_Block_Modification))
    {
       MqlTick q;if(SymbolInfoTick(_Symbol,q) && q.bid>=ttEntry+1.5*ttInitialRisk)
       {
@@ -4423,13 +4657,13 @@ int OnInit()
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
    Magic=MagicBase+(ulong)Model;
    if(!StrategyLeaseAcquire(Magic))return INIT_FAILED;
-   if(!TTModelSelfTest()||!TTNewsSelfTest()){Print("TT_SELFTEST_FAILED");return INIT_FAILED;}
-   if(TTRoot()=="" || MagicBase==0 || FixedVolume<=0 || RiskMoney<=0 || AssumedSlippageTicksPerSide<0 || CustomNewsMinutesBefore<0 || CustomNewsMinutesAfter<0)
+   if(!TTModelSelfTest()){Print("TT_SELFTEST_FAILED");return INIT_FAILED;}
+   if(TTRoot()=="" || MagicBase==0 || FixedVolume<=0 || RiskMoney<=0 || AssumedSlippageTicksPerSide<0)
       return INIT_PARAMETERS_INCORRECT;
    if(!TTValidClock(FixedSelfCloseHHMMSS)||!TTValidClock(BaseCloseHHMMSS)) return INIT_PARAMETERS_INCORRECT;
    trade.SetExpertMagicNumber(Magic);trade.SetTypeFillingBySymbol(_Symbol);trade.SetAsyncMode(false);
    ttCurrentD1=iTime(_Symbol,PERIOD_D1,0);
-   TTInitAudit();TTNewsInit();TTStateRestore();TTRecoverOwned();TTInitVisuals();EventSetTimer(1);
+   TTInitAudit();TTNewsInit();TTStateRestore();TTRecoverOwned();TTInitVisuals();if(!EventSetTimer(1))return INIT_FAILED;
    if(!TTRecoveryBlocked&&!TTOwnPosition())ttStatus="Live; waiting for fresh completed Monday";Print("TT_SELFTEST_PASS");return INIT_SUCCEEDED;
 }
 void OnTick()
@@ -4439,7 +4673,16 @@ void OnTick()
    if(!TTTradeConnectionReady()){ttStatus="Disconnected; daily boundary pending";TTUpdateVisuals(now);return;}
    TTManage(now);TTUpdateVisuals(now);
 }
-void OnTimer(){datetime now=TimeTradeServer();TTNewsRefresh(now);if(TTClockRefresh(now))TTManage(now);else ttStatus="Waiting for automatic NY clock history";TTUpdateVisuals(now);}
+void OnTimer()
+{
+   StrategyCloseDrive(Magic);
+   datetime now=TimeTradeServer();
+   TTNewsRefresh(now);
+   TTRememberNewsClose();
+   if(TTClockRefresh(now))TTManage(now);
+   else ttStatus="Waiting for automatic NY clock history";
+   TTUpdateVisuals(now);
+}
 void OnTradeTransaction(const MqlTradeTransaction &tx,const MqlTradeRequest &request,const MqlTradeResult &result)
 {
    if(tx.type!=TRADE_TRANSACTION_DEAL_ADD || !HistoryDealSelect(tx.deal)) return;

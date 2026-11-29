@@ -10,9 +10,7 @@
 #ifndef NBM_STRATEGY_ENGINE
 #define NBM_STRATEGY_ENGINE
 
-#define TF PERIOD_M30
-
-// ===== CLK-CORE 1.2 BEGIN ===================================================================================
+// ===== CLK-CORE 1.3 BEGIN ===================================================================================
 // STANDARD BLOCK - paste verbatim. Do not edit per EA. Changes happen only in the standard, then re-splice every EA.
 //
 // Broker clock core. PURE: every function depends only on its arguments. No terminal, file, chart or market access,
@@ -37,7 +35,7 @@
 //         is returned. With no bound (<=0) the FIRST occurrence is returned. conv reports which rule applied.
 //   GAP   (clock jumps forward, wall time never occurs): the wall time is read with the pre-transition offset, which
 //         shifts it forward by the gap, the usual convention. conv = CLK_CONV_GAP. Real server stamps never fall in a gap.
-#define CLK_CORE_VERSION   "1.2"
+#define CLK_CORE_VERSION   "1.3"
 #define CLK_BASE_INVALID   (-999999)
 #define CLK_MIN_WEEKS      40
 #define CLK_MIN_MARGIN     3
@@ -270,20 +268,30 @@ int ClkBaseFromAnchor(int modeSec,int openNYHour)
    int m=r/60;
    return (m<-720 || m>840) ? CLK_BASE_INVALID : m;
 }
-// CLOSE ANCHOR (tester): base from the weekly-close constant, assuming the weekly close is Friday 17:00 NY, accepted ONLY
-// when the open constant agrees under a 17:00 or 18:00 NY open (that agreement is the consistency check) and the base is
-// on the 15-minute grid. openNY returns 17 or 18. The accepted feed shapes are exactly (open=close) and (open=close+1h), so
-// the single residual assumption is close = 17:00 NY: a feed whose close is at c NY is read as a server shifted by (c-17)h.
-// That is why the result is labelled and a live/registry/learned profile always outranks it.
-int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+// CLOSE ANCHOR (tester): base from the weekly-close constant. Two feed shapes are accepted, each ONLY when the OPEN
+// constant independently agrees under a whole-hour NY open (that agreement is the consistency check) and the base is on
+// the 15-minute grid:
+//   close 17:00 NY with open 17:00 or 18:00 NY  - the FX/US week shape (accepted shapes open=close and open=close+1h);
+//   close 16:00 NY with open 18:00 NY           - the 24/5 CFD index shape (last M15 bar 15:45, open Sunday 18:00).
+// closeNY returns 17 or 16, openNY returns 17 or 18. Only the close hour is assumed: a feed whose close is at c NY is
+// read as a server shifted by (c-closeNY)h. A labelled assumption; a source pin or a learned live profile outranks it.
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY,int &closeNY)
 {
-   openNY=0;
+   openNY=0; closeNY=0;
    int bc=ClkBaseFromAnchor(modeCloseSec,17);
-   if(bc==CLK_BASE_INVALID) return CLK_BASE_INVALID;
-   if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; return bc; }
-   if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; return bc; }
+   if(bc!=CLK_BASE_INVALID)
+   {
+      if(bc==ClkBaseFromAnchor(modeOpenSec,17)) { openNY=17; closeNY=17; return bc; }
+      if(bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=17; return bc; }
+   }
+   // 24/5 CFD shape: weekly close Friday 16:00 NY (last M15 bar 15:45), weekly open Sunday 18:00 NY.
+   bc=ClkBaseFromAnchor(modeCloseSec,16);
+   if(bc!=CLK_BASE_INVALID && bc==ClkBaseFromAnchor(modeOpenSec,18)) { openNY=18; closeNY=16; return bc; }
    return CLK_BASE_INVALID;
 }
+// Three-argument form for callers that only need the open hour (schedule fitting, legacy call sites).
+int ClkBaseFromCloseAnchor(int modeOpenSec,int modeCloseSec,int &openNY)
+{ int closeNY=0; return ClkBaseFromCloseAnchor(modeOpenSec,modeCloseSec,openNY,closeNY); }
 
 // OPEN ANCHOR (tester): base from the weekly-open constant under an assumed feed open hour. Same class of assumption,
 // independent of the close. Used when the close geometry does not validate, so a feed whose close is not 17:00 NY
@@ -394,7 +402,7 @@ int ClkScheduleFromEvidence(datetime &opens[],int nOpen,datetime &closes[],int n
    from[0]=0;                                          // the first segment covers the whole earlier history
    return n;
 }
-// ===== CLK-CORE 1.2 END =====================================================================================
+// ===== CLK-CORE 1.3 END =====================================================================================
 
 // Per-symbol state. One entry: the chart symbol this EA is attached to.
 string   g_sym[];        // symbols actually traded
@@ -416,32 +424,115 @@ datetime g_lastTrail[];  // last trailing update
 //|  New York + 7 h, and only until that broker changes its offset.   |
 //|  This is the only place the EA learns what time it is.            |
 //+------------------------------------------------------------------+
-// Checkpoint index K (1..InpCheckpoints) when the closed candle opens exactly on a half hour
-// after the New York open; 0 when this candle is not a checkpoint.
+// ---- the model in force -----------------------------------------------------------------------
+// Everything the rule needs is decided once, in NBMModelApply(), from the preset. The rest of the
+// code never reads a tuning input directly, so a preset cannot be half-applied.
+int    g_clock      = NBM_SESSION_NY;
+ENUM_TIMEFRAMES g_tf = PERIOD_M30;   // candle size the model is defined on
+int    g_barMin     = 30;            // ...in minutes
+int    g_openMin    = 570;
+int    g_closeMin   = 960;
+int    g_firstK     = 1;
+int    g_lastK      = 11;
+double g_k          = 1.4;
+int    g_atrPeriod  = 14;
+double g_stopAtr    = 2.0;
+double g_trailAtr   = 2.0;
+double g_trailStartR= 1.0;
+double g_tpR        = 0.0;           // take profit in R (0 = none)
+int    g_maxBars    = 20;
+bool   g_onePerDay  = false;
+string g_modelName  = "NASDAQ 09:30-16:00 NY";
+
+void NBMModelApply()
+{
+   switch(InpModel)
+   {
+      case NBM_MODEL_DAX_CET:
+         // DAX 40. The Xetra session is 09:00-17:30 Central European. The band is judged from the
+         // third half hour (the first hour is noise by construction), the stop is 2 ATR, the trade
+         // is carried to the close without trailing or a time stop, and the day takes one entry.
+         g_clock = NBM_SESSION_EU;
+         g_tf = PERIOD_M30; g_barMin = 30;
+         g_openMin = 540; g_closeMin = 1050; g_firstK = 3; g_lastK = 8;
+         g_k = 0.8; g_atrPeriod = 14; g_stopAtr = 2.0;
+         g_trailAtr = 0.0; g_trailStartR = 1.0; g_tpR = 0.0; g_maxBars = 0; g_onePerDay = true;
+         g_modelName = "DAX 09:00-17:30 CET";
+         break;
+      default:
+         // NASDAQ index cash session, 09:30-16:00 New York, hourly candles, 2 R target.
+         g_clock = NBM_SESSION_NY;
+         g_tf = PERIOD_H1; g_barMin = 60;
+         g_openMin = 570; g_closeMin = 960; g_firstK = 1; g_lastK = 4;
+         g_k = 1.4; g_atrPeriod = 28; g_stopAtr = 2.0;
+         g_trailAtr = 0.0; g_trailStartR = 1.0; g_tpR = 2.0; g_maxBars = 10; g_onePerDay = true;
+         g_modelName = "NASDAQ 09:30-16:00 NY";
+         break;
+   }
+   if(g_lastK < g_firstK) g_lastK = g_firstK;
+   if(g_atrPeriod < 1)    g_atrPeriod = 1;
+   if(g_k <= 0.0)         g_k = 0.01;
+   if(g_stopAtr <= 0.0)   g_stopAtr = 0.1;
+}
+
+// The session clock the model uses: New York (US indices) or Central European (Xetra/DAX). The EU
+// clock is a DST rule of its own, so the session does not drift in the weeks when the US and the EU
+// change clocks on different dates.
+datetime NBMClockStamp(datetime utc)
+{
+   if(utc <= 0)
+      return(0);
+   if(g_clock == NBM_SESSION_EU)
+      return(ClkUtcToServer(utc, CLK_RULE_EU, 60));   // CET = UTC+1 in standard time, EU DST on top
+   return(ClkUtcToNy(utc));
+}
+
+int NBMClockMinute(datetime utc)
+{
+   datetime stamp = NBMClockStamp(utc);
+   return(stamp > 0 ? (int)((stamp % 86400) / 60) : -1);
+}
+
+int NBMClockYmd(datetime utc)
+{
+   datetime stamp = NBMClockStamp(utc);
+   if(stamp <= 0)
+      return(0);
+   MqlDateTime d;
+   TimeToStruct(stamp, d);
+   return(d.year * 10000 + d.mon * 100 + d.day);
+}
+
+// Checkpoint index K (1..g_lastK) of the candle that has just closed: the number of model candles
+// from the session open to that candle's close. On a grid aligned with the open (DAX 09:00 on M30)
+// the open candle is K1; on a grid that straddles the open (US 09:30 on H1) the candle containing the
+// open is K1 because its close is the first one after the open. 0 when this candle is not a checkpoint.
 int NBMCheckpoint(const string sym)
 {
-   datetime barOpen = iTime(sym, TF, 1);
+   datetime barOpen = iTime(sym, g_tf, 1);
    if(barOpen <= 0)
       return(0);
    // The checkpoint must be the bar that has just closed. After a data hole the newest closed bar
    // is hours old; acting on it enters a stale signal outside the session (seen on a USTEC hole
    // 2024.05.27 20:00-01:00, which entered checkpoint 7 at 18:00 New York).
-   if(iTime(sym, TF, 0) - barOpen != PeriodSeconds(TF))
+   if(iTime(sym, g_tf, 0) - barOpen != PeriodSeconds(g_tf))
       return(0);
    datetime utc = ClkStampToUtc(barOpen);
    if(utc <= 0)
       return(0);
-   int since = ClkNyMinute(utc) - InpOpenNYMinute;
-   if(since < 0 || since % 30 != 0)
+   int sinceClose = NBMClockMinute(utc) + g_barMin - g_openMin;
+   if(sinceClose <= 0)
       return(0);
-   int k = since / 30 + 1;
-   return(k <= InpCheckpoints ? k : 0);
+   int k = (sinceClose - 1) / g_barMin + 1;
+   if(k < g_firstK || k > g_lastK)
+      return(0);
+   return(k);
 }
 
 // Band width for checkpoint K, rounded to 0.05 ATR exactly as the original implementation.
 double NBMThreshold(const int k)
 {
-   return(MathRound(InpBandK * MathSqrt(k) * 20.0) / 20.0);
+   return(MathRound(g_k * MathSqrt(k) * 20.0) / 20.0);
 }
 
 //+------------------------------------------------------------------+
@@ -503,7 +594,7 @@ double NBMLotFor(const string sym, const double stopDist)
 void NBMTryEntry(const int i)
 {
    string   sym = g_sym[i];
-   datetime bar = iTime(sym, TF, 0);
+   datetime bar = iTime(sym, g_tf, 0);
    if(bar == 0 || bar == g_lastBar[i])
       return;
    g_lastBar[i] = bar;
@@ -514,11 +605,33 @@ void NBMTryEntry(const int i)
    if(k == 0)
       return;
 
+   // Freshness guard: if tick is >300s late into current bar (disconnect/restart), reject stale checkpoint
+   if(TimeCurrent() - bar > 300)
+   {
+      PrintFormat("%s: STALE_CHECKPOINT_REJECTED bar closed %I64d seconds ago; entry skipped",
+                  sym, TimeCurrent() - bar);
+      return;
+   }
+
+   if(NewsGuardEntryBlocked() || NBMNewsClosePending())
+   {
+      PrintFormat("%s: NEWS_BLACKOUT entry blocked due to news release", sym);
+      return;
+   }
+
+   // One entry per New York session day: the signal day of the closed candle is the day that counts.
+   // The marker is a terminal GlobalVariable, so a restart on the same day does not re-enter.
+   string dayKey = NBMStateKey(sym, "day");
+   int    dayYmd = NBMClockYmd(ClkStampToUtc(iTime(sym, g_tf, 1)));
+   if(g_onePerDay && dayYmd > 0 && GlobalVariableCheck(dayKey) &&
+      (int)GlobalVariableGet(dayKey) == dayYmd)
+      return;
+
    double atr = NBMAtr(i, 1);
    if(atr <= 0.0)
       return;
-   double close     = iClose(sym, TF, 1);
-   double reference = iClose(sym, TF, 1 + k);   // close of the candle before the open
+   double close     = iClose(sym, g_tf, 1);
+   double reference = iClose(sym, g_tf, 1 + k);   // close of the candle before the open
    if(close <= 0.0 || reference <= 0.0)
       return;
    double move      = (close - reference) / atr;
@@ -532,7 +645,7 @@ void NBMTryEntry(const int i)
    if(dir == 0)
       return;
 
-   double stopDist = InpStopAtr * atr;
+   double stopDist = g_stopAtr * atr;
    double lot      = NBMLotFor(sym, stopDist);
    if(lot <= 0.0)
    {
@@ -549,6 +662,8 @@ void NBMTryEntry(const int i)
       g_best[i]      = entry;
       g_lastTrail[i] = 0;
       NBMStateSave(i);
+      if(dayYmd > 0)
+         GlobalVariableSet(dayKey, (double)dayYmd);
       PrintFormat("%s %s at checkpoint %d: move %.2f ATR, threshold %.2f, lot %.2f",
                   sym, (dir == 1 ? "BUY" : "SELL"), k, move, threshold, lot);
    }
@@ -565,6 +680,11 @@ void   NBMManage(const int i);
 bool   NBMSendEntry(const int i, const int dir, const double lot, const double stopDist, const double entry);
 uint   NBMLastRetcode();
 void   NBMConfigureTrade(const long magic, const int slippage);
+void   NewsGuardConfigure(const int impact, const int windowMinutes, const string currencies);
+void   NewsGuardPoll();
+bool   NewsGuardEntryBlocked();
+bool   NBMNewsClosePending();
+void   NBMEvaluateNewsControls();
 
 //+------------------------------------------------------------------+
 //| Restart-idempotent per-symbol state                               |
@@ -633,11 +753,12 @@ int NBMInit()
    int clockInit = ClkInit();
    if(clockInit != INIT_SUCCEEDED)
       return(clockInit);
+   NBMModelApply();
    NBMConfigureTrade(InpMagic, InpSlippage);
 
    // One instrument: the chart this EA is attached to. No SymbolSelect call, so attaching the
    // EA can never add a symbol to Market Watch.
-   int h = iATR(_Symbol, TF, InpAtrPeriod);
+   int h = iATR(_Symbol, g_tf, g_atrPeriod);
    if(h == INVALID_HANDLE)
    {
       PrintFormat("No ATR for %s - cannot trade this chart.", _Symbol);
@@ -657,14 +778,20 @@ int NBMInit()
    g_stopDist[0] = 0.0;
    g_best[0] = 0.0;
    g_lastTrail[0] = 0;
-   PrintFormat("Noise Band Momentum: %s only, k = %.2f, session %02d:%02d-%02d:%02d New York.",
-               _Symbol, InpBandK, InpOpenNYMinute / 60, InpOpenNYMinute % 60,
-               InpCloseNYMinute / 60, InpCloseNYMinute % 60);
+   PrintFormat("Noise Band Momentum: %s, model %s, %s candles, session %02d:%02d-%02d:%02d, checkpoints %d-%d, k %.2f, ATR %d, stop %.1f ATR, trail %.1f ATR from %.1f R, target %.1f R, max %d bars, one per day %s.",
+               _Symbol, g_modelName, StringSubstr(EnumToString(g_tf), 7), g_openMin / 60, g_openMin % 60, g_closeMin / 60, g_closeMin % 60,
+               g_firstK, g_lastK, g_k, g_atrPeriod, g_stopAtr, g_trailAtr, g_trailStartR, g_tpR, g_maxBars,
+               (g_onePerDay ? "yes" : "no"));
+   ClkRefresh(ClkNowServer());
+   NewsGuardConfigure((int)News_Impact, (int)News_Window, "USD");
+   NewsGuardPoll();
+   if(!EventSetTimer(1)) return(INIT_FAILED);
    return(INIT_SUCCEEDED);
 }
 
 void NBMDeinit()
 {
+   EventKillTimer();
    for(int i = 0; i < ArraySize(g_atr); i++)
       IndicatorRelease(g_atr[i]);
 }
@@ -674,6 +801,7 @@ void NBMTick()
 {
    datetime nowServer = ClkNowServer();
    ClkRefresh(nowServer);
+   NBMEvaluateNewsControls();
    for(int i = 0; i < ArraySize(g_sym); i++)
    {
       if(NBMHasPosition(g_sym[i]))
@@ -687,6 +815,13 @@ void NBMTick()
       Print("NBM_STOPPED: broker clock unresolved: ", ClkNote());
       ExpertRemove();
    }
+}
+
+void NBMTimer()
+{
+   ClkRefresh(ClkNowServer());
+   NewsGuardPoll();
+   NBMEvaluateNewsControls();
 }
 
 #endif // NBM_STRATEGY_ENGINE
