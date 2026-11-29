@@ -161,7 +161,7 @@ A strategy can be suitable in one category and unsuitable in another. The catego
 ## Dataset and normalization
 
 - **NT8:** 10 strategies, 10,599 completed trades.
-- **MT5:** 19 registered exports — 15 distinct EAs, with Gold X9 at five mutually exclusive `TradeFrequency` presets — including the three GotobiFix pairs and FVG Duo.
+- **MT5:** 20 registered exports — 15 distinct EAs, with Gold X9 at five mutually exclusive `TradeFrequency` presets and Noise Band Momentum on two assets — including the three GotobiFix pairs and FVG Duo.
 - The refreshed Gold ORB (RBE) exports are included: **1,216 NT8 trades** on **GC DEC26** (full-size GC, not MGC) and **1,164 MT5 trades** on **XAUUSD**.
 - Export history runs through **2026-10-30** on NT8 and **2026-11-19** on MT5. The normalized portfolio split is chronological: first 60% for training, later 40% for validation. Validation starts **2023-09-13** on NT8 and **2024-02-19** on MT5.
 - All 385 NT8 and 1,940 MT5 one-to-four-sleeve combinations are screened on the normalized daily-R series and receive firm-specific 5,000-path Monte Carlo across the full risk ladder. Primary challenge/funded books are selected on training-only scores; validation MC is the holdout estimate, while the validation-best row is shown only as a diagnostic.

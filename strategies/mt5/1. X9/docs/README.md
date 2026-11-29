@@ -66,9 +66,9 @@ All 9 sub-strategies are compiled directly into the EA inside `struct StrategyPr
 
 ### Sizing Formula
 
-**2026-11-23 sizing correction:** the formula below has a legacy100-cash-per-price-unit-per-lot anchor. Final raw lots divide by `(SYMBOL_TRADE_TICK_VALUE / SYMBOL_TRADE_TICK_SIZE) / 100.0` for the actual traded symbol, not by account denomination alone. This preserves standard USD100-unit gold while supporting small-contract cent symbols. `InpFixedBalance` is in ACCOUNT CURRENCY (USC means cents);0 uses actual balance. `StaticDDBalance` controls DD reference only, never lot sizing. Tick metadata failure blocks new sizing. Broker minimum/cap/grid still apply, so legitimately subminimum budgets can produce the same minimum lots. Journal `RawLots` is now pre-floor and `ImpliedRisk` is account-currency cash risk.
+**2026-11-23 sizing correction:** the formula below keeps a legacy 100-cash-per-price-unit-per-lot anchor. Final raw lots divide by `(SYMBOL_TRADE_TICK_VALUE / SYMBOL_TRADE_TICK_SIZE) / 100.0` for the actual traded symbol, not by account denomination alone. This preserves standard USD100-unit gold while supporting small-contract cent symbols. `InpFixedBalance` is in ACCOUNT CURRENCY (USC means cents);0 uses actual balance. `StaticDDBalance` controls DD reference only, never lot sizing. Tick metadata failure blocks new sizing. Broker minimum/cap/grid still apply, so legitimately subminimum budgets can produce the same minimum lots. Journal `RawLots` is now pre-floor and `ImpliedRisk` is account-currency cash risk.
 
-Focused production-body regression: `python docs/tests/test_lot_sizing.py` (16/16, including432 standard USD cases); native compile0 errors/0 warnings. Synthetic calculation/compile evidence, not actual broker or live-order certification. Standard USD sizing and strategy rules unchanged by this repair.
+Focused production-body regression ran in the reconstruction build (16/16 cases, including 432 standard USD cases); native compile 0 errors / 0 warnings. That harness is not part of this repository. Synthetic calculation and compile evidence, not broker or live-order certification. Standard USD sizing and strategy rules are unchanged by this repair.
 $$\text{WeightedRiskDivisor} = \frac{\text{TieredLotEff}}{\text{DDTierDivisor}}$$
 $$\text{Lots} = \frac{\text{WeightedRiskDivisor} \times \text{EffectiveBalance} \times 0.0001 \times \text{RiskWeight}}{\text{SLDollars}}$$
 
@@ -142,6 +142,6 @@ Diagnostic run only. **The author never published a combined portfolio report; g
 
 - Primary EA source: [`Gold_X9_v6_3.mq5`](../Gold_X9_v6_3.mq5)
 - Runtime modules: [`StrategyEngine.mqh`](../StrategyEngine.mqh), [`ExecutionRuntime.mqh`](../ExecutionRuntime.mqh), [`ChartVisuals.mqh`](../ChartVisuals.mqh)
-- Sizing regression: [`tests/test_lot_sizing.py`](tests/test_lot_sizing.py)
+- Sizing regression harness: not part of this repository (see the closing note).
 
 This manual documents the shipped `Gold_X9_v6_3` implementation; the throwaway reconstruction build it was derived from is not part of the repository.
