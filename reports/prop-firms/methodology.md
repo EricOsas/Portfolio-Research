@@ -44,9 +44,22 @@ Risk ladder: USD 10, 25, 50 and 100 total book risk per trade, divided equally a
 reach funding, so most flat-risk paths are still in evaluation when the horizon ends; they are not failures. The base
 candidate shows a 0.1% evaluation breach rate against 16.1% reach-funded, and its median path through the steps is
 228 days. Re-running the same book and seed on longer horizons gives 80.4% funded / 51.0% first payout at 378 days and
-98.9% funded / 93.3% payout at 504 days. The scaled stage-sizing plan is the deployment answer because it raises the
-dollar risk with the balance, keeps each step near 12R and fits inside the year (scenario C: 96.7% funded, 144 median
-days). Use the base ladder to rank books like-for-like, not to judge whether a book can pass.
+98.9% funded / 93.3% payout at 504 days. The deployment answer is to size each sleeve as a percentage of the *current stage balance*: Step 2 then carries
+twice Step 1's dollars and Step 3 three times, so each 6% step takes the same number of trading days instead of
+12R, 24R and 36R. With seven sleeves at 0.30%/sleeve the simulated book reaches funding in 76.4% of paths
+(23.6% evaluation breach), pays in 75.9%, and its median first payout is 68 trading days (~3.1 months); about five
+payouts follow in the 252-day horizon. Use the base ladder to rank books like-for-like, not to judge whether a
+book can pass.
+
+**A two-month payout is a coin flip on a three-step bootcamp.** [The cadence frontier](The5ers-20K-Bootcamp/reports/cadence_plan.csv)
+prices the trade directly. On the seven-sleeve book, 0.20%/sleeve gives a 109-trading-day (~5.0 month) median first
+payout with an 8.2% evaluation breach; 0.30% gives 68 days (~3.1 months) with 23.6%; 0.50% gives 49 days
+(~2.3 months) with 45.9% and only 53.9% of paths ever paying; 0.70% gives 40 days (~1.8 months) with 52.1% and
+47.7%. The floor is structural, not a modelling artefact: each step has to earn 6% before losing 5%, so shortening
+the step trades breach probability for days roughly one-for-one, and the funded cadence (10 trading days, USD 300
+minimum) is already fast once the account is funded. A two-month first payout therefore belongs to a 2-step account
+such as the Moneta $10k, where the median path pays in 42 trading days at a 94.8% rate, rather than to the three-step
+bootcamp.
 
 **Why adding an export moves old numbers.** The 60/40 split is cut on the pooled business-day calendar of every export,
 not on each strategy's own history. An export whose last trade is later than the previous maximum lengthens the calendar

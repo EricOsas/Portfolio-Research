@@ -107,30 +107,82 @@ share one path matrix, so the switch is simulated, not multiplied.
 
 Conditional first payout after funding is 88.6%; median payout on successful paths is $210.
 
-## Recommended settings (verified against the EA sources)
 
-Sleeves and inputs are in the MetaQuotes terminal tree, not in this repo.
-Hold these unchanged through Steps 1-3; do not scale them as the balance grows.
+## Payout cadence: time is the price of safety
 
-| EA (file) | Input | Challenge value | Funded value |
-|---|---|---|---|
-| Gold X9 (`1. X9/Gold_X9_v6_3.mq5`) | `Lotsizing_Method` / `FixedLots` | `Manual_Lotsize` / `0.01` | not traded |
-| GotobiFix (`5. GotobiFix/GotobiFix.mq5`) | `Lots` / `MaxExposureLots` | `0.05` / `0.10` per pair | `0.24` / `0.50` (EURJPY) |
-| Open Drive (`4. Index Book/3. OpenDrive`) | `RiskMoney` (with `UseFixedLots=false`) | `8` | not traded |
-| Flash ORB (`4. Index Book/7. FlashTriggerORB`) | `RiskMoney` (with `UseFixedSize=false`) | not traded | `25` |
-| Tokyo Coil (`3. TokyoCoil`) | `RiskMoney` (with `RiskPct` ignored) | not traded | `25` |
-| Overnight Bias ORB (`4. Index Book/2. OvernightBiasRangeBreakout`) | `RiskMoney` (with `UseFixedSize=false`) | not traded | `25` |
+The evaluation is three 6% steps. With percentage sizing the dollar risk grows
+with every stage balance, so Step 2 carries twice Step 1 and the funded account
+four times, instead of one fixed ladder held for months. The table sweeps the
+per-sleeve percentage and reports first-payout probability, breaches and median
+time to cash (252 trading days ~ 12 months).
 
-Why these inputs: Gold X9 defaults to `Tiered_Lotsizing`, whose per-trade budget
-is `(TieredLot/DDTierDivisor) x balance x 0.0001 x RiskWeight`; with the shipped
-`TieredLot=30` and `RiskWeight` summing to ~2.84 over nine strategies that is
-about $1.50 per strategy at $5k, below the 0.01-lot floor, so the EA always
-min-lots on a small account. `Manual_Lotsize` makes that explicit.
-GotobiFix has only fixed lots; Flash ORB, Overnight Bias and the rest of the
-Index Book have `RiskMoney` (fixed cash) or fixed lots, not percentage risk.
-Only Open Drive (`RiskPercent`) and Tokyo Coil (`RiskPct`) offer percentage
-sizing, which is why they are listed with fixed `RiskMoney` when the plan calls
-for a constant dollar book.
+| Eval book | Eval %/sleeve | Reach funded | Eval breach | First payout | Funded breach | Median payout days | ~Months | Expected first payout |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Four-sleeve gold book | 0.15% | 96.0% | 3.5% | 93.7% | 1.5% | 134 | 6.2 | $227 |
+| Four-sleeve gold book | 0.20% | 90.1% | 9.9% | 89.1% | 1.9% | 110 | 5.1 | $217 |
+| Four-sleeve gold book | 0.25% | 81.3% | 18.7% | 80.8% | 2.3% | 93 | 4.3 | $198 |
+| Four-sleeve gold book | 0.30% | 73.3% | 26.7% | 73.0% | 2.6% | 80 | 3.7 | $180 |
+| Four-sleeve gold book | 0.35% | 67.5% | 32.5% | 67.3% | 2.5% | 72 | 3.3 | $165 |
+| Four-sleeve gold book | 0.40% | 61.6% | 38.4% | 61.2% | 2.7% | 65 | 3.0 | $150 |
+| Four-sleeve gold book | 0.50% | 51.4% | 48.6% | 51.2% | 2.5% | 56 | 2.6 | $125 |
+| Four-sleeve gold book | 0.60% | 46.8% | 53.2% | 46.5% | 2.7% | 50 | 2.3 | $114 |
+| Four-sleeve gold book | 0.70% | 41.2% | 58.8% | 41.0% | 2.7% | 46 | 2.1 | $100 |
+| Seven-sleeve diversified book | 0.15% | 97.0% | 3.0% | 96.1% | 2.0% | 109 | 5.0 | $236 |
+| Seven-sleeve diversified book | 0.20% | 91.8% | 8.2% | 91.1% | 2.4% | 91 | 4.2 | $224 |
+| Seven-sleeve diversified book | 0.25% | 85.4% | 14.6% | 84.7% | 2.5% | 78 | 3.6 | $208 |
+| Seven-sleeve diversified book | 0.30% | 76.4% | 23.6% | 75.9% | 3.1% | 68 | 3.1 | $186 |
+| Seven-sleeve diversified book | 0.35% | 68.9% | 31.1% | 68.5% | 3.0% | 61 | 2.8 | $168 |
+| Seven-sleeve diversified book | 0.40% | 63.6% | 36.4% | 63.3% | 3.1% | 56 | 2.6 | $156 |
+| Seven-sleeve diversified book | 0.50% | 54.1% | 45.9% | 53.9% | 2.6% | 49 | 2.3 | $131 |
+| Seven-sleeve diversified book | 0.60% | 51.6% | 48.4% | 51.3% | 3.1% | 44 | 2.0 | $124 |
+| Seven-sleeve diversified book | 0.70% | 47.9% | 52.1% | 47.7% | 2.9% | 40 | 1.8 | $116 |
+
+**Recommended plan:** Seven-sleeve diversified book at 0.30%/sleeve
+through Steps 1-3, then the no-gold funded book at 0.15%/sleeve.
+Reach funded 76.4%, evaluation breach 23.6%,
+first payout 75.9% of all paths, funded breach 3.1%,
+median 68 trading days (~3.1 months) to cash.
+
+Risk per sleeve by stage (whole 0.01 lots, floored at the broker minimum):
+
+| Stage balance | Target per sleeve | Lots placed | Actual book risk |
+|---:|---:|---|---:|
+| $5,000 | $15.00 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24 | $96.02 |
+| $10,000 | $30.00 | Gold X9 (Low) 0.03, GotobiFix EURJPY 0.28, GotobiFix USDJPY 0.29, Flash ORB 0.45, Tokyo Coil 0.17, Open Drive 0.79, Overnight Bias ORB 0.49 | $206.29 |
+| $15,000 | $45.00 | Gold X9 (Low) 0.04, GotobiFix EURJPY 0.43, GotobiFix USDJPY 0.43, Flash ORB 0.68, Tokyo Coil 0.26, Open Drive 1.18, Overnight Bias ORB 0.73 | $305.67 |
+| $20,000 | $60.00 | Gold X9 (Low) 0.06, GotobiFix EURJPY 0.57, GotobiFix USDJPY 0.58, Flash ORB 0.91, Tokyo Coil 0.35, Open Drive 1.58, Overnight Bias ORB 0.98 | $415.93 |
+
+The stage rule is mechanical: set each EA to the stage row above and change it
+when the account steps up, instead of pinning one dollar risk for the whole
+evaluation. Gold is still floored by 0.01 lot, so on a $5k step the realized
+risk is above the percentage; on Step 2-3 the percentage becomes binding.
+
+Reaching a two-month first payout (~43 trading days) needs 0.70%/sleeve on the seven-sleeve diversified book: median 40 trading days, but evaluation breach 52% and only 48% of paths ever pay. The price of the two-month cadence is paid in failure probability, not in the book.
+
+## How to place the stage schedule
+
+Only Open Drive (`RiskPercent`) and Tokyo Coil (`RiskPct`) size off the balance
+directly; the rest take fixed cash (`RiskMoney`) or fixed lots, so the stage scaling
+is applied by hand: at the start of a step set each sleeve to that step's row and
+leave the inputs untouched until the step closes.
+
+| EA (file) | Input to set | What to enter |
+|---|---|---|
+| Gold X9 (`1. X9/Gold_X9_v6_3.mq5`) | `Lotsizing_Method` / `Manual_Lotsize` | `Manual_Lotsize` at the lots in the stage table |
+| GotobiFix (`5. GotobiFix/GotobiFix.mq5`) | `Lots` per pair | the lots in the stage table |
+| Flash ORB, Overnight Bias ORB, Tokyo Coil, Open Drive | `RiskMoney` with fixed-size switches off | the target per sleeve for that stage |
+
+Gold X9's shipped `Tiered_Lotsizing` is not used: its per-trade budget at $5k is
+about $1.50 per strategy, below the 0.01-lot floor, so the EA min-lots anyway and
+manual lots make the schedule explicit. The only input change during the
+evaluation is the step-up between stages. When the funded book replaces the
+evaluation book, drop Gold X9 and set the remaining sleeves to 0.15% of $20k ($30).
+
+After funding the payout cycle is every 10 trading days with a $300 gross minimum.
+With this plan the median path banks 5.1 payouts over the
+252-day horizon, a withdrawal roughly every two to three weeks, which is the
+cadence that matters once the account is funded.
+
 
 Model limits: closed-PnL only (no floating-loss breaches), no spread/slippage
 beyond the export, no evaluation fees, funded scale-up ladder not modeled.

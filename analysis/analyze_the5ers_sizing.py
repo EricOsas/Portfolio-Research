@@ -280,6 +280,77 @@ def main():
 
     df = pd.DataFrame(rows)
 
+    # --- Payout cadence search -------------------------------------------
+    import math as _math
+    # The operator's constraint is time-to-cash, not only P(pass). Risk is
+    # scaled with each stage's balance (pct x balance, floored at 0.01 lot),
+    # so the same percentage gives a bigger dollar risk on every step. Sweep
+    # the per-sleeve percentage and report the frontier in trading days and
+    # approximate calendar months (252 trading days ~ 12 months).
+    cad_pcts = [0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004, 0.005, 0.006, 0.007]
+    cad_funded_pct = 0.0015
+    wide_book = [GOLD_X9, "GotobiFix EURJPY", "GotobiFix USDJPY", "Flash ORB",
+                 "Tokyo Coil", "Open Drive", "Overnight Bias ORB"]
+    wide_paths = sample_joint(
+        np.stack([rmat.loc[val, s].values for s in wide_book], axis=1), val, SEED + 91)
+    wide_floors = np.array([floors[s] for s in wide_book])
+    funded_paths, funded_floor_arr = sampled[tuple(FUNDED_NO_X9)]
+    cadence = []
+    for book_label, ev_paths, ev_floors in (
+            ("Seven-sleeve diversified book", wide_paths, wide_floors),
+            ("Four-sleeve gold book", eval_paths, eval_floor_arr)):
+        for pct in cad_pcts:
+            res = simulate_stages(ev_paths, ev_floors, funded_paths,
+                                  funded_floor_arr, pct, cad_funded_pct)
+            days = res["median_days_to_payout"]
+            cadence.append({
+                "eval_book": book_label,
+                "eval_pct_per_sleeve": pct * 100,
+                "funded_pct_per_sleeve": cad_funded_pct * 100,
+                "reach_funded": res["reach_funded_rate"],
+                "eval_breach": res["evaluation_hard_breach_rate"],
+                "payout": res["payout_rate_from_start"],
+                "funded_breach": res["funded_hard_breach_conditional"],
+                "median_days_to_payout": days,
+                "median_months_to_payout": days / 21.7 if np.isfinite(days) else np.nan,
+                "expected_first_payout_usd": res["expected_first_payout_usd"],
+                "payout_count_mean": res["payout_count_mean"],
+            })
+    cad = pd.DataFrame(cadence)
+    # Speed-first acceptable plan: the shortest median payout that still keeps
+    # at least a 75% first-payout probability and a breach budget of one in four.
+    cand = cad[(cad["payout"] >= 0.75) & (cad["eval_breach"] <= 0.25)]
+    if len(cand):
+        rec = cand.sort_values("median_days_to_payout").iloc[0]
+    else:
+        rec = cad.sort_values("expected_first_payout_usd", ascending=False).iloc[0]
+    rec_book = wide_book if rec["eval_book"].startswith("Seven") else EVAL_BOOK
+    rec_pct = float(rec["eval_pct_per_sleeve"]) / 100.0
+    fast2 = cad[cad["median_days_to_payout"] <= 43].sort_values("eval_breach")
+    fast_note = (
+        f"Reaching a two-month first payout (~43 trading days) needs "
+        f"{fast2.iloc[0]['eval_pct_per_sleeve']:.2f}%/sleeve on the "
+        f"{fast2.iloc[0]['eval_book'].lower()}: median "
+        f"{fast2.iloc[0]['median_days_to_payout']:.0f} trading days, but evaluation breach "
+        f"{fast2.iloc[0]['eval_breach']*100:.0f}% and only "
+        f"{fast2.iloc[0]['payout']*100:.0f}% of paths ever pay. The price of the two-month"
+        " cadence is paid in failure probability, not in the book."
+        if len(fast2) else
+        "No sweep point reaches a two-month median payout.")
+    unit = {s: float(trades.loc[trades["strategy"] == s, "risk_unit"].iloc[0])
+            for s in rmat.columns}
+    schedule = []
+    for stage_bal in (5000.0, 10000.0, 15000.0, 20000.0):
+        per = max(rec_pct * stage_bal, 0.0)
+        lots = {s: max(0.01, _math.floor(max(per, floors[s]) / unit[s] * 100.0 + 1e-9) / 100.0)
+                for s in rec_book}
+        risk = {s: lots[s] * unit[s] for s in rec_book}
+        schedule.append({"stage_balance": stage_bal, "per_sleeve_usd": per,
+                         "lots": ", ".join(f"{s} {lots[s]:.2f}" for s in rec_book),
+                         "actual_risk_usd": round(float(sum(risk.values())), 2)})
+    pd.DataFrame(cadence).to_csv(OUT / "cadence_plan.csv", index=False)
+    print("cadence recommended", rec["eval_book"], rec["eval_pct_per_sleeve"],
+          rec["payout"], rec["median_days_to_payout"])
     pair_rows = []
     for book in PAIRS:
         book = list(book)
@@ -509,30 +580,74 @@ def main():
         f"{plan['funded_first_payout_conditional']*100:.1f}%; median payout on successful paths is "
         f"$" f"{plan['median_payout_conditional_usd']:.0f}.",
         "",
-        "## Recommended settings (verified against the EA sources)",
         "",
-        "Sleeves and inputs are in the MetaQuotes terminal tree, not in this repo.",
-        "Hold these unchanged through Steps 1-3; do not scale them as the balance grows.",
+        "## Payout cadence: time is the price of safety",
         "",
-        "| EA (file) | Input | Challenge value | Funded value |",
-        "|---|---|---|---|",
-        "| Gold X9 (`1. X9/Gold_X9_v6_3.mq5`) | `Lotsizing_Method` / `FixedLots` | `Manual_Lotsize` / `0.01` | not traded |",
-        "| GotobiFix (`5. GotobiFix/GotobiFix.mq5`) | `Lots` / `MaxExposureLots` | `0.05` / `0.10` per pair | `0.24` / `0.50` (EURJPY) |",
-        "| Open Drive (`4. Index Book/3. OpenDrive`) | `RiskMoney` (with `UseFixedLots=false`) | `8` | not traded |",
-        "| Flash ORB (`4. Index Book/7. FlashTriggerORB`) | `RiskMoney` (with `UseFixedSize=false`) | not traded | `25` |",
-        "| Tokyo Coil (`3. TokyoCoil`) | `RiskMoney` (with `RiskPct` ignored) | not traded | `25` |",
-        "| Overnight Bias ORB (`4. Index Book/2. OvernightBiasRangeBreakout`) | `RiskMoney` (with `UseFixedSize=false`) | not traded | `25` |",
+        "The evaluation is three 6% steps. With percentage sizing the dollar risk grows",
+        "with every stage balance, so Step 2 carries twice Step 1 and the funded account",
+        "four times, instead of one fixed ladder held for months. The table sweeps the",
+        "per-sleeve percentage and reports first-payout probability, breaches and median",
+        "time to cash (252 trading days ~ 12 months).",
         "",
-        "Why these inputs: Gold X9 defaults to `Tiered_Lotsizing`, whose per-trade budget",
-        "is `(TieredLot/DDTierDivisor) x balance x 0.0001 x RiskWeight`; with the shipped",
-        "`TieredLot=30` and `RiskWeight` summing to ~2.84 over nine strategies that is",
-        "about $1.50 per strategy at $5k, below the 0.01-lot floor, so the EA always",
-        "min-lots on a small account. `Manual_Lotsize` makes that explicit.",
-        "GotobiFix has only fixed lots; Flash ORB, Overnight Bias and the rest of the",
-        "Index Book have `RiskMoney` (fixed cash) or fixed lots, not percentage risk.",
-        "Only Open Drive (`RiskPercent`) and Tokyo Coil (`RiskPct`) offer percentage",
-        "sizing, which is why they are listed with fixed `RiskMoney` when the plan calls",
-        "for a constant dollar book.",
+    ]
+    lines += [
+        "| Eval book | Eval %/sleeve | Reach funded | Eval breach | First payout | Funded breach | Median payout days | ~Months | Expected first payout |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in cad.sort_values(["eval_book", "eval_pct_per_sleeve"]).iterrows():
+        lines.append(
+            f"| {r['eval_book']} | {r['eval_pct_per_sleeve']:.2f}% | {r['reach_funded']*100:.1f}% | "
+            f"{r['eval_breach']*100:.1f}% | {r['payout']*100:.1f}% | {r['funded_breach']*100:.1f}% | "
+            f"{r['median_days_to_payout']:.0f} | {r['median_months_to_payout']:.1f} | "
+            f"${r['expected_first_payout_usd']:.0f} |")
+    lines += [
+        "",
+        f"**Recommended plan:** {rec['eval_book']} at {rec['eval_pct_per_sleeve']:.2f}%/sleeve",
+        f"through Steps 1-3, then the no-gold funded book at {cad_funded_pct*100:.2f}%/sleeve.",
+        f"Reach funded {rec['reach_funded']*100:.1f}%, evaluation breach {rec['eval_breach']*100:.1f}%,",
+        f"first payout {rec['payout']*100:.1f}% of all paths, funded breach {rec['funded_breach']*100:.1f}%,",
+        f"median {rec['median_days_to_payout']:.0f} trading days (~{rec['median_months_to_payout']:.1f} months) to cash.",
+        "",
+        "Risk per sleeve by stage (whole 0.01 lots, floored at the broker minimum):",
+        "",
+        "| Stage balance | Target per sleeve | Lots placed | Actual book risk |",
+        "|---:|---:|---|---:|",
+    ]
+    for s in schedule:
+        lines.append(f"| ${s['stage_balance']:,.0f} | ${s['per_sleeve_usd']:.2f} | {s['lots']} | ${s['actual_risk_usd']:.2f} |")
+    lines += [
+        "",
+        "The stage rule is mechanical: set each EA to the stage row above and change it",
+        "when the account steps up, instead of pinning one dollar risk for the whole",
+        "evaluation. Gold is still floored by 0.01 lot, so on a $5k step the realized",
+        "risk is above the percentage; on Step 2-3 the percentage becomes binding.",
+        "",
+        fast_note,
+        "",
+        "## How to place the stage schedule",
+        "",
+        "Only Open Drive (`RiskPercent`) and Tokyo Coil (`RiskPct`) size off the balance",
+        "directly; the rest take fixed cash (`RiskMoney`) or fixed lots, so the stage scaling",
+        "is applied by hand: at the start of a step set each sleeve to that step's row and",
+        "leave the inputs untouched until the step closes.",
+        "",
+        "| EA (file) | Input to set | What to enter |",
+        "|---|---|---|",
+        "| Gold X9 (`1. X9/Gold_X9_v6_3.mq5`) | `Lotsizing_Method` / `Manual_Lotsize` | `Manual_Lotsize` at the lots in the stage table |",
+        "| GotobiFix (`5. GotobiFix/GotobiFix.mq5`) | `Lots` per pair | the lots in the stage table |",
+        "| Flash ORB, Overnight Bias ORB, Tokyo Coil, Open Drive | `RiskMoney` with fixed-size switches off | the target per sleeve for that stage |",
+        "",
+        "Gold X9's shipped `Tiered_Lotsizing` is not used: its per-trade budget at $5k is",
+        "about $1.50 per strategy, below the 0.01-lot floor, so the EA min-lots anyway and",
+        "manual lots make the schedule explicit. The only input change during the",
+        "evaluation is the step-up between stages. When the funded book replaces the",
+        "evaluation book, drop Gold X9 and set the remaining sleeves to 0.15% of $20k ($30).",
+        "",
+        "After funding the payout cycle is every 10 trading days with a $300 gross minimum.",
+        f"With this plan the median path banks {rec['payout_count_mean']:.1f} payouts over the",
+        "252-day horizon, a withdrawal roughly every two to three weeks, which is the",
+        "cadence that matters once the account is funded.",
+        "",
         "",
         "Model limits: closed-PnL only (no floating-loss breaches), no spread/slippage",
         "beyond the export, no evaluation fees, funded scale-up ladder not modeled.",
