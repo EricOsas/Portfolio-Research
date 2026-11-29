@@ -5,6 +5,12 @@ Base comparison risk: USD 25 requested total risk per book trade.
 Book selection uses training-only challenge/funded scores. All one-to-four-sleeve combinations are evaluated on the later validation sample; the validation-best row is shown separately as a diagnostic, not selected as the winner.
 The funded-stage book is the highest training-funded-score book among the ten best training challenge books, so it is a book that can realistically reach funding.
 
+This ranking holds one dollar risk per book trade across all three steps, so it compares
+books like-for-like; it is not the deployment sizing. The account is deployed by scaling
+risk with the stage balance (percentage x current balance), which keeps every 6% step the
+same length instead of 12R, 24R and 36R. See [stage sizing](stage_sizing.md) for the
+schedule and the payout-cadence frontier.
+
 ## Challenge candidate
 - **funded_book_1** (Flash ORB + Gold X9 (Low) + GotobiFix USDJPY + Tokyo Coil)
   - Challenge-to-payout: 2.6%
