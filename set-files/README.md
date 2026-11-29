@@ -13,6 +13,17 @@ of each EA's inputs stay at their shipped defaults.
 Each stage folder also contains `manifest.csv` (EA, symbol, lots, dollar risk,
 magic number) and the firm README repeats it as a table.
 
+Every MT5 set pins the news guard off (`News_Impact=0`, `News_Window=10`,
+`News_Flatten_Before=false`, plus `News_Block_Modification` and
+`News_Cancel_Pending` where the EA declares them). The exports were produced in
+the Strategy Tester, which has no economic calendar, so a live load of the same
+EA with the guard on would add a blackout the backtest never saw. The generator
+reads each mirrored `.mq5`/`.mqh` and emits only inputs that EA declares, so a
+set cannot fail to load on an unknown input.
+
+Noise Band Momentum is not a sleeve in any modelled book; its two presets live
+beside the EA in `strategies/mt5/4. Index Book/8. NoiseBandMomentum/docs/sets/`.
+
 Regenerate after any research change:
 
 ```
