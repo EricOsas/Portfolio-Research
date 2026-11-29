@@ -65,7 +65,7 @@ Export: `trades/mt5/MT5 FlashORB Trades.xlsx` (IC Markets demo, 2020.01.01–202
 
 | Metric | Value |
 |---|---:|
-| Round trips | 2,560 |
+| Round trips | 1,280 |
 | Net profit | +9,259.47 |
 | Daily profit factor | 1.25 |
 | Max drawdown | 1,123.31 |

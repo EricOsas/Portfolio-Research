@@ -77,7 +77,7 @@ Export: `trades/mt5/MT5 SigmaORB Trades.xlsx` (IC Markets demo, 2020.01.01–202
 
 | Metric | Value |
 |---|---:|
-| Round trips | 4,298 |
+| Round trips | 2,149 |
 | Net profit | +9,281.31 |
 | Daily profit factor | 1.10 |
 | Max drawdown | 4,010.45 |

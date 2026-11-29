@@ -651,7 +651,7 @@ scans: clock generation, money derivation, `WebRequest`/`FILE_COMMON` counts and
 
 **Functions** (8): `OnInit`@69, `OnDeinit`@124, `OnTick`@131, `SelectPosition`@144, `Atr`@157, `Manage`@168, `CheckEntry`@237, `LotFor`@306
 
-**Flags**: clock: per-EA engine (not migrated) · money: fixed factor · WebRequest=0 · FILE_COMMON=0 · inputs=15 · shell: `NoiseBandMomentum.mq5`
+**Flags**: clock: per-EA engine (not migrated) · money: fixed factor · WebRequest=0 · FILE_COMMON=0 · inputs=14 · shell: `NoiseBandMomentum.mq5`
 
 ### 4. Index Book / 9. FVG_Duo
 
