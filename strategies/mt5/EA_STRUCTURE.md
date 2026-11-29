@@ -58,7 +58,7 @@ fixed here rather than repeated:
 | 4. Index Book / 5. OpeningShock | shell + 3 | no | none | **CLK-CORE 1.2 rule** (adapter pending) | account cash | parity-proven, 67/67 trades identical |
 | 4. Index Book / 6. SigmaBreakout | shell + 3 | no | none | per-EA | account cash | |
 | 4. Index Book / 7. FlashTriggerORB | shell + 3 | no | none | per-EA | account cash | |
-| 4. Index Book / 8. NoiseBandMomentum | shell + 2 | **no (was)** | none | `InpOpenHour` | account cash | split into engine + runtime 2026-11-21 |
+| 4. Index Book / 8. NoiseBandMomentum | shell + 2 | yes (NASDAQ / DAX) | none | clock adapter | account cash | split into engine + runtime 2026-11-21; two models since v1.16 (this table is the 2026-11-21 snapshot) |
 | 4. Index Book / 9. FVG_Duo | shell + 4 | no | none | **CLK-CORE 1.2 rule** (adapter pending) | derived | parity-proven, 189/189 identical; old body was the "Mar 8..Nov 6" guess |
 | 4. Index Book / 10. VWAPPullback | shell + 3 (+ADXPane) | no | none | per-EA | account cash | |
 | 4. Index Book / 11. TuesdayTurnaround | shell + 3 | no | **native MT5 calendar** | per-EA | account cash | no WebRequest at all |
@@ -620,6 +620,10 @@ scans: clock generation, money derivation, `WebRequest`/`FILE_COMMON` counts and
 **Flags**: clock: per-EA engine (not migrated) · money: fixed factor · WebRequest=0 · FILE_COMMON=12 · inputs=11 · shell: `FlashTriggerORB.mq5`
 
 ### 4. Index Book / 8. NoiseBandMomentum
+
+> Snapshot of 2026-11-21, before v1.16. The EA doubled its model set (NASDAQ on H1, DAX on M30)
+> and now sizes from `InpModel`; the authoritative description is
+> `4. Index Book/8. NoiseBandMomentum/docs/MODEL.md`.
 
 | File | Lines | Role |
 |---|---:|---|

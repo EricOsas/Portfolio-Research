@@ -5,7 +5,7 @@ Research workspace for the NT8 futures and MT5 CFD strategy exports. Raw export 
 ## Source export layout
 
 - NT8 source exports: `trades/nt8/` (10 CSV files).
-- MT5 source exports: `trades/mt5/` (19 XLSX files).
+- MT5 source exports: `trades/mt5/` (20 XLSX files).
 - `analysis/strategies.json` is the single registry both engines read. The build fails before publishing if a registered export is missing, fails parsing, or if an export sits in `trades/` without a registry entry.
 - To add a system, follow [Adding a new strategy](analysis/ADDING-A-STRATEGY.md).
 
@@ -28,10 +28,10 @@ Research workspace for the NT8 futures and MT5 CFD strategy exports. Raw export 
 ## Export inventory
 
 - **NT8: 10/10 registered exports parsed.** Gold ORB (RBE), Vault Break, VWAP Pullback, Overnight Bias ORB, Open Drive, NQ Precision Bot, Opening-Shock Continuation, Sigma ORB, Flash ORB and FVG Duo.
-- **MT5: 19/19 registered exports parsed.** Gold X9 at five `TradeFrequency` presets (Extremely low / Low / Moderate / High / Very high, mutually exclusive), Gold ORB (RBE), Tokyo Coil, Vault Break, Overnight Bias ORB, Open Drive, NQ Precision Bot, Opening-Shock Continuation, Sigma ORB, Flash ORB, Noise Band Momentum, FVG Duo and GotobiFix EURJPY / GBPJPY / USDJPY.
+- **MT5: 20/20 registered exports parsed.** Gold X9 at five `TradeFrequency` presets (Extremely low / Low / Moderate / High / Very high, mutually exclusive), Gold ORB (RBE), Tokyo Coil, Vault Break, Overnight Bias ORB, Open Drive, NQ Precision Bot, Opening-Shock Continuation, Sigma ORB, Flash ORB, Noise Band Momentum (USTEC) and Noise Band Momentum DE40 (the same EA on its DAX model, a separate trade stream), FVG Duo and GotobiFix EURJPY / GBPJPY / USDJPY.
 - VWAP Pullback is NT8-specific. Tokyo Coil, Noise Band Momentum, FVG Duo and the GotobiFix pairs are MT5-specific; FVG Duo also exists on NT8.
 
-Instruments: NT8 Gold ORB (RBE) runs on **GC DEC26**; every other NT8 export, including FVG Duo, runs on **NQ DEC26**. MT5 Gold X9 and RBE use **XAUUSD**, Tokyo Coil and the GotobiFix pairs use JPY crosses (USDJPY, EURJPY, GBPJPY), and the remaining MT5 exports use USTEC.
+Instruments: NT8 Gold ORB (RBE) runs on **GC DEC26**; every other NT8 export, including FVG Duo, runs on **NQ DEC26**. MT5 Gold X9 and RBE use **XAUUSD**, Tokyo Coil and the GotobiFix pairs use JPY crosses (USDJPY, EURJPY, GBPJPY), and the remaining MT5 exports use USTEC except Noise Band Momentum DE40, which uses DE40.
 
 **Position sizing varies in the MT5 exports.** Gold X9 (≈0.46 → 51.47 lots) and Tokyo Coil (≈9.4 → 38.4 lots) size from account balance, so their exported dollar curves are compounding tester runs, not fixed-size comparisons. The normalized and prop-firm layers divide each trade's cash flow by traded volume first, so those layers are comparable across systems; the raw MT5 total below is not.
 
@@ -48,7 +48,7 @@ These are first-pass export-screening candidates, not live-deployment approval. 
 |---|---|---:|---:|---:|---:|
 | NT8 | All 10 exports | $2,105,121.32 | $63,391.92 | 1.71 | 2.61 |
 | NT8 | Core 4 shortlist | $1,133,746.16 | $37,855.28 | 1.69 | 2.71 |
-| MT5 | All 19 exports | $292,476,593.33 | $16,661,015.76 | 2.90 | 2.50 |
+| MT5 | All 20 exports | $292,769,386.72 | $16,653,964.66 | 2.90 | 2.50 |
 | MT5 | Core 4 shortlist | $85,381,229.66 | $5,194,033.52 | 2.64 | 2.48 |
 
 Daily PF and daily Sharpe use daily aggregated net PnL, not individual-trade PF/Sharpe. Max drawdown is measured from the cumulative exported PnL curve. The MT5 totals are dominated by Gold X9's balance-compounding run; read [reports/mt5/README.md](reports/mt5/README.md) and the normalized-live reports before comparing platforms.

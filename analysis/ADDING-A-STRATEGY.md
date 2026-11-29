@@ -48,6 +48,16 @@ Add one line to the platform block in `analysis/strategies.json`:
   pending entry is reported in `strategy_manifest.csv` and does not fail the build;
   a registered filename that is missing does.
 
+### One EA, several assets
+
+When a single EA covers several instruments through a model selector, register **one system per
+run**, each with its own export: NoiseBandMomentum v1.16 ships `InpModel=0` (USTEC, "Noise Band
+Momentum") and `InpModel=1` (DAX, "Noise Band Momentum DE40"). Do not put them in a
+`strategy_family`: a family marks mutually exclusive presets of the *same* run (Gold X9's
+`TradeFrequency` levels), while these are separate trade streams on different symbols that a book
+may legitimately hold side by side. The selector belongs in the EA's `MODEL.md` and in the set file
+(`InpModel`), so the preset reproduces the run it was sized from.
+
 ## Step 3 — Add the source/model notes
 
 `strategies/mt5/` and `strategies/nt8/` mirror the live terminal trees — MT5
@@ -87,6 +97,9 @@ Then check:
   in one-to-four-sleeve combinations.
 - `reports/prop-firms/*/reports/*` — only changes if the new system is eligible for that
   platform's account simulation.
+- `set-files/` — run `python analysis/build_set_files.py set-files` after the prop build; the
+  builder reads each EA's declared inputs from `strategies/` and refuses to emit a key the source
+  no longer has (the stale Tokyo Coil / NBM keys were found this way).
 
 ## Step 5 — Update the narrative documents
 

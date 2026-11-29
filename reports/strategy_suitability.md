@@ -1,8 +1,14 @@
 # Strategy and book suitability report
 
-**Updated:** 2026-11-22  
-**Scope:** 10 NT8 and 19 MT5 registered exports (Gold X9 is one EA at five mutually exclusive `TradeFrequency` presets); all one-to-four-sleeve books re-screened.  
+**Updated:** 2026-11-29  
+**Scope:** 10 NT8 and 20 MT5 registered exports (Gold X9 is one EA at five mutually exclusive `TradeFrequency` presets); all one-to-four-sleeve books re-screened.  
 **Purpose:** classify sleeves and portfolios for standard live accounts, prop-firm challenges, funded accounts, and near-drawdown recovery. This is a historical research screen, not a live-deployment approval.
+
+**Noise Band Momentum is two streams.** Since v1.16 the EA selects its model with `InpModel`: USTEC
+(registered as "Noise Band Momentum") and DAX ("Noise Band Momentum DE40"). They are one EA and one
+core rule on two different assets, so a book should hold at most one of them as a sleeve. The prop
+screens below use the USTEC stream; the DE40 stream is registered and visible in the raw reports but
+is not yet a sleeve in any modelled book.
 
 ## Plain assignments
 

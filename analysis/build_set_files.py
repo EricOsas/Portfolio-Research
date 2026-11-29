@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -30,6 +31,18 @@ import analyze_the5ers_sizing as T5  # noqa: E402
 import build_live_and_prop_reports as engine  # noqa: E402
 
 DEFAULT_OUT = Path(r"C:/Users/Administrator/Documents/Portfolio/Set-Files")
+
+# The exports behind the sizing were produced with the EAs' news guard inert (the tester has no
+# calendar feed). Pin that condition in every generated set so a live load cannot silently add a
+# blackout the backtest never saw; re-enable News_Impact deliberately in the terminal.
+NEWS_OFF = {
+    "News_Impact": "0",
+    "News_Window": "10",
+    "News_Block_Modification": "false",
+    "News_Flatten_Before": "false",
+    "News_Cancel_Pending": "false",
+}
+INPUT_RE = re.compile(r"^\s*(?:input|sinput)\s+[\w:]+\s+(\w+)\s*(?:=|;)", re.M)
 
 # stage -> (book, target risk per book trade in USD)
 GOLD_X9 = T5.GOLD_X9
@@ -55,6 +68,7 @@ SOURCE = {
     "Sigma ORB": ("4. Index Book/6. SigmaBreakout", "SigmaBreakout"),
     "Flash ORB": ("4. Index Book/7. FlashTriggerORB", "FlashTriggerORB"),
     "Noise Band Momentum": ("4. Index Book/8. NoiseBandMomentum", "NoiseBandMomentum"),
+    "Noise Band Momentum DE40": ("4. Index Book/8. NoiseBandMomentum", "NoiseBandMomentum"),
     "FVG Duo": ("4. Index Book/9. FVG_Duo", "FVG_Duo"),
     "GotobiFix EURJPY": ("5. GotobiFix", "GotobiFix"),
     "GotobiFix USDJPY": ("5. GotobiFix", "GotobiFix"),
@@ -73,6 +87,7 @@ EA_TITLE = {
     "Sigma ORB": "Sigma ORB",
     "Flash ORB": "Flash ORB",
     "Noise Band Momentum": "Noise Band Momentum",
+    "Noise Band Momentum DE40": "Noise Band Momentum DE40",
     "FVG Duo": "FVG Duo",
     "GotobiFix EURJPY": "GotobiFix EURJPY",
     "GotobiFix USDJPY": "GotobiFix USDJPY",
@@ -92,6 +107,21 @@ def title_for(ea):
     return EA_TITLE[ea]
 
 
+def declared_inputs(ea):
+    """Input names the EA source actually declares, read from the mirrored repo tree."""
+    folder, _ = source_for(ea)
+    base = Path(__file__).resolve().parent.parent / "strategies" / "mt5" / folder
+    names = set()
+    for path in list(base.glob("*.mq5")) + list(base.glob("*.mqh")):
+        names.update(INPUT_RE.findall(path.read_text(encoding="utf-8", errors="replace")))
+    return names
+
+
+def news_off(ea):
+    declared = declared_inputs(ea)
+    return {k: v for k, v in NEWS_OFF.items() if k in declared}
+
+
 def rows(ea, lots, risk_usd, magic, comment):
     """Return the input rows a given EA needs to reproduce the sized book."""
     common = {"EnableTrading": "true"}
@@ -107,24 +137,28 @@ def rows(ea, lots, risk_usd, magic, comment):
             "InpFixedBalance": "0.0",
             "InpMagic": str(magic),
             "TradeComment": comment,
+            **news_off(ea),
         }
     if ea == "Gold ORB (RBE)":
         return {"Risk_Money": f"{risk_usd:.2f}", "Magic": str(magic)}
     if ea == "Tokyo Coil":
-        return {**common, "RiskPct": "0.0", "RiskMoney": f"{risk_usd:.2f}", "MagicC1": str(magic),
-                "UseNewsFlatten": "false"}
+        return {"EnableC1": "true", "RiskPct": "0.0", "RiskMoney": f"{risk_usd:.2f}",
+                "MagicC1": str(magic), **news_off(ea)}
     if ea in ("Vault Break", "Overnight Bias ORB", "NQ Precision", "Sigma ORB",
               "Flash ORB", "Opening-Shock", "Open Drive"):
         out = {**common, "UseFixedSize": "true", "FixedLots": f"{lots:.2f}",
-               "RiskMoney": f"{risk_usd:.2f}"}
+               "RiskMoney": f"{risk_usd:.2f}", **news_off(ea)}
         if ea == "Open Drive":
             out = {**common, "UseFixedLots": "true", "FixedLots": f"{lots:.2f}",
-                   "RiskPercent": "0.0", "RiskMoney": "0.0", "DailyLossLimitPct": "0.0"}
+                   "RiskPercent": "0.0", "RiskMoney": "0.0", "DailyLossLimitPct": "0.0",
+                   **news_off(ea)}
         if ea == "Opening-Shock":
             out["EnforceFixedSizeRiskCap"] = "false"
         return out
-    if ea == "Noise Band Momentum":
-        return {"InpRiskPercent": "0.0", "InpAllowMinLotOverride": "true"}
+    if ea in ("Noise Band Momentum", "Noise Band Momentum DE40"):
+        return {"InpModel": "0" if ea == "Noise Band Momentum" else "1",
+                "InpRiskPercent": "0.0", "InpAllowMinLotOverride": "true",
+                "InpMagic": str(magic), **news_off(ea)}
     if ea == "FVG Duo":
         return {"InpSizingMode": "0", "InpFixedLots": f"{lots:.2f}",
                 "InpCashRisk": f"{risk_usd:.2f}", "InpMagic": str(magic)}
@@ -191,8 +225,11 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes):
             w.writerows([r for r in phase_rows if r["stage"] == stage])
 
     readme = [f"# {firm_title} — EA set files", "",
-              "Load one file per chart. The `.set` files only override the sizing, magic and",
-              "enable inputs; every other strategy input keeps its shipped default.", ""]
+              "Load one file per chart. The `.set` files override the sizing, magic and",
+              "enable inputs only; every other strategy input keeps its shipped default.",
+              "They also pin the news guard off (`News_Impact=0`, `News_Flatten_Before=false`)",
+              "because that is the condition the sizing exports were produced under; re-enable",
+              "it deliberately in the terminal once the calendar source is confirmed.", ""]
     for stage_index, (stage, (book, target)) in enumerate(stages.items(), start=1):
         lots, risk = alloc(trades, book, target)
         readme += [f"## {stage}", "",

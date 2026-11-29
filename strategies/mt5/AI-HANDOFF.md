@@ -1,3 +1,37 @@
+## Thirty-sixth pass - 2026-11-29: sources mirrored, NBM becomes two models, set files audited
+
+User instruction: take the EA work done in the terminal (parameter changes, refinements, one new
+asset variant) into the repo; make the NBM presets work; sort every prose and doc file; update the
+prop-firm layer last.
+
+1. **Sources.** All 65 `.mq5`/`.mqh` files under the MT5 terminal's `MQL5/Experts` tree that belong to
+   the 16 shipped EAs were copied over `strategies/mt5/`, replacing the older mirror. The unregistered
+   `Roboquant/RoboquantNoise.mq5` was removed: nothing in the registry or the books references it.
+2. **NoiseBandMomentum 1.16** keeps one core rule and selects its parameter block with `InpModel`:
+   `0` NASDAQ (H1, 09:30-16:00 NY, K1-K4, k=1.4, ATR 28, 2R target, 10-bar cap) and `1` DAX 40 (M30,
+   09:00-17:30 CET, K3-K8, k=0.8, ATR 14, no target, session-close exit). The old v1.20 body and its
+   `InpOpenHour`/`InpCheckpoints`/`InpBandK` inputs no longer exist. `docs/MODEL.md` was rewritten for
+   the dual model; the trade exports were re-cut by the user on both symbols.
+3. **Exports.** `MT5 NoiseBandMomentum Trades.xlsx` (USTEC) was replaced with the v1.16 run and
+   `MT5 NoiseBandMomentum DE40 Trades.xlsx` was added, registered as "Noise Band Momentum DE40". Both
+   runs are 100 000 USD / 1 % risk / 2020.01.01-2026.11.28 with the news guard off (the tester has no
+   calendar). 2019 was requested but this broker's USTEC and DE40 history starts 2020.01.01.
+4. **Set files.** `analysis/build_set_files.py` was applying inputs the EAs no longer declare
+   (TokyoCoil `EnableTrading`/`UseNewsFlatten`, NBM without `InpModel`, no news keys anywhere).
+   `rows()` now reads each EA's declared inputs from the mirrored source and emits only keys the EA
+   has; Tokyo Coil uses `EnableC1` + `News_Flatten_Before`; NBM emits `InpModel`; every set pins
+   `News_Impact=0` / `News_Flatten_Before=false` so a live load cannot add a blackout the backtest
+   never saw. `set-files/` and the local `Set-Files` folder were rebuilt from the new exports.
+5. **Docs.** New `docs/README.md` for the MT5 SigmaBreakout and FlashTriggerORB folders, and for the
+   four NT8 ports that had none (VWAPPullback, OvernightBiasRangeBreakout, SigmaBreakout, FlashTriggerORB).
+   Each states the model, the exits, the inputs, the reference run taken from the current exports and
+   the limitations; none quotes a number that is not in `reports/*/reports/strategy_metrics.csv`.
+6. **Counts.** The registry is 20 MT5 exports now; the root README and `analysis/README.md` were
+   updated, and the raw MT5 summary table was refreshed from `portfolio_metrics.csv`.
+
+Housekeeping: the generated `EA_STRUCTURE.md` is the 2026-11-21 snapshot; its NBM section now says so
+and points to the current MODEL.md instead of pretending to describe v1.16.
+
 ## Thirty-fifth pass - 2026-11-25: NBM trades its chart only; Flash entry gate unblocked; brake label
 
 User instruction: remove the NBM selection feature so it trades whatever it is attached to; resolve the

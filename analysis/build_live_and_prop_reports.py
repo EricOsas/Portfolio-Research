@@ -2185,7 +2185,7 @@ def main():
         "monte_carlo_simulations_per_candidate":N_SIMS,
         "horizon_trading_days":HORIZON,"block_length_days":BLOCK,
         "platforms":summaries,
-        "global_limitations":["No tick-level replay was run.","All 10 NT8 and 19 MT5 exports are included (Gold X9 is registered at five mutually exclusive TradeFrequency presets); MT5 cash flows are normalized to per-lot PnL before risk-unit calibration.",
+        "global_limitations":["No tick-level replay was run.","All 10 NT8 and 20 MT5 exports are included (Gold X9 is registered at five mutually exclusive TradeFrequency presets); MT5 cash flows are normalized to per-lot PnL before risk-unit calibration.",
                              "Risk units use mean realized loss, not necessarily the initial stop risk.",
                              "Prop firm rule boundaries are approximated from exported timestamps."]
     })

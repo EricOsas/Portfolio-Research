@@ -4,7 +4,7 @@
 
 `build_equity_reports.py` reads NT8 and MT5 source exports, normalizes realized PnL events, writes platform-separated metrics and charts, and produces a transparent export-level screening shortlist.
 
-Source exports are stored under `trades/nt8/` (10 CSV files) and `trades/mt5/` (19 XLSX files). `analysis/strategies.json` is the single registry: both engines read it, and the build preflights every registered file, then refuses to publish partial results or to ignore an export that is present but unregistered. To add a system, see [ADDING-A-STRATEGY.md](ADDING-A-STRATEGY.md).
+Source exports are stored under `trades/nt8/` (10 CSV files) and `trades/mt5/` (20 XLSX files). `analysis/strategies.json` is the single registry: both engines read it, and the build preflights every registered file, then refuses to publish partial results or to ignore an export that is present but unregistered. To add a system, see [ADDING-A-STRATEGY.md](ADDING-A-STRATEGY.md).
 
 - NT8 Profit is used as exported; it is already net of Commission.
 - MT5 standard Strategy Tester reports use deal Profit + Commission + Swap.
