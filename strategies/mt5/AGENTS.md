@@ -13,11 +13,11 @@ contract is section 5, its journal is section 10).
 | This contract | `MQL5\Experts\AGENTS.md` |
 | Structural documentation of every EA | `MQL5\Experts\EA_STRUCTURE.md` |
 | Session continuity (newest first, shared with OpenCode) | `MQL5\Experts\AI-HANDOFF.md` |
-| Clock standard + verbatim code blocks | `Documents\Strategies\Building & Testing\templates\mt5\EA_Standards\CLOCK_STANDARD.md` (v1.2) |
+| Clock standard + verbatim code blocks | `Documents\Strategies\Building & Testing\templates\mt5\EA_Standards\CLOCK_STANDARD.md` (v1.5) |
 | Design/signature standard (normative) | `...\templates\mt5\EA_Standards\EA_DESIGN_STANDARD.md` |
 | Hygiene checklist + linter | `...\templates\mt5\EA_Standards\EA_HYGIENE.md`, `tools\ea_lint.py` |
 | Clock splice/verify | `...\EA_Standards\tools\clk_splice.py`, `clk_verify.py` |
-| News feed standard + verifier | `...\EA_Standards\NEWS_FEED.mqh`, `tools\news_verify.py` |
+| News guard standard + verifier | `...\EA_Standards\NEWS_GUARD.md`, `NEWS_FEED_STANDARD.mqh`, `NewsGuardCore.mqh`, `tools\news_verify.py` |
 | Clock conformance suite | `...\EA_Standards\tests\mql5\ClkConformance.mq5`, `tests\mql5\run_conformance.py` |
 | Python (research, validation, parity) | `Documents\Strategies\Building & Testing\Python` |
 
@@ -34,7 +34,7 @@ this tree. **Python is forbidden here** (section 7).
 2. **Deterministic logic.** No DLL, no `#import`, no clock read from an external service. Time comes
    from the terminal (server timestamps + symbol session data) and from the clock adapter
    (section 3). The one network call allowed is the news calendar, and only through the shared
-   `NEWS-FEED` accessor, which is cached, fails back to the snapshot and never runs in the tester
+   `NEWS-GUARD` engine, cached with last-good fallback and completely inert in the tester
    (section 3b). A `WebRequest` anywhere else in an EA is a defect.
 3. **No file-system coupling.** Runtime state may not depend on `FILE_COMMON` for correctness.
    Accepted exceptions are documented per EA and must degrade safely when the file is absent.
@@ -92,22 +92,12 @@ GotobiFix do. Never include the same file from two places expecting two passes.
 
 Time is the single largest source of non-determinism, so it is standardised, not per-EA.
 
-* Normative source: `CLOCK_STANDARD.md` v1.2. The `CLK-CORE` and `CLK-ADAPTER` blocks are copied
+* Normative source: `CLOCK_STANDARD.md` v1.5. The `CLK-CORE 1.2` and `CLK-ADAPTER 1.13` blocks are copied
   **verbatim**; they are never edited inside an EA.
-* Every EA exposes the same five inputs, in this order and with these names:
-
-  ```
-  ClockMode            (AUTO | MANUAL | TESTER_ANCHOR | EVIDENCE)
-  ManualDstRule        (NONE | US | EU)
-  ManualBaseMinutes    (multiple of 15, −720…840)
-  TesterClockAnchor    (server wall time of a known New York time, for the Strategy Tester)
-  ClockEvidenceSymbol  (symbol whose weekly open/close stamps prove the rule and base)
-  ```
-
-* **Zero configuration (v1.3).** No EA exposes a clock input - not in the tester, not on a chart:
+* **Zero configuration (v1.5).** No EA exposes a clock input - not in the tester, not on a chart:
   no `ClockMode`, `ManualDstRule`, `ManualBaseMinutes`, `TesterClockAnchor`, `ClockEvidenceSymbol`.
   The adapter resolves by itself: `COMPILED` (a `#define CLK_FORCE_RULE` in the EA's source, a dated
-  code decision) → `PROFILE` (`clock_profiles.csv`, data) → `LEARNED` (a profile a live run wrote) →
+  code decision) → `LEARNED` (a profile a live run wrote) →
   `LIVE` (weekly history + server/GMT, PC clock only as a sanity bound) → `ANCHORED`/`SEGMENTED`
   (tester, weekly close 17:00 NY, labelled). Unresolvable refuses to trade rather than guess.
   `tools/clk_verify.py` fails an EA that re-introduces a clock input.
@@ -123,29 +113,30 @@ Time is the single largest source of non-determinism, so it is standardised, not
   executable proof: 60 IANA transitions 2006–2036, 173 280 server round-trips, dated-schedule
   segments proven from weekly stamps. Last run: `FAILURES: 0`.
 
-## 3b. News calendar: one feed accessor, Forex Factory accuracy
+## 3b. News calendar: one canonical guard, Forex Factory accuracy
 
-The calendar source is **Forex Factory** (`ff_calendar_thisweek.json`), not the terminal's own
-calendar: the built-in one mixes folder levels badly enough that a red-folder event is sometimes
-yellow and vice versa. Accuracy wins; the network objection is answered by how the data is acquired,
-not by switching source.
+All 15 EAs use `EA_Standards/NEWS_GUARD.md`. Embed `NEWS_FEED_STANDARD.mqh` and
+`NewsGuardCore.mqh` verbatim between `NEWS-VOCABULARY 2.0` and `NEWS-GUARD 2.0` markers in
+existing root modules; rebuilding an EA must not require a project Include file. The verifier
+checks block identity, inputs/defaults/comments/order, numbered headers and tick polling.
 
-`EA_Standards/NEWS_FEED.mqh` is copied **verbatim** into each EA that reads a calendar (X9, RBE,
-TokyoCoil, OpenDrive) between its BEGIN/END markers, and `tools/news_verify.py` proves the blocks are
-byte-identical and that no `WebRequest(` is called outside them. The block:
+* Forex Factory `ff_calendar_thisweek.json` is the only source; no native-calendar exception.
+* Share the live last-good snapshot, reject invalid/wrong-week/stale/future data, and back off
+  after failures. An enabled live guard with no usable calendar blocks new entries only.
+* Network polling belongs in `OnInit`/`OnTimer`, never directly or transitively in `OnTick`.
+* The tester is completely inert: no fetch, snapshot read, historical-calendar CSV, or cache input.
+* `News_Window` is one 5/10/14/20-minute total-window dropdown, half before and half after.
+  Enabled blackouts always block new entries; there is no separate entry-block toggle.
+* `News_Block_Modification=true` only for reachable optional stop/target/pending amendments;
+  `News_Cancel_Pending=false` only for actual pending-entry EAs; `News_Flatten_Before=false`.
+  Initial protection, protective/scheduled exits, OCO and durable recovery are never suppressed.
+* Canonical input text/order/defaults must match. News headers retain local decoration and the
+  correct section number; correcting an inserted group renumbers subsequent main sections.
 
-* fetches the same URL, so every EA keeps its own parser, week handling and policy untouched;
-* keeps one shared snapshot in `Common\Files\NewsFeed_ff_weekly.json`, so four EAs make one request
-  instead of four and everyone sees the same calendar;
-* serves that snapshot when the network is down or the host is rate limiting (HTTP 429): a real
-  calendar that is hours old beats no calendar, and the EA's policy still decides what to do;
-* refuses to call `WebRequest` in the Strategy Tester and only reads the snapshot there when the EA
-  opts in (`InpNewsCacheInTester`, default `false`), so backtest behaviour does not change by itself;
-* never halts, never blocks longer than the 5 s request timeout, and backs off 5 min after a failure.
-
-Live still needs `https://nfs.faireconomy.media` in *Tools → Options → Expert Advisors → Allow
-WebRequest*. TuesdayTurnaround is the exception: it uses the native `CalendarValueHistory` API and no
-network at all, which is why it keeps its own implementation.
+Live requires `https://nfs.faireconomy.media` in *Tools → Options → Expert Advisors → Allow
+WebRequest*. The canonical standard's capability matrix records reachable execution features,
+not dead compatibility helpers. Existing trade journals are distinct from calendar data;
+TokyoCoil's trade-audit journal was removed by explicit user request, not by news policy.
 
 ## 4. Money, account currency and cent accounts
 
@@ -241,7 +232,7 @@ exit, OCO, stop-loss, take-profit, adoption, restart-recovery or finalisation pa
 `EA_HYGIENE.md` is the checklist; `python tools/ea_lint.py <folder>` is the mechanical part. The
 review gate also requires:
 
-* no `WebRequest` outside the NEWS-FEED block (section 3b), no `#import`, no DLL flag, no `Sleep` in the tick path, no `Comment()` HUD;
+* no `WebRequest` outside the NEWS-GUARD block (section 3b), no `#import`, no DLL flag, no `Sleep` in the tick path, no `Comment()` HUD;
 * no `FILE_COMMON` path needed for correctness (accepted exceptions listed per EA);
 * no hard-coded broker server offsets, no broker whitelists, no `"Mar 8 … Nov 6"` DST heuristics;
 * one magic block per EA (see section 9), `OrderSend`/`CTrade` returns checked;

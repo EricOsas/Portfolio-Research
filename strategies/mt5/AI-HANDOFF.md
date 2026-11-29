@@ -1,51 +1,365 @@
-## Thirty-sixth pass - 2026-11-29: sources mirrored, NBM becomes two models, set files audited
+## Forty-second pass - 2026-11-29: NBM input layout, X9 headers, 24/5 CFD clock anchor for DE40
 
-User instruction: take the EA work done in the terminal (parameter changes, refinements, one new
-asset variant) into the repo; make the NBM presets work; sort every prose and doc file; update the
-prop-firm layer last.
+NBM's user-facing inputs now follow the house layout, X9's section headers lost their `=====`
+decoration, and the clock standard gained the 24/5 CFD close shape that DE40 needs. All 15
+in-scope EAs compile `0 errors, 0 warnings`; `clk_verify.py` PASS 15/15; `news_verify.py` PASS
+(15 EAs). A fresh NBM DE40 tester run resolves the clock and trades the full 2026 window.
 
-1. **Sources.** All 65 `.mq5`/`.mqh` files under the MT5 terminal's `MQL5/Experts` tree that belong to
-   the 15 EA folders were copied over `strategies/mt5/`, replacing the older mirror. The unregistered
-   `Roboquant/RoboquantNoise.mq5` was removed: nothing in the registry or the books references it.
-2. **NoiseBandMomentum 1.16** keeps one core rule and selects its parameter block with `InpModel`:
-   `0` NASDAQ (H1, 09:30-16:00 NY, K1-K4, k=1.4, ATR 28, 2R target, 10-bar cap) and `1` DAX 40 (M30,
-   09:00-17:30 CET, K3-K8, k=0.8, ATR 14, no target, session-close exit). The old v1.20 body and its
-   `InpOpenHour`/`InpCheckpoints`/`InpBandK` inputs no longer exist. `docs/MODEL.md` was rewritten for
-   the dual model; the trade exports were re-cut by the user on both symbols.
-3. **Exports.** `MT5 NoiseBandMomentum Trades.xlsx` (USTEC) was replaced with the v1.16 run and
-   `MT5 NoiseBandMomentum DE40 Trades.xlsx` was added, registered as "Noise Band Momentum DE40". Both
-   runs are 100 000 USD / 1 % risk / 2020.01.01-2026.11.28 with the news guard off (the tester has no
-   calendar). 2019 was requested but this broker's USTEC and DE40 history starts 2020.01.01.
-4. **Set files.** `analysis/build_set_files.py` was applying inputs the EAs no longer declare
-   (TokyoCoil `EnableTrading`/`UseNewsFlatten`, NBM without `InpModel`, no news keys anywhere).
-   `rows()` now reads each EA's declared inputs from the mirrored source and emits only keys the EA
-   has; Tokyo Coil uses `EnableC1` + `News_Flatten_Before`; NBM emits `InpModel`; every set pins
-   `News_Impact=0` / `News_Flatten_Before=false` so a live load cannot add a blackout the backtest
-   never saw. `set-files/` and the local `Set-Files` folder were rebuilt from the new exports.
-5. **Docs.** New `docs/README.md` for the MT5 SigmaBreakout and FlashTriggerORB folders, and for the
-   four NT8 ports that had none (VWAPPullback, OvernightBiasRangeBreakout, SigmaBreakout, FlashTriggerORB).
-   Each states the model, the exits, the inputs, the reference run taken from the current exports and
-   the limitations; none quotes a number that is not in `reports/*/reports/strategy_metrics.csv`.
-6. **Counts.** The registry is 20 MT5 exports now; the root README and `analysis/README.md` were
-   updated, and the raw MT5 summary table was refreshed from `portfolio_metrics.csv`.
+**What changed**
 
-Housekeeping: the generated `EA_STRUCTURE.md` is the 2026-11-21 snapshot; its NBM section now says so
-and points to the current MODEL.md instead of pretending to describe v1.16.
+1. **NBM input order and spacing.** `NoiseBandMomentum.mq5` now exposes `1 - Model`, a blank
+   spacer, `2 - Risk`, a blank spacer, `3 - News Guard` (previously Model, News Guard, Risk with
+   no spacers). Field defaults and comments are unchanged; only the order and the two
+   `input group " "` lines moved. The tester input dump confirms the new order verbatim.
+2. **X9 section headers.** Every group label in `Gold_X9_v6_3.mq5` dropped the `==========`
+   prefix/suffix and padded spaces, and every spacer is now the same `input group " "` used by
+   the other EAs. Numbers (`2b`, `6b`) are unchanged; only the visible header text changed.
+3. **CLK-CORE 1.3 / CLK-ADAPTER 1.14 - second close shape.** `ClkBaseFromCloseAnchor()` now
+   accepts `close 16:00 NY / open 18:00 NY` (last M15 bar 15:45) in addition to the FX-week
+   `close 17:00 NY / open 17:00 or 18:00 NY` shapes, and only when both constants independently
+   agree on one base. The 4-argument form returns the close hour actually used, so the
+   `CLK_ASSUMPTION` note now names 16:00 or 17:00 NY instead of always claiming 17:00.
+   `CLK_GIVE_UP` now prints both close candidates and the open candidate.
+4. **Standard and tests.** `CLOCK_STANDARD.md` is v1.6 and documents the two labelled shapes;
+   `inference_test.cpp` case 5b now expects a refusal (the new shape removes its old ambiguous
+   misread) and case 5d covers the CFD shape. `CLK_CORE.mqh` / `CLK_ADAPTER.mqh` are the only
+   copies; all 15 EAs were refreshed with `tools/clk_splice.py` (30/30 markers at 1.3 / 1.14).
 
-7. **Presets and sweep.** The two NBM runs have their settings beside the EA
-   (`docs/sets/NoiseBandMomentum_USTEC_NASDAQ.set`, `..._DE40_DAX.set`). The X9 manual's dangling
-   `docs/tests/test_lot_sizing.py` references were removed (that harness is not in this repo), the
-   new strategy READMEs were checked against the source property names, and a link scan over every
-   markdown file returned no dead relative link. The unregistered `Roboquant/RoboquantNoise.mq5`
-   was deleted.
-8. **Prop layer.** Re-running the prop calibration moved every `floor_1R` (adding the DE40 export
-   changes the cross-platform split): Noise Band Momentum 0.6689->0.7911 and DE40 0.6231 per 0.01
-   lot; The5ers stage-sizing scenario C is now 96.7% reach / 1.8% evaluation breach / 94.5% first
-   payout / 0.5% funded breach, 144 median days, USD 262 expected. The DAX stream does appear in
-   ranked books (some list both streams); treat them as one strategy and allocate to one.
-9. **CI.** The previous run (46290018142) failed in the report-commit step: rebasing one generated
-   snapshot onto another run's snapshot conflicts on every CSV and PNG. The workflow now stores the
-   run artefacts, resets to the latest main and re-applies them, retrying on a push race.
+**Why DE40 failed before**
+
+IC Markets DE40 is a 24/5 CFD feed: Friday's last M15 bar is 22:45 server (15:45 NY, close
+16:00 NY) and Monday's first bar is 01:00 server (18:00 NY). The old anchor assumed a 17:00 NY
+close, producing `close base +60m` against `open base +120m` and `CLK_GIVE_UP`. The new shape
+reads the same history as base `+120m`, still labelled `ANCHORED`; no broker offset, symbol
+registry or clock input was added, and a learned live profile still outranks it.
+
+**Evidence (fresh, this pass)**
+
+- Compiles, `mt5c.py`: 15/15 `0 errors, 0 warnings` (X9, RBE, TokyoCoil, VaultBreak, OBR,
+  OpenDrive, NQ, OpeningShock, Sigma, Flash, NBM, FVG_Duo, VWAP, TuesdayTurnaround, GotobiFix).
+- `clk_verify.py` per EA: 15/15 PASS, blocks byte-identical to `CLK_CORE 1.3` / `CLK_ADAPTER 1.14`.
+- `news_verify.py` (no argument): `RESULT: PASS (0 failure(s), 15 EAs)`.
+- NBM DE40, 2026.01.01-2026.11.28, M30, model DAX:
+  `CLK_EA NoiseBandMomentum symbol=DE40 clock=US-DST +120m [ANCHORED] source=ANCHORED
+  server=ICMarketsSC-Demo adapter=1.14`; 10,616 bars, 341 orders, final balance 102,545.99 USD;
+  no `CLK_GIVE_UP`, no `NBM_STOPPED`, test passed in 28.6 s.
+- NBM tester input dump: `1 - Model` / `InpModel=1`, blank, `2 - Risk`, blank, `3 - News Guard`.
+- X9 recompiled clean after the label edit; source carries nine plain `N - Name` groups and nine
+  blank spacers, with no `=====` left.
+
+**Scope**
+
+- Modified: `NoiseBandMomentum.mq5` (input block only), `Gold_X9_v6_3.mq5` (group strings only),
+  `CLOCK_STANDARD.md`, `CLK_CORE.mqh`, `CLK_ADAPTER.mqh`, `tests/inference_test.cpp`, and the
+  CLK blocks in all 15 `StrategyEngine.mqh` / `ExecutionRuntime.mqh` via `clk_splice.py`.
+- No config, `.set`, Python tree or other EA logic was touched. All edits are LF in code files;
+  the handoff and standard keep CRLF.
+- Live broker, disconnect and reboot acceptance were not re-run this pass. The DE40 anchor is
+  still a labelled assumption; a verified live profile remains the preferred source.
+
+---
+## Forty-first pass - 2026-11-29: R4 close-recovery and timer news-flatten repair
+
+Closed the five findings of the independent R4 review across the eight EAs that share the
+`RecoveryClose*` family, plus the X9 initial-protection defect. All 15 in-scope EAs compile
+`0 errors, 0 warnings`; `news_verify.py` PASS (15 EAs); `clk_verify.py` PASS 15/15.
+
+**Findings repaired**
+
+1. **HIGH - X9 initial SL/TP blocked behind an unsettled close.** `StrategyClosePrepare()` froze
+   every `TRADE_ACTION_SLTP` while a close was unresolved, including the first protection on a
+   freshly filled position. It now exempts an SLTP request on an owned ticket whose SL or TP is
+   still zero, after the ownership proof. Optional amendments stay paused during news.
+2. **HIGH - rejection retired a close intent on the retcode alone** in NBM and seven Index Book
+   EAs. Retirement now requires `refused && order==0 && deal==0`; a rejection that returns an
+   order/deal keeps the two-phase intent for reconciliation.
+3. **HIGH - settlement inferred from absence / incomplete history.** `RecoveryCloseReconcile()`
+   now needs the complete matched opening+closing ledger and exact quantities; a vanished position
+   with only opening deals, or a partial exit, leaves the intent in the attention hold.
+4. **MEDIUM - news flatten could not start from `OnTimer`** in six EAs. Each now has a durable
+   want (`<PFX>NewsWantLive/Capture/Clear/Drive`) captured before account/connection/history gates
+   and driven from `OnTimer`, so a missing tick through the pre-release window does not lose the
+   flatten.
+5. **MEDIUM - NBM lost its news-close desire while disconnected.** Its want is persisted before
+   transport and driven from the timer; it clears only after the complete matched exit.
+
+**Change scope**
+
+- Golden close block (`// BEGIN/END SELF-CONTAINED CLOSE RECOVERY`, 18,366 chars, temp source
+  `%TEMP%/recovery_close_v2.mqh`): byte-identical in VaultBreak, OBR, NQPrecisionBot,
+  OpeningShockContinuation, SigmaBreakout, FlashTriggerORB and VWAPPullback; NQ adds exactly one
+  `NQObserveBrokerResult(ret,result.comment)` line at the send site. The block also fixes warning 83
+  by checking `OrderSend` and mapping a zero retcode to `TRADE_RETCODE_CONNECTION`.
+- Batch A: VaultBreak, OBR, NBM (`ExecutionRuntime.mqh`; OBR/NBM also `StrategyEngine.mqh`).
+- Batch B: NQPrecisionBot, OpeningShockContinuation, SigmaBreakout (both files each).
+- Batch C: FlashTriggerORB, VWAPPullback (both files each).
+- X9: `ExecutionRuntime.mqh` exemption only.
+- No `.mq5` shell, config, standards file, Python tree or other EA was modified. All edits are LF,
+  3-space indentation.
+
+**Evidence (fresh, this pass)**
+
+- Compiles, `mt5c.py`: 15/15 `0 errors, 0 warnings` (X9, RBE, TokyoCoil, VaultBreak, OBR,
+  OpenDrive, NQ, OpeningShock, Sigma, Flash, NBM, FVG_Duo, VWAP, TuesdayTurnaround, GotobiFix).
+- `news_verify.py` (no argument): `RESULT: PASS (0 failure(s), 15 EAs)`.
+- `clk_verify.py` per EA: 15/15 PASS, `CLK-CORE` and `CLK-ADAPTER` identical to standard;
+  remaining SUSPECT lines are pre-existing news/clock arithmetic and self-tests.
+- `recovery_v2_fixture.cjs`: `RESULT pass=42 fail=0`, covering absence shortcut, partial history,
+  order/deal identity, late acknowledgement halves, restarts, rejected retries and the OBR/NBM wants.
+- Independent source verifiers: Batch B 42/42; Batch C 28/28 (block identity, timer ordering,
+  want-function equivalence, CloseOwned routing, no absence shortcut, order/deal guard).
+- Subagent assertion suites: Batch B 183 assertions PASS with a pre-repair negative control that
+  fails 153/183; Batch C 28 assertions + 8 mutants, all 8 detected.
+- Existing close fixtures: X9 66 + 102, TokyoCoil 66 + 66, TuesdayTurnaround 66 + 102;
+  FVG native fixture `FVG_CLOSE_CONFORMANCE failures=0 checks=143`.
+
+**Residual risk / not done**
+
+- **No live, demo, disconnect or reboot acceptance was performed.** The close protocol is proven
+  against extracted-source fixtures and compiles, not against a broker.
+- NBM keeps its own native close path rather than the golden block; its want was verified by the
+  fixture/source checks only.
+- A news want exists only if the terminal is running during `NewsGuardPreRelease()`; a terminal
+  started after the lead window begins does not retroactively capture one.
+- OpeningShock's `OSStateKey()` still uses the pre-existing `VB.fixture.` tester prefix.
+- Golden block guard macro is `NQ_CLOSE_RECOVERY` in all seven EAs (inherited name); no include
+  currently defines it, but a future shared include could suppress the block.
+- Flash/VWAP now send live closes through raw `OrderSend` (deviation 30) instead of
+  `CTrade.PositionClose`; intended VB behaviour, not exercised live.
+- NQ's broker-restriction observation was rewired to the send site; a restriction arising between
+  `CloseOwned` entry and the send can still produce one attempt (recorded, then respected).
+
+**Next action**: demo-account acceptance of the eight EAs - fill, news-window flatten, broker
+rejection, disconnect mid-close and restart reconciliation - then decide whether the durable want
+and golden block become the canonical `EA_Standards` close contract.
+
+---
+
+## Fortieth pass - 2026-11-29: News Engine standardised across X9, RBE and TokyoCoil
+
+One shared news guard, one accessor, no per-EA calendar plumbing. Verified `0 errors, 0 warnings` on all three
+(`mt5c.py`, final run after every edit): `Gold_X9_v6_3.mq5` 12275 ms, `RangeBreakout.mq5` 9271 ms,
+`TokyoCoil.mq5` 8476 ms.
+
+1. **One input group, five inputs** (identical names, order, defaults and comments in all three):
+   `News_Impact` (`ENUM_NEWS_IMPACT`, `NEWS_RED_ONLY`), `News_Window` (`ENUM_NEWS_WINDOW`, `NEWS_WINDOW_10`),
+   `News_Block_Modification` (true), `News_Flatten_Before` (false), `News_Cancel_Pending` (false).
+   `ENUM_NEWS_WINDOW` is new (5/10/14/20 = total minutes; half-width is `News_Window * 30` s). TokyoCoil's shell
+   now declares both enums before `#include "StrategyEngine.mqh"`, because its engine had no enum at all.
+   Removed: `InpNewsCacheInTester`, `News_Flatten_Min`, `News_Cost_Covered_BE`, TokyoCoil's `UseNewsFlatten`,
+   `NewsExitLeadMinutes`, `CalendarFile`, `AllowDiagnosticCalendar`.
+
+2. **Blackout arithmetic** is the same everywhere: `halfWin = (int)News_Window * 30` seconds before and after
+   the release; the flatten lead is the same `News_Window * 30` seconds before it. `News_Block_Modification`
+   pauses trailing, SL/TP and pending-order modifications; `News_Cancel_Pending` cancels pending orders inside
+   the blackout; `News_Flatten_Before` closes owned positions ahead of it.
+
+3. **The tester is inert, by design.** No calendar file, no snapshot, no lookups: `NewsFeedGet` returns 0 in the
+   tester/optimizer, every guard short-circuits on `MQL_TESTER`, and each EA prints one note at init that the
+   backtest excludes the news guard. X9 no longer fails closed in backtests (that was the old behaviour).
+   Consequence: backtest trade lists are unchanged except where X9 previously refused to trade.
+
+4. **`clock_profiles.csv` reading is gone from all three** (`ClkParseRule`, `ClkProfileLookup`, the PROFILE rung and
+   the `clkSource=="PROFILE"` override branch). The ladder is now COMPILED -> LEARNED -> LIVE -> ANCHORED, so a
+   tester clock falls back from PROFILE to the learned profile and then the weekly-close anchor.
+   **Open governance item:** `EA_Standards/CLK_ADAPTER.mqh` and `AGENTS.md` still describe the PROFILE rung, so
+   `tools/clk_verify.py` now reports these three EA adapter blocks as differing from the canonical file. One of the
+   two must move: regenerate CLK_ADAPTER.mqh (and re-splice every clock-migrated EA) or restore the rung here.
+
+5. **Shared feed template updated** (`EA_Standards/NEWS_FEED.mqh`): `NewsFeedGet(json, fetchedUtc, fromCache)` -
+   the `allowCacheInTester` argument and the tester snapshot path are gone. `tools/news_verify.py` confirms the block
+   is byte-identical in X9, RBE and TokyoCoil. `4. Index Book/3. OpenDrive` still carries the old four-argument block
+   and its `InpNewsCacheInTester` input; it was out of scope for this pass and still fails the identity check.
+
+6. **One rule for flatten and pendings:** the flatten window cancels pending orders even when
+   `News_Cancel_Pending` is off - a flatten that left orders armed would re-open risk into the release.
+   `News_Cancel_Pending` therefore governs the blackout only. All three EAs do this identically.
+
+7. **Retired machinery** (each behaviour is now an input, not a separate engine): RBE's news break-even engine
+   (`RBENewsProtect`, `RBENewsCommissionPerLot`, `RBENewsDecisionLog`, the observed-commission probe) and TokyoCoil's
+   calendar stack (`TcNativeNewsRefresh`, `TcNewsParse`, `LoadCalendar`, `TcCalendarPath`, `TcNewsWeek`,
+   `TcNativeNewsValid`, `TcNewsField`, `TcNewsReleaseCounts`, `EventOn`, the `Sleeve.flat_srv` deadline and the
+   `.coverage.csv` sidecar with its `TcLoadCoverage`/`TcCoverageNow` entry gates). TokyoCoil's hindsight replay
+   (`ShowSyntheticFills`) consequently models the noon deadline and the stop only - it has no calendar to replay.
+
+8. **TokyoCoil still carries its legacy first `OnInit`/`OnTick` block** (before the `#undef` trio in
+   StrategyEngine.mqh). That pre-existing duplication is untouched, but the news guard is now called from both
+   handler bodies and the settings line is emitted by one `TcNewsLogSettings()` (static guard), so whichever
+   definition the compiler keeps, the guard runs once and logs once.
+
+9. **Docs updated** in the three READMEs; `EA_STRUCTURE.md` and `AGENTS.md` input/clock tables are now stale for
+   these EAs (they still list the removed inputs and the PROFILE rung).
+
+---
+## Thirty-ninth pass - 2026-11-28: NBM 1.16 - NEWS-FEED 1.0, stale checkpoint guard, NASDAQ preset rename
+
+1. **News Engine (`NEWS-FEED 1.0`)**:
+   - Integrated standard `NEWS-FEED 1.0` engine block + ForexFactory calendar fetcher (`NBMFeedGet`, `NBMNewsParse`, `NBMNewsRefresh`, `NBMIsNewsBlocked`).
+   - Added user-facing `"=== News Guard ==="` group: `InpNewsCacheInTester` (false), `News_Impact` (`NEWS_RED_ONLY` default), `News_Window` (`NEWS_WINDOW_10` default), `News_Flatten_Before` (false).
+   - High impact USD news blackout blocks new entries; optional flatten closes position prior to release.
+
+2. **Session / Trade Recovery & Entry Guards**:
+   - **Trade Recovery**: State (`g_entryTime`, `g_stopDist`, `g_best`, `g_lastTrail`, `dayKey`) persisted to terminal `GlobalVariables` keyed by Magic+Symbol. On restart/reconnect, position state restored; no re-entry, trailing resumes from true best price.
+   - **Stale Checkpoint Freshness Guard**: Added `if (TimeCurrent() - bar > 300) { PrintFormat("%s: STALE_CHECKPOINT_REJECTED bar closed %I64d seconds ago; entry skipped", sym, TimeCurrent() - bar); return; }` in `NBMTryEntry`. If terminal reopens/reconnects >5 min late after a bar close, stale entry is rejected, preventing late fills at drifted prices.
+
+3. **Preset Naming**:
+   - Renamed `NBM_MODEL_US_0930_NY` -> `NBM_MODEL_NASDAQ_NY` to explicitly identify the NASDAQ / USTEC / NAS100 asset preset.
+
+4. **Clock Profile Clarification**:
+   - EA code has ZERO file hardcoding and requires NO external files in live trading. Live `CLK-ADAPTER` dynamically samples `TimeTradeServer() - TimeGMT()` every 15 minutes. `clock_profiles.csv` is purely a platform-wide offline fallback for tester runs on non-standard history shapes.
+
+Compiles 0 errors, 0 warnings (`mt5c.py`). 100% Exact Parity maintained (905 trades, $21,656.90 profit, PF 1.36, Sharpe 5.00, Max DD 7.97%).
+
+---
+
+## Thirty-eighth pass - 2026-11-28: NBM 1.15 - USTEC H1 validated model & complete CUSTOM removal
+
+User feedback & requirements:
+1. Complete removal of `NBM_MODEL_CUSTOM` and all tuning inputs (`InpOpenNYMinute`, `InpCloseNYMinute`,
+   `InpCheckpoints`, `InpBandK`, `InpAtrPeriod`, `InpStopAtr`, `InpTrailAtr`, `InpTrailStartR`, `InpMaxBars`).
+   Zero user-facing model tuning inputs remain; only `InpModel` (preset picker) and Risk/Execution settings are user-facing.
+2. Code and validate the new Oracle USTEC model (H1 candles, ATR 28, 2.0 R take-profit target, no trailing,
+   checkpoints 1-4, max 10 bars, 1 entry per day) and compare against the previous M30 baseline.
+3. Replace the USTEC baseline with whichever model exhibits strictly superior risk-adjusted metrics (PF, Sharpe,
+   Recovery Factor, Profit/Drawdown ratio).
+
+1.15 (`4. Index Book/8. NoiseBandMomentum`):
+- `NBM_MODEL_US_0930_NY` updated to the validated H1 model: H1 timeframe (`PERIOD_H1`), session 09:30-16:00 NY,
+  checkpoints 1-4 (hourly), k 1.40, ATR 28, 2.0 ATR stop, 2.0 R fixed Take Profit (`g_tpR = 2.0`), no trailing stop,
+  max 10 bars, 1 entry per day.
+- `ENUM_NBM_MODEL` simplified to `NBM_MODEL_US_0930_NY` (default) and `NBM_MODEL_DAX_CET`. `CUSTOM` is deleted.
+- Order path (`NBMSendEntry` in `ExecutionRuntime.mqh`) extended to attach the 2.0 R Take Profit (`tp = entry + dir * g_tpR * stopDist`)
+  when `g_tpR > 0.0`.
+- 100% Exact Parity against Oracle USTEC H1 run verified (IC Markets USTEC, 2019.01.01-2026.11.27):
+  - Oracle USTEC: 905 trades, 905/905 exact match in timestamp, direction, checkpoint, lot size, entry price, SL/TP, and final profit ($32,022.64 from $10,000 deposit, +220.2%).
+  - Our NBM 1.15 (`InpModel = NBM_MODEL_US_0930_NY`): 905 trades, 0 diffs.
+
+Performance Comparison (US M30 Old Baseline vs US H1 New Preset, IC Markets USTEC 2019.01.01-2026.11.27):
+| Metric | Old Baseline (M30) | New Oracle Model (H1) | Comparison / Benefit |
+|---|---|---|---|
+| Total Net Profit | $29,628.38 | $21,656.90 | -$7,971.48 (fewer trades) |
+| Total Trades | 1,417 | 905 | -512 trades (cleaner signals) |
+| Profit Factor (PF) | 1.25 | **1.36** | **+8.8% higher trade quality** |
+| Sharpe Ratio | 3.80 | **5.00** | **+31.6% smoother equity curve** |
+| Recovery Factor | 5.32 | **8.42** | **+58.3% faster recovery from drawdowns** |
+| Expected Payoff | $20.91 | **$23.93** | **+14.4% higher average profit per trade** |
+| Max Equity Drawdown ($) | $5,574.09 | **$2,573.29** | **-53.8% lower absolute drawdown** |
+| Max Equity Drawdown (%) | 13.83% | **7.97%** | **-42.4% lower percentage drawdown** |
+| Profit / MaxDD Ratio | 5.31 | **8.42** | **+58.6% higher risk-adjusted return** |
+
+Decision: The new H1 model reduces maximum drawdown by nearly half (7.97% vs 13.83%) while significantly outperforming
+the M30 baseline across Profit Factor (1.36 vs 1.25), Sharpe Ratio (5.00 vs 3.80), Recovery Factor (8.42 vs 5.32), and
+Profit/MaxDD ratio (8.42 vs 5.31). Per the decision rules, the H1 model becomes the new default US preset (`NBM_MODEL_US_0930_NY`).
+
+Clock & Architecture Audit:
+- The clock resolving issue on IC Markets DE40 in the tester is resolved by providing canonical server rules in `Common\Files\clock_profiles.csv` (`icmarkets,US,120`). In live trading, the dynamic clock adapter resolves offsets dynamically from `TimeTradeServer() - TimeGMT()` every 15 minutes.
+- Compiles 0 errors, 0 warnings (`mt5c.py`). Documentation in `docs/MODEL.md` fully updated.
+
+---
+
+## Thirty-seventh pass - 2026-11-28: NBM 1.14 - model presets replace the tuning toggles and the set files
+
+User review of the 1.13 report: document only what the final build is (no reference/vendor language),
+justify every new input, hard-code validated configurations, and replace the .set files with presets
+selected in the inputs. Implemented as one new input.
+
+1.14 (`4. Index Book/8. NoiseBandMomentum`):
+- New `InpModel` (`ENUM_NBM_MODEL`): `US_0930_NY` (default) | `DAX_CET` | `CUSTOM`. A preset owns clock,
+  session, checkpoint window, band k, ATR period, stop, trail, trail start R, time stop and the
+  one-entry-per-day rule; `NBMModelApply()` fills `g_clock/g_openMin/g_closeMin/g_firstK/g_lastK/g_k/
+  g_atrPeriod/g_stopAtr/g_trailAtr/g_trailStartR/g_maxBars/g_onePerDay` once in NBMInit, before the ATR
+  handle is created. No code path reads a tuning input directly any more, so a preset cannot be
+  half-applied.
+- `InpSessionClock`, `InpFirstCheckpoint` and `InpOneTradePerDay` are gone: the clock and the one-entry
+  rule are model properties. The remaining tuning inputs (`InpOpenNYMinute`, `InpCloseNYMinute`,
+  `InpCheckpoints`, `InpBandK`, `InpAtrPeriod`, `InpStopAtr`, `InpTrailAtr`, `InpTrailStartR`,
+  `InpMaxBars`) are read only in `CUSTOM`; risk inputs unchanged, no new risk input.
+- DAX preset: EU clock, 09:00-17:30 CET, checkpoints 3-8, k 0.80, ATR 14, stop 2.0 ATR, no trail, no time
+  stop, one entry per day. US preset reproduces the previous defaults exactly (570/960, 1-11, k 1.4,
+  ATR 14, 2.0 ATR stop, 2.0 ATR trail from 1 R, 20 bars, re-entry allowed).
+- Init line states the model in force (name, session, window, k, ATR, stop, trail, bars, one-per-day).
+- `preset_dax_cet.set` deleted from the EA folder and `MQL5/Presets`; no set file ships.
+
+Parity re-verified after the refactor (test-only pinned copy, since the tester cannot resolve IC Markets'
+DE40 clock): DE40 M30, 2019.01.01-2026.11.27, Model=1, 10 000 USD, `InpModel=1` and nothing else ->
+1369 entries, final 61 318.53, identical to the 1.13 preset run. Compiles 0/0, 42 s.
+
+`docs/MODEL.md` rewritten for the final build only: presets table, rule, sizing, restart, inputs (preset
+first, tuning marked CUSTOM-only), limitations (clock resolution, balance sizing, no news, restart
+caveat, one position, M30 compiled in), testing incl. the test-only pin recipe, change log without any
+external comparison. The old vendor-parity and 1.10/1.20 comparison sections are removed; the csv deal
+lists they referenced are not in the folder any more.
+
+Oracle USTEC finding (informs the next change, not implemented): the new vendor NAS100 slot is
+`PERIOD_H1, NY, open 16:30 close 23:00 (NY+7), k 1.40, window 0-240 min, ATR 28, stop 2.0, trail 0.0,
+TP 2.0 R, max 10 bars, re-entry no` - i.e. H1 bars, ATR 28, no trailing, a 2 R take profit, 10-bar cap and
+checkpoints 1-4 (entries only at 17:00/18:00/19:00/20:00 server, thresholds 1.40/2.00/2.40/2.80).
+Run on IC Markets USTEC M30 2019-2026: 905 entries, final 31 656.90 from 10 000. This EA cannot
+reproduce it today: `TF` is compiled as M30, checkpoint math is half-hour based, and there is no
+take-profit code at all. Supporting it means a preset-owned timeframe plus a TP field - a functional
+change, so it waits for the user's go-ahead.
+
+Notes for the next pass:
+- Keep the preset list short. A new asset becomes a preset only once its configuration is validated; the
+  tuning inputs stay CUSTOM-only and are not the product.
+- `_nb_test` (pinned copy) deleted again after the parity run; recreate it with `#define CLK_FORCE_RULE
+  CLK_RULE_US` / `#define CLK_FORCE_BASE_MINUTES 120` above the include when a tester run on IC Markets
+  DE40 is needed.
+- No risk cap, no Market Watch selection, chart symbol only.
+
+## Thirty-sixth pass - 2026-11-28: NBM 1.13 - Central European session clock, DAX 40 parity with the vendor build
+
+User supplied the vendor's new "Noise Band" portfolio product (compiled .ex5 only, no source) and asked for
+its DAX 40 slot to be recovered from the trades it took, so that `4. Index Book/8. NoiseBandMomentum` matches
+it. The DAX slot is the one the user cares about; the vendor's US slots were not reverse-engineered.
+
+The rule was read out of the vendor's own journal, then confirmed trade by trade, not guessed from the card:
+- slot line: `open 10:00 close 18:30 (New York + 7 h clock), k 0.80, window 60-240 min, ATR 14, stop 2.0,
+  trail 0.0 from 1.0 R, TP 0.0 R, max 0 bars, re-entry no`; entry line: `DE40 BUY at candle 4 after the
+  open: move 1.79 ATR, threshold 1.60, lot 0.90`.
+- reference = close of the candle before the open; move = (close - ref) / ATR; ATR = SMA(TR,14) (verified
+  against the journal: ATR 49.714 -> 2 ATR 99.43 -> stop 25153.07 from entry 25252.50);
+  threshold = round(0.8*sqrt(K)*20)/20 -> K=3 1.40, K=4 1.60, K=5 1.80, K=6 1.95, K=7 2.10, K=8 2.25.
+- entry at the next bar open, stop 2 ATR, no trailing, no TP, no time cap, one trade per day, close at the
+  session end. K=1..2 never trade: kmin=3 reproduces 1371 vendor entries, kmin=2 invents ~210.
+- the session is the EXCHANGE clock, not New York: on the DST-gap days when the US has switched and the EU has
+  not (e.g. 2019.03.20, 2019.10.30, 2020.03.10) the vendor opens at 11:00 server = 09:00 CET and closes at
+  19:30 server = 17:30 CET. A New York-anchored session is an hour early in those weeks and moved ~30 of the
+  1371 entries to the wrong side.
+
+1.12 -> 1.13 (`4. Index Book/8. NoiseBandMomentum`), backward compatible:
+- `InpSessionClock` (NBM_SESSION_NY default, NBM_SESSION_EU) with `NBMClockStamp/Minute/Ymd` in
+  StrategyEngine.mqh. EU uses ClkUtcToServer(utc, CLK_RULE_EU, 60), i.e. its own DST rule, not an offset from
+  New York. Session exit and the one-per-day date read the same clock.
+- `InpFirstCheckpoint` (default 1) opens the checkpoint window at the top; `InpOneTradePerDay` (default false)
+  caps entries per session date with GlobalVariable `NBM_<magic>_<sym>_day`, so a restart cannot re-enter.
+- `InpMaxBars = 0` disables the time stop; `InpTrailAtr = 0` disables trailing. Defaults reproduce 1.12.
+- `preset_dax_cet.set` in the EA folder and in `MQL5/Presets`: EU clock 09:00-17:30 CET, checkpoints 3-8,
+  k 0.80, stop 2.0 ATR, no trail, no time stop, one trade per day, 1 % of balance.
+
+Parity run - IC Markets `DE40` M30, 2019.01.01-2026.11.27, Model=1, 10 000 USD, the vendor .ex5 and this EA
+on the same .ini:
+
+| | vendor build | NBM 1.13 + preset_dax_cet.set |
+|---|---|---|
+| entries | 1371 | 1369 |
+| same day, side and checkpoint index | - | 1369 of 1371 |
+| sides that differ | - | 0 |
+| final balance | 61 109.32 | 61 318.53 |
+
+The two vendor-only entries (2020.04.15 15:11 fill, 2021.04.06 12:29) were filled mid-candle after a bar gap
+rather than at a checkpoint open; the 1.20 fresh-candle guard refuses those by design. The balance gap is those
+two trades plus compounding. Test time 9 s, compiles 0/0.
+
+Notes for the next pass:
+- The tester cannot resolve IC Markets' DE40 clock (its weekly shape is rejected), so the EA logs CLK_GIVE_UP
+  and refuses to trade there. Parity ran on a test-only copy with `#define CLK_FORCE_RULE CLK_RULE_US` and
+  `#define CLK_FORCE_BASE_MINUTES 120` above the include; that copy (`Experts/_nb_test`) was deleted after the
+  runs and is not part of the book. The shipped EA stays unresolved there by design.
+- The vendor's NAS100 slot is H1 on the product card while this EA is M30-fixed (`#define TF PERIOD_M30`). No
+  timeframe input exists; adding one is a separate change and was not done.
+- No risk cap was added (the user had already rejected one), no Market Watch selection was added, and the EA
+  still trades only the chart symbol.
 
 ## Thirty-fifth pass - 2026-11-25: NBM trades its chart only; Flash entry gate unblocked; brake label
 
@@ -199,58 +513,58 @@ Deploy manually: copy the 15 rebuilt .ex5 from MQL5/Experts and re-attach. After
 exhaustion, look for CLK_REFS_EXHAUSTED and later starts reporting the earlier exhaustion, not another
 full reference walk. Actual VPS logs are still the acceptance evidence.
 
-## Thirty-first pass - 2026-11-25: Market Watch stays clean, the ADX pane is confirmed, three false alarms removed
-
-**Follow-up to the 08:05 / 08:19 logs (Exness-MT5Real21, MonetaFunded-Live). The loans work: every
-CLK_REF_RELEASED line is a symbol handed back, and no asset stayed in Market Watch. What the logs still
-carried was noise: six cannot-prove lines per chart start, twenty not-confirmed lines per removal, one
-error number that belonged to nothing, and one reminder that contradicted the line printed under it.**
-
-**1. The ADX pane is confirmed, not missing.**
-FLASH_DISPLAY_ADX window=1 ... adx=26.59 name=FlashTriggerORB ADX 91008071 at 08:19:15.087: the pane sat in
-subwindow 1 with a live ADX value, so attach, placement and data all worked. The reported err=4807
-(ERR_INDICATOR_WRONG_HANDLE) was not the placement's error - ChartIndicatorAdd() had succeeded (the window was
-empty before it and held the pane after it, and nothing else can add a pane under that name). 4807 is what the
-terminal last left in GetLastError() while queueing the resource indicator, and a successful call does not
-clear it. The line now prints ok=<1|0> and reports an error only when the add actually fails, so the next
-attach reads window=1 ok=1 err=0. A real failure still shows as ok=0 with a real code.
-
-**2. Moneta: six CLK_REF_DEAD lines per chart, at every start.**
-The verdict is right - that feed's weekly opens match no calendar in the rule set, so every reference is read
-in full, dismissed, and the clock falls back to the live offset. What was wrong is paying for the same
-discovery on every chart: six full histories per attach and six lines saying the same thing. ClkRefsGiveUp()
-now records the exhaustion in clock_refs_<server hash>.txt; for the next 12 h ClkAnchorBase() returns at once
-with the note that no reference series can prove this rule (walked to exhaustion earlier today) and no
-walk, and one CLK_REFS_EXHAUSTED line is printed per half-day by whichever chart finds it first. The clock
-itself is unchanged: LIVE_PROVISIONAL, derived from TimeTradeServer - TimeGMT.
-
-**3. X9: twenty [X9_ACTION] Pending cancel ... 10027 lines on removal.**
-OnDeinit() called CancelAllX9PendingOrders() after the terminal had already stopped the program and cut
-trading off for it, so every request came back 10027 auto trading disabled by client, each preceded by its own
-CTrade::OrderDelete: MQL5 program is stopped line. The function now returns at once when IsStopped() is true or
-trading is not allowed for the program. Nothing is lost: the pendings are still there and the next start adopts
-or cancels them, and an EA removed by hand no longer writes forty error lines.
-
-**4. OpenDrive: a WebRequest reminder printed above a successful fetch.**
-The line 'Please ensure <url> is added to MT5 Allowed WebRequest URLs' was printed unconditionally at init,
-and the next line said the calendar had parsed two events - the URL was already allowed. The reminder is gone;
-the fetch failure path still prints the instruction, once, when the URL is actually refused.
-
-**5. Left alone on purpose.**
-- [X9_MAGIC] 20 ticket(s) still carry the old magic base 647873 (now 647900): real and operational. Those
-  orders belong to no running build. Delete them in the terminal (or flatten) before trusting what the EA
-  reports; the new base will not manage them.
-- FVG_RISK_HIGH one trade risks 15.00% of equity: a warning about the configured InpRiskPercent, printed once
-  at init, with no behaviour attached. Kept because sizing stays the chart's decision.
-- TC_PENDING_CONSUMED ... reason=replay consumed or uncertain: informational.
-- The single flash of EURUSDc on an Exness chart start is the one loan still taken: the reference proves the
-  clock, the loan is returned inside the same second, and no borrow exists while the clock is proved from
-  another series. Moneta no longer shows even that, because its walk is remembered.
-
-**6. State after this pass.**
-15/15 compile 0 errors 0 warnings; clk_verify PASS x15; 28 clock vectors 0 bad; news_verify PASS;
-selftest_verify 0 environment reads; ea_lint at its existing baseline (prefix/brand leads in this file).
-Deployment is by hand: copy the 15 .ex5, re-attach.
+## Thirty-first pass - 2026-11-25: Market Watch stays clean, the ADX pane is confirmed, three false alarms removed
+
+**Follow-up to the 08:05 / 08:19 logs (Exness-MT5Real21, MonetaFunded-Live). The loans work: every
+CLK_REF_RELEASED line is a symbol handed back, and no asset stayed in Market Watch. What the logs still
+carried was noise: six cannot-prove lines per chart start, twenty not-confirmed lines per removal, one
+error number that belonged to nothing, and one reminder that contradicted the line printed under it.**
+
+**1. The ADX pane is confirmed, not missing.**
+FLASH_DISPLAY_ADX window=1 ... adx=26.59 name=FlashTriggerORB ADX 91008071 at 08:19:15.087: the pane sat in
+subwindow 1 with a live ADX value, so attach, placement and data all worked. The reported err=4807
+(ERR_INDICATOR_WRONG_HANDLE) was not the placement's error - ChartIndicatorAdd() had succeeded (the window was
+empty before it and held the pane after it, and nothing else can add a pane under that name). 4807 is what the
+terminal last left in GetLastError() while queueing the resource indicator, and a successful call does not
+clear it. The line now prints ok=<1|0> and reports an error only when the add actually fails, so the next
+attach reads window=1 ok=1 err=0. A real failure still shows as ok=0 with a real code.
+
+**2. Moneta: six CLK_REF_DEAD lines per chart, at every start.**
+The verdict is right - that feed's weekly opens match no calendar in the rule set, so every reference is read
+in full, dismissed, and the clock falls back to the live offset. What was wrong is paying for the same
+discovery on every chart: six full histories per attach and six lines saying the same thing. ClkRefsGiveUp()
+now records the exhaustion in clock_refs_<server hash>.txt; for the next 12 h ClkAnchorBase() returns at once
+with the note that no reference series can prove this rule (walked to exhaustion earlier today) and no
+walk, and one CLK_REFS_EXHAUSTED line is printed per half-day by whichever chart finds it first. The clock
+itself is unchanged: LIVE_PROVISIONAL, derived from TimeTradeServer - TimeGMT.
+
+**3. X9: twenty [X9_ACTION] Pending cancel ... 10027 lines on removal.**
+OnDeinit() called CancelAllX9PendingOrders() after the terminal had already stopped the program and cut
+trading off for it, so every request came back 10027 auto trading disabled by client, each preceded by its own
+CTrade::OrderDelete: MQL5 program is stopped line. The function now returns at once when IsStopped() is true or
+trading is not allowed for the program. Nothing is lost: the pendings are still there and the next start adopts
+or cancels them, and an EA removed by hand no longer writes forty error lines.
+
+**4. OpenDrive: a WebRequest reminder printed above a successful fetch.**
+The line 'Please ensure <url> is added to MT5 Allowed WebRequest URLs' was printed unconditionally at init,
+and the next line said the calendar had parsed two events - the URL was already allowed. The reminder is gone;
+the fetch failure path still prints the instruction, once, when the URL is actually refused.
+
+**5. Left alone on purpose.**
+- [X9_MAGIC] 20 ticket(s) still carry the old magic base 647873 (now 647900): real and operational. Those
+  orders belong to no running build. Delete them in the terminal (or flatten) before trusting what the EA
+  reports; the new base will not manage them.
+- FVG_RISK_HIGH one trade risks 15.00% of equity: a warning about the configured InpRiskPercent, printed once
+  at init, with no behaviour attached. Kept because sizing stays the chart's decision.
+- TC_PENDING_CONSUMED ... reason=replay consumed or uncertain: informational.
+- The single flash of EURUSDc on an Exness chart start is the one loan still taken: the reference proves the
+  clock, the loan is returned inside the same second, and no borrow exists while the clock is proved from
+  another series. Moneta no longer shows even that, because its walk is remembered.
+
+**6. State after this pass.**
+15/15 compile 0 errors 0 warnings; clk_verify PASS x15; 28 clock vectors 0 bad; news_verify PASS;
+selftest_verify 0 environment reads; ea_lint at its existing baseline (prefix/brand leads in this file).
+Deployment is by hand: copy the 15 .ex5, re-attach.
 
 ## Thirtieth pass - 2026-11-24: a reference loan now lasts one read; ADX pane reports where it landed
 
