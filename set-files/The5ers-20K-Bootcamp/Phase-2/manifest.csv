@@ -1,5 +1,8 @@
 stage,file,ea,source,symbol,lots,risk_usd,magic,trade_comment
-Phase-2,Phase-2/01. Gold X9 Low.set,Gold X9 (Low),strategies/mt5/1. X9/Gold_X9_v6_3,XAUUSD,0.01,9.90,760201,The5ers-Phase-2-1
-Phase-2,Phase-2/02. GotobiFix EURJPY.set,GotobiFix EURJPY,strategies/mt5/5. GotobiFix/GotobiFix,EURJPY,0.12,12.49,760202,The5ers-Phase-2-2
-Phase-2,Phase-2/03. GotobiFix USDJPY.set,GotobiFix USDJPY,strategies/mt5/5. GotobiFix/GotobiFix,USDJPY,0.12,12.31,760203,The5ers-Phase-2-3
-Phase-2,Phase-2/04. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,USTEC,0.32,12.14,760204,The5ers-Phase-2-4
+Phase-2,Phase-2/01. Gold X9 Low.set,Gold X9 (Low),strategies/mt5/1. X9/Gold_X9_v6_3,XAUUSD,0.03,29.70,760201,The5ers-Phase-2-1
+Phase-2,Phase-2/02. GotobiFix EURJPY.set,GotobiFix EURJPY,strategies/mt5/5. GotobiFix/GotobiFix,EURJPY,0.28,29.15,760202,The5ers-Phase-2-2
+Phase-2,Phase-2/03. GotobiFix USDJPY.set,GotobiFix USDJPY,strategies/mt5/5. GotobiFix/GotobiFix,USDJPY,0.29,29.76,760203,The5ers-Phase-2-3
+Phase-2,Phase-2/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,USTEC,0.45,29.41,760204,The5ers-Phase-2-4
+Phase-2,Phase-2/05. Tokyo Coil.set,Tokyo Coil,strategies/mt5/3. TokyoCoil/TokyoCoil,USDJPY,0.17,28.34,760205,The5ers-Phase-2-5
+Phase-2,Phase-2/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,USTEC,0.79,29.97,760206,The5ers-Phase-2-6
+Phase-2,Phase-2/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,USTEC,0.49,29.96,760207,The5ers-Phase-2-7

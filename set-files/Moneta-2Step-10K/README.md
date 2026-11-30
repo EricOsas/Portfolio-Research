@@ -42,10 +42,10 @@ Book target USD 100 per trade (actual USD 97.62, 98% of target).
 3. Confirm the size shown in the EA panel before enabling trading.
 4. Keep the listed magic numbers: they separate stages in the report exports.
 
-Sizing is written as whole lots rather than percent or cash risk because the broker
-minimum (0.01 lot) is the binding constraint: on XAUUSD one 0.01 lot already risks
-USD 0.00 at the model's 1R. Any percent or cash input
-below that floor silently becomes 0.01 lot anyway.
+Sizing is written as whole lots because the broker minimum (0.01 lot) is the binding
+constraint: on XAUUSD one 0.01 lot already risks USD 9.90
+at the model's 1R, so the gold sleeve always runs at that floor. Any percent or cash
+input under the floor silently becomes 0.01 lot anyway.
 
 ### Before going live
 

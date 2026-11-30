@@ -11,7 +11,10 @@ of each EA's inputs stay at their shipped defaults.
 | [Tradeify](Tradeify-50K-Growth/README.md) | USD 50,000 Growth futures | Challenge, Funded | NinjaTrader settings |
 
 Each stage folder also contains `manifest.csv` (EA, symbol, lots, dollar risk,
-magic number) and the firm README repeats it as a table.
+magic number) and the firm README repeats it as a table. The5ers sizes every
+stage off that stage's own balance (0.30% per sleeve in Phase 1-3, 0.15% once
+funded), so the lot table changes between steps; Moneta runs one fixed book per
+stage.
 
 Every MT5 set pins the news guard off (`News_Impact=0`, `News_Window=10`,
 `News_Flatten_Before=false`, plus `News_Block_Modification` and
@@ -23,6 +26,8 @@ set cannot fail to load on an unknown input.
 
 Noise Band Momentum is not a sleeve in any modelled book; its two presets live
 beside the EA in `strategies/mt5/4. Index Book/8. NoiseBandMomentum/docs/sets/`.
+Neither preset is a prop-firm set: they are the DAX (`InpModel=1`, magic
+260602) and NASDAQ (`InpModel=0`) instances, sized by `InpRiskPercent`.
 
 Regenerate after any research change:
 
