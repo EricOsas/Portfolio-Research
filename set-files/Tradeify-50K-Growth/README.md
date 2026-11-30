@@ -13,8 +13,9 @@ the strategy dialog and save a workspace.
 Required parameter changes:
 
 - `UseFixedContracts = true` and `FixedContracts = 1` on every sleeve.
-- Keep `UseFixedContracts = true` on Flash, FVG Duo and Open Drive so a
-  `RiskPercent` input cannot scale the book.
+- Keep `UseFixedContracts = true` on every ported sleeve (Flash, FVG Duo, Gold
+  ORB, Sigma, Opening-Shock) so a `RiskPercent` input cannot scale the book.
+  Open Drive has no futures port and is not part of this book.
 - Do not raise any sleeve above one micro: the four-mini cap does not bind, but
   the USD 2,000 trailing drawdown does, and above one micro the simulator's
   USD 1,250 daily-loss clip starts hiding losses.
