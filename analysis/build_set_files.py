@@ -236,8 +236,8 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes):
                 "risk_usd": f"{risk[ea]:.2f}", "magic": magic,
                 "trade_comment": comment,
             })
-        with (folder / "manifest.csv").open("w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(phase_rows[0]))
+        with (folder / "manifest.csv").open("w", newline="\n", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(phase_rows[0]), lineterminator="\n")
             w.writeheader()
             w.writerows([r for r in phase_rows if r["stage"] == stage])
 
