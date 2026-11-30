@@ -108,20 +108,30 @@ input ENUM_NEWS_IMPACT News_Impact             = NEWS_RED_ONLY;   // Minimum imp
 input ENUM_NEWS_WINDOW News_Window             = NEWS_WINDOW_10;  // Blackout around a release in total minutes (half before, half after)
 input bool             News_Flatten_Before     = false;           // Close the position before the release
 
+input group " "
+input group "4 - Visuals"
+input bool ShowVisuals = true;              // Draw the dashboard, the noise band and the last three sessions of trades
+
 #include "StrategyEngine.mqh"
 
 
 #include "ExecutionRuntime.mqh"
 
+#include "ChartVisuals.mqh"
+
 //+------------------------------------------------------------------+
 int OnInit()
 {
-   return(NBMInit());
+   int code = NBMInit();
+   if(code == INIT_SUCCEEDED)
+      NBMVisualInit();
+   return(code);
 }
 
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
 {
+   NBMVisualDeinit();
    NBMDeinit();
 }
 
@@ -129,10 +139,12 @@ void OnDeinit(const int reason)
 void OnTick()
 {
    NBMTick();
+   NBMVisualTick();
 }
 
 void OnTimer()
 {
    NBMTimer();
+   NBMVisualTick();
 }
 //+------------------------------------------------------------------+

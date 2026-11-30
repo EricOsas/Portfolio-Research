@@ -11,7 +11,7 @@
 | Direction | long and short, symmetric |
 | Positions | at most one per symbol, one entry per session day, no pyramiding |
 | News filter | red-impact blackout on USD (default), configurable or off |
-| Visuals | none — the EA draws nothing, so it has no `ChartVisuals.mqh` |
+| Visuals | `ChartVisuals.mqh` — dashboard, noise band, checkpoints and the last three sessions of trades, switched by `ShowVisuals` |
 
 ---
 
@@ -106,9 +106,39 @@ EA falls back to `stopDist / tickSize * tickValue` and sizes from that loss inst
 | `News_Impact` | `NEWS_RED_ONLY` | Minimum impact that blocks entries (`NEWS_DISABLED` turns the guard off). |
 | `News_Window` | `NEWS_WINDOW_10` | Blackout width around a release, in minutes. |
 | `News_Flatten_Before` | `false` | Close the position before the release instead of only blocking entries. |
+| `ShowVisuals` | `true` | Draw the dashboard, the noise band, the checkpoints and the last three sessions of trades. Off, and in a non-visual tester, the visuals cost nothing. |
 
 Clock-mode inputs (`ClockMode`, `ManualDstRule`, `ManualBaseMinutes`, `TesterClockAnchor`,
 `ClockEvidenceSymbol`) are shared by every EA in the book and documented in `AI-HANDOFF.md`.
+
+## Chart visuals
+
+`ChartVisuals.mqh` draws everything from the model in force, so the panel and the drawings follow
+`InpModel` with no setting beyond `ShowVisuals`. The panel (top left) shows the model name and
+model timeframe, the session clock with open–close and the K window, the geometry (`k`, ATR, stop,
+target or "no TP", trail, time cap), the model-clock time with the next checkpoint, the session
+reference and its ATR, the band at that checkpoint and the move in ATR against it, the owned
+position with its open R, and the state (PRE-SESSION, ARMED FOR K*n*, IN TRADE, DONE FOR TODAY,
+WINDOW OVER, SESSION CLOSED). Its collapse button hides the rows.
+
+On the chart: the reference close is a dotted line; the noise band is drawn in K steps at
+`reference ± threshold(K)·ATR` over each checkpoint segment; a dotted vertical line marks each
+checkpoint close; tooltips carry the values. The band's ATR is the model ATR read on the bar before
+the session start, so one session has one band; the rule itself reads the ATR of the checkpoint bar
+for its threshold and stop, so a fast volatility rise can put the decision slightly outside the
+drawn band. For owned trades (magic `InpMagic`, this symbol) the chart shows the entry line, the
+entry-to-exit box, the initial stop and target lines and an entry arrow.
+
+Only the current session and the two before it are scanned and drawn. A session's start bar is the
+bar whose model-clock minute equals `(g_openMin / g_barMin) * g_barMin`, its reference is the close
+of the bar before it, and band segment K spans `start + (K−1)·bar` to `start + K·bar`, stopping at
+the session close. A session scan runs once per model candle, never per tick, and a new candle
+rebuilds every object, so a session that has left the three-session window cannot leave drawings
+behind.
+
+With `ShowVisuals = false` — and in a tester run without visual mode — the visual update returns on
+its first check: no object is created, no history is selected and no chart is redrawn. The visuals
+cannot place, modify or close an order, and the rule runs exactly as it does with the switch on.
 
 ## 6. Restart and recovery
 
