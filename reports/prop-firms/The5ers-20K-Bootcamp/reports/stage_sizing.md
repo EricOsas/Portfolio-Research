@@ -95,12 +95,14 @@ time, not risk. At USD 25 total the cheap pairs pass Step 1 in 96-99% of paths b
 cannot finish three steps inside 252 days; at USD 50 they complete. Gold still
 cannot be sized below 0.01 lot, so any gold book overshoots its target share.
 
-## Execution plan with the funded switch
+## Flat-risk comparison: fixed USD 50, then the funded switch
 
-The plan places the four-sleeve evaluation book at a USD 50 target through
-Steps 1-3, then switches to the no-gold funded book at USD 100. Both stages
-share one path matrix, so the switch is simulated, not multiplied.
-
+For reference this places the four-sleeve gold book at a flat USD 50 target
+through Steps 1-3, then switches to the no-gold funded book at a flat USD 100.
+Both stages share one path matrix, so the switch is simulated, not multiplied.
+It is the comparison case, not the deployment: holding the dollar risk flat while
+each step target doubles is what stretches the evaluation to hundreds of days. The
+deployed plan is the stage-scaled seven-sleeve schedule below.
 | Phase lots (USD 50) | Phase risk | Funded lots (USD 100) | Funded risk | Reach funded | Eval breach | First payout | Funded breach | Median payout days | Expected first payout |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.85 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.62 | 88.7% | 6.2% | 78.6% | 0.2% | 177 | $177 |
@@ -150,12 +152,12 @@ Risk per sleeve by stage (whole 0.01 lots, floored at the broker minimum):
 | $5,000 | $15.00 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24 | $96.02 |
 | $10,000 | $30.00 | Gold X9 (Low) 0.03, GotobiFix EURJPY 0.28, GotobiFix USDJPY 0.29, Flash ORB 0.45, Tokyo Coil 0.17, Open Drive 0.79, Overnight Bias ORB 0.49 | $206.29 |
 | $15,000 | $45.00 | Gold X9 (Low) 0.04, GotobiFix EURJPY 0.43, GotobiFix USDJPY 0.43, Flash ORB 0.68, Tokyo Coil 0.26, Open Drive 1.18, Overnight Bias ORB 0.73 | $305.67 |
-| $20,000 | $60.00 | Gold X9 (Low) 0.06, GotobiFix EURJPY 0.57, GotobiFix USDJPY 0.58, Flash ORB 0.91, Tokyo Coil 0.35, Open Drive 1.58, Overnight Bias ORB 0.98 | $415.93 |
+| $20,000 | $30.00 | Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49 | $116.86 |
 
 The stage rule is mechanical: set each EA to the stage row above and change it
 when the account steps up, instead of pinning one dollar risk for the whole
-evaluation. Gold is still floored by 0.01 lot, so on a $5k step the realized
-risk is above the percentage; on Step 2-3 the percentage becomes binding.
+evaluation. Gold is still floored by 0.01 lot at every balance, so its realized
+risk sits under the percentage target; the non-gold sleeves bind from Step 2 on.
 
 Reaching a two-month first payout (~43 trading days) needs 0.70%/sleeve on the seven-sleeve diversified book: median 40 trading days, but evaluation breach 52% and only 48% of paths ever pay. The price of the two-month cadence is paid in failure probability, not in the book.
 

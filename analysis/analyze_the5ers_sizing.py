@@ -340,13 +340,17 @@ def main():
     unit = {s: float(trades.loc[trades["strategy"] == s, "risk_unit"].iloc[0])
             for s in rmat.columns}
     schedule = []
-    for stage_bal in (5000.0, 10000.0, 15000.0, 20000.0):
-        per = max(rec_pct * stage_bal, 0.0)
+    for stage_bal, stage_pct, stage_book in (
+            (5000.0, rec_pct, rec_book),
+            (10000.0, rec_pct, rec_book),
+            (15000.0, rec_pct, rec_book),
+            (20000.0, cad_funded_pct, FUNDED_NO_X9)):
+        per = max(stage_pct * stage_bal, 0.0)
         lots = {s: max(0.01, _math.floor(max(per, floors[s]) / unit[s] * 100.0 + 1e-9) / 100.0)
-                for s in rec_book}
-        risk = {s: lots[s] * unit[s] for s in rec_book}
+                for s in stage_book}
+        risk = {s: lots[s] * unit[s] for s in stage_book}
         schedule.append({"stage_balance": stage_bal, "per_sleeve_usd": per,
-                         "lots": ", ".join(f"{s} {lots[s]:.2f}" for s in rec_book),
+                         "lots": ", ".join(f"{s} {lots[s]:.2f}" for s in stage_book),
                          "actual_risk_usd": round(float(sum(risk.values())), 2)})
     pd.DataFrame(cadence).to_csv(OUT / "cadence_plan.csv", index=False)
     print("cadence recommended", rec["eval_book"], rec["eval_pct_per_sleeve"],
@@ -566,11 +570,14 @@ def main():
         "cannot finish three steps inside 252 days; at USD 50 they complete. Gold still",
         "cannot be sized below 0.01 lot, so any gold book overshoots its target share.",
         "",
-        "## Execution plan with the funded switch",
+        "## Flat-risk comparison: fixed USD 50, then the funded switch",
         "",
-        "The plan places the four-sleeve evaluation book at a USD 50 target through",
-        "Steps 1-3, then switches to the no-gold funded book at USD 100. Both stages",
-        "share one path matrix, so the switch is simulated, not multiplied.",
+        "For reference this places the four-sleeve gold book at a flat USD 50 target",
+        "through Steps 1-3, then switches to the no-gold funded book at a flat USD 100.",
+        "Both stages share one path matrix, so the switch is simulated, not multiplied.",
+        "It is the comparison case, not the deployment: holding the dollar risk flat while",
+        "each step target doubles is what stretches the evaluation to hundreds of days. The",
+        "deployed plan is the stage-scaled seven-sleeve schedule below."
         "",
         "| Phase lots (USD 50) | Phase risk | Funded lots (USD 100) | Funded risk | Reach funded | Eval breach | First payout | Funded breach | Median payout days | Expected first payout |",
         "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -619,8 +626,8 @@ def main():
         "",
         "The stage rule is mechanical: set each EA to the stage row above and change it",
         "when the account steps up, instead of pinning one dollar risk for the whole",
-        "evaluation. Gold is still floored by 0.01 lot, so on a $5k step the realized",
-        "risk is above the percentage; on Step 2-3 the percentage becomes binding.",
+        "evaluation. Gold is still floored by 0.01 lot at every balance, so its realized",
+        "risk sits under the percentage target; the non-gold sleeves bind from Step 2 on.",
         "",
         fast_note,
         "",
