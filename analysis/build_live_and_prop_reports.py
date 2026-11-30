@@ -2112,9 +2112,11 @@ Results are conditional on historical export distributions and the assumptions i
         recovery_chart = ("![Recovery probability](charts/recovery_probability.png)\n\n"
                           if (d/"charts"/"recovery_probability.png").exists() else "")
         extra_links = "- [Book rankings](reports/book_rankings.csv)\n- [Book recommendations](reports/book_recommendations.md)\n- [Recovery-mode scenarios](reports/recovery_mode.csv)"
+        plan_note = ""
         if firm.startswith("The5ers"):
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
-                            + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)")
+                            + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)"
+                            + chr(10) + "- [Pre-configured EA set files](../../../set-files/The5ers-20K-Bootcamp/README.md)")
         if firm.startswith("Moneta"):
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
                             + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)"
@@ -2155,6 +2157,23 @@ Results are conditional on historical export distributions and the assumptions i
             daily_limit_note = "Evaluation has no daily loss limit, so only the 5% static per-step maximum loss can fail a step. The funded account adds a 3% daily pause, modeled as a closed-PnL clip: intraday trigger timing and overshoot are not visible in the exports, and the 5% funded scale-up ladder is not modeled."
             pairing_note = "MT5 RBE entry/exit legs use exact-volume matching where possible and FIFO fallback because the Deals export has no position IDs."
             recovery_note = "Recovery curves are balance-only; The5ers recovery measures return to the funded $20,000 initial balance above the static 4% floor, not payout eligibility."
+            plan_note = ("""## The scaled plan
+
+The deployable answer is in [stage sizing](reports/stage_sizing.md): risk is a percentage of the
+*stage balance*, so each 6% step takes the same number of days instead of three times longer on
+every step. The recommended book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
+Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.30% per sleeve, which is USD 15 per
+sleeve on Step 1, USD 30 on Step 2, USD 45 on Step 3, then the no-gold funded book at 0.15% of
+USD 20,000 (USD 30 per sleeve). Simulated result: 76.4% reach funded, 23.6% evaluation breach,
+3.1% funded breach, 75.9% first payout, median 68 trading days (~3.1 months) to the first
+withdrawal, and about 5 withdrawals a year once funded.
+
+The two-month cadence is priced in the same table: 0.70%/sleeve gives a 40-trading-day median first
+payout, but the evaluation breach rises to 52% and only 48% of paths ever pay. The three-step
+6%/5% structure, not the book, sets that floor; a two-month first payout is a ~50/50 account, and
+the 2-step Moneta account is the cheaper route to that cadence.
+
+""")
         (d/"README.md").write_text(f"""# {title}
 
 - [Account rules and assumptions](reports/account_rules.json)
@@ -2164,7 +2183,7 @@ Results are conditional on historical export distributions and the assumptions i
 
 The model uses normalized daily R-multiples and a 5-trading-day block bootstrap aligned to complete Monday-Friday weeks. Each simulation uses {N_SIMS:,} paths over {HORIZON} trading days. {sizing_note}
 
-## Important limits
+{plan_note}## Important limits
 
 - The source exports are closed-trade records, not a complete tick-by-tick account equity path.
 - {daily_limit_note}
