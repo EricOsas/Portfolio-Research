@@ -184,7 +184,7 @@ def rows(ea, lots, risk_usd, magic, comment):
 def write_set(path, header, payload):
     body = [f"; {line}" for line in header] + [""]
     body += [f"{k}={v}" for k, v in payload.items()]
-    path.write_text("\n".join(body) + "\n", encoding="utf-8")
+    path.write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
 
 
 def alloc(trades, book, target):
@@ -262,7 +262,7 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes):
                           f"{risk[ea]:.2f} | {base_magic + stage_index * 100 + i} |")
         readme.append("")
     readme += notes
-    (out / firm / "README.md").write_text("\n".join(readme) + "\n", encoding="utf-8")
+    (out / firm / "README.md").write_text("\n".join(readme) + "\n", encoding="utf-8", newline="\n")
 
 
 def main():
@@ -358,7 +358,7 @@ Required parameter changes:
 One micro per sleeve is already about 1% of the $50k account. See
 `reports/prop-firms/Tradeify-50K-Growth-Futures/reports/stage_sizing.md` in the research
 repository for the per-sleeve 1R values and pass/payout odds.
-""", encoding="utf-8")
+""", encoding="utf-8", newline="\n")
 
     (out / "README.md").write_text("""# Plug-and-play set files
 
@@ -402,7 +402,7 @@ The sizing in these files is the minimum-lot analysis, not a percentage of
 balance: on XAUUSD the broker minimum is 0.01 lot and that alone risks more than
 a small percentage would allow. Treat the dollar column as the expected 1R, not a
 guaranteed stop loss.
-""", encoding="utf-8")
+""", encoding="utf-8", newline="\n")
     print("wrote", out)
 
 

@@ -1,0 +1,15 @@
+# Normalise line endings to LF in the repository and on every checkout.
+# The build runs on Linux (LF) and the trading machine mirrors this tree, so a
+# CRLF worktree copy would stop being byte-identical to the committed files.
+* text=auto eol=lf
+
+# Compiled experts and other binaries are never tracked; keep them byte-exact.
+*.ex5 binary
+*.ex4 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.zip binary
+*.pdf binary
+*.xlsx binary
