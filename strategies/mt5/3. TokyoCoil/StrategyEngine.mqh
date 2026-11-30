@@ -4557,9 +4557,15 @@ void TcSessionReset(datetime session)
 }
 int OnInit()
 {
-   if(EnableC3 ||
-      RiskMoney<0 || RiskPct<=0 || RiskPct>100 || BrakeN<1 || BrakeFloorR>=0)
-       return INIT_PARAMETERS_INCORRECT;
+   if(EnableC3 || RiskMoney<0 || BrakeN<1 || BrakeFloorR>=0 ||
+      (RiskMoney<=0.0 && (RiskPct<=0 || RiskPct>100)))
+   {
+      // Name the offending input: the journal only ever said "incorrect parameters".
+      // RiskPct is the only risk input used when RiskMoney=0, so it is validated only then.
+      PrintFormat("TC_INIT_FAIL invalid input: EnableC3=%d RiskMoney=%.2f RiskPct=%.3f BrakeN=%d BrakeFloorR=%.2f (need EnableC3=0, RiskMoney>=0, 0<RiskPct<=100 only when RiskMoney=0, BrakeN>=1, BrakeFloorR<0)",
+                  (int)EnableC3,RiskMoney,RiskPct,BrakeN,BrakeFloorR);
+      return INIT_PARAMETERS_INCORRECT;
+   }
    if(!MQLInfoInteger(MQL_TESTER) && AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
    {Print("TC_INIT_FAIL live mode requires a hedging account for strategy-owned positions");return INIT_PARAMETERS_INCORRECT;}
     trade.SetDeviationInPoints(DeviationPts);
@@ -4637,16 +4643,30 @@ void OnTick()
    // 23:00 NY: build the box, arm C1, decide C3 (only in the first 5 minutes, as Python needs the 23:00 bar)
    if(!done23 && mod >= 23 * 60 && mod < 23 * 60 + 5)
    {
-      if(NewsGuardEntryBlocked()) return;    // no new risk inside a known blackout or with no usable calendar
-      if(!MQLInfoInteger(MQL_TESTER) && !tcRecoveryReady)return;
+      // This five-minute window is the only moment C1 can arm, so a silent skip here looks
+      // exactly like an EA that never trades. State the decision once per session.
+      int cnt = 0;
+      string why = "";
+      if(!EnableC1) why = "c1 disabled";
+      else if(NewsGuardEntryBlocked()) why = "news blackout";   // no new risk inside a known blackout or with no usable calendar
+      else if(S1.pos_id != 0) why = "position already open";
+      else if(!MQLInfoInteger(MQL_TESTER) && !tcRecoveryReady) why = "recovery wait";
+      else if(!BoxOf(session, box_hi, box_lo, cnt) || !BoxValid(session, box_hi, box_lo, cnt)) why = "box not ready";
+      if(why != "")
+      {
+         static datetime said = 0;
+         static string lastWhy = "";
+         if(said != session) { said = session; lastWhy = ""; }
+         if(lastWhy != why) { lastWhy = why; PrintFormat("TC_WINDOW_SKIP %s session=%s", why, TimeToString(session, TIME_DATE)); }
+         return;
+      }
       if(MQLInfoInteger(MQL_TESTER)) done23 = true;
-      int cnt;
-      if(!BoxOf(session, box_hi, box_lo, cnt) || !BoxValid(session, box_hi, box_lo, cnt)) return;
       done23 = true;
       double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
       double pt = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
       // ---- C1
       TcArmC1(box_hi,box_lo,ask-bid);
+      PrintFormat("TC_WINDOW_ARMED hi=%.5f lo=%.5f spread=%.5f session=%s",box_hi,box_lo,ask-bid,TimeToString(session,TIME_DATE));
       // ---- C3
       if(EnableC3 && S3.pos_id == 0)
       {
@@ -4948,13 +4968,31 @@ void OnTick()
       if(tcLastLiveTick>0 && liveQuote.time-tcLastLiveTick>120) TcStartupReplay();
       tcLastLiveTick=liveQuote.time;
       datetime session=SessionOf(NYNow()),expiry=ServerFromNewYork(tcResumeSession+86400+3*3600);
-      if(tcResumePending && session==tcResumeSession && !NewsGuardEntryBlocked() &&
-         TcAllowLiveReplay(tcResumeState,tcLiveActiveSince,TimeCurrent(),expiry))
+      if(tcResumePending && session==tcResumeSession)
       {
-         tcResumePending=false;double high,low;int count;
-         if(BoxOf(session,high,low,count) && BoxValid(session,high,low,count)) TcArmC1(high,low,tcResumeSpread);
+         // A restart around 23:00 NY decides the day here, so a declined replay must say so.
+         string why="";
+         if(NewsGuardEntryBlocked()) why="news blackout";
+         else if(!TcAllowLiveReplay(tcResumeState,tcLiveActiveSince,TimeCurrent(),expiry)) why="quote outside replay window";
+         if(why!="")
+         {
+            static datetime resumeSaid=0;static string resumeWhy="";
+            if(resumeSaid!=session) {resumeSaid=session;resumeWhy="";}
+            if(resumeWhy!=why) {resumeWhy=why;PrintFormat("TC_RESUME_SKIP %s session=%s",why,TimeToString(session,TIME_DATE));}
+         }
+         else
+         {
+            tcResumePending=false;double high,low;int count;
+            if(BoxOf(session,high,low,count) && BoxValid(session,high,low,count))
+            {TcArmC1(high,low,tcResumeSpread);PrintFormat("TC_RESUME_ARMED session=%s",TimeToString(session,TIME_DATE));}
+            else PrintFormat("TC_RESUME_SKIP box not ready session=%s",TimeToString(session,TIME_DATE));
+         }
       }
-      if(session!=tcResumeSession || TimeCurrent()>=expiry) tcResumePending=false;
+      if(session!=tcResumeSession || TimeCurrent()>=expiry)
+      {
+         if(tcResumePending) PrintFormat("TC_RESUME_EXPIRED session=%s",TimeToString(tcResumeSession,TIME_DATE));
+         tcResumePending=false;
+      }
    }
    TcNewsGuard();                       // apply news actions; no network on ticks
    ResearchModelTick(); // Recovery, OCO and scheduled exits always run; entries gate in the executor.

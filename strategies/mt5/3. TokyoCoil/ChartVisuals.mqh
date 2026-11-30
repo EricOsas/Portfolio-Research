@@ -217,6 +217,23 @@ void TcRangePoint(string name,int index,datetime time,double price)
    TcVisualPoint(name,index,time,price);
 }
 bool TcRangeFill(datetime session,int direction,datetime &fill);
+// A live setup the EA will not trade is not painted: entries off, history wait, or the 23:00
+// window already declined with nothing in play.
+bool TcC1InPlay(datetime session)
+{
+   for(int p=PositionsTotal()-1;p>=0;p--)
+   {
+      ulong t=PositionGetTicket(p);
+      if(t>0 && PositionGetString(POSITION_SYMBOL)==_Symbol && (ulong)PositionGetInteger(POSITION_MAGIC)==MagicC1) return true;
+   }
+   for(int o=OrdersTotal()-1;o>=0;o--)
+   {
+      ulong t=OrderGetTicket(o);
+      if(t>0 && OrderGetString(ORDER_SYMBOL)==_Symbol && (ulong)OrderGetInteger(ORDER_MAGIC)==MagicC1) return true;
+   }
+   datetime fill=0;
+   return TcRangeFill(session,1,fill) || TcRangeFill(session,-1,fill);
+}
 void TcRangeLine(string name,datetime left,datetime right,double price,string tip,bool filled)
 {
    if(ObjectFind(0,name)<0)
@@ -246,6 +263,12 @@ void TcRangeDraw(datetime session)
    if(day.day_of_week==5 || day.day_of_week==6) return;
    datetime now=NYNow(),startNY=session+20*3600,endNY=session+23*3600;
    if(now<startNY) return;
+   if(session==SessionOf(now) &&
+      (!EnableC1 || (!MQLInfoInteger(MQL_TESTER) && !tcRecoveryReady) || (now>=endNY && !TcC1InPlay(session))))
+   {
+      string live=tcRangePrefix+TimeToString(session,TIME_DATE);
+      TcVisualDelete(live+".box");TcVisualDelete(live+".high");TcVisualDelete(live+".low");return;
+   }
    if(now>=endNY && !TcVisualQualifies(session))
    {
       string key=tcRangePrefix+TimeToString(session,TIME_DATE);
