@@ -34,6 +34,15 @@ and synced to both `set-files/` and `Documents/Portfolio/Set-Files`; only the he
 no lot moved. Audit and parity report live in
 `reports/prop-firms/The5ers-20K-Bootcamp/live/`.
 
+**Open: repo sources lag the terminal.** `strategies/mt5` is at the 2026-11-30 state; the compiled
+tree in `%APPDATA%\MetaQuotes\Terminal\D0E8209F...\MQL5\Experts` was rebuilt 2026-12-06 18:02-19:38
+with the day's panel/DPI work, the init timeframe-jump standard (`ChartSetSymbolPeriod` on every EA
+except `1. VaultBreak`) and a rewrite of TokyoCoil's pending-send path (GTC fallback, per-side retry,
+both-refused abort, fill history from 23:00 NY). That work is recorded only in
+`Documents/Strategies/Other/FVG Duo/AI-HANDOFF.md` (entries 2026-12-06, -b, -c). Until it is committed,
+GitHub does not describe the code the terminal compiles, and the TokyoCoil change is trading logic that
+the week-1 parity run did not cover.
+
 **Not changed.** No sleeve sizing, no `RiskMoney` on Open Drive (fixed 0.39 is the validated
 configuration), holdout 2024-01-01..2026-08-31 still frozen, `1. X9` untouched.
 
