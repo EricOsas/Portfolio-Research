@@ -2117,6 +2117,12 @@ Results are conditional on historical export distributions and the assumptions i
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
                             + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)"
                             + chr(10) + "- [Pre-configured EA set files](../../../set-files/The5ers-20K-Bootcamp/README.md)")
+            # Hand-written live notes live in live/; the CI rebuild must not drop their links.
+            for note in sorted((d / "live").glob("*.md")):
+                label = ("Week 1 live vs backtest" if "live-vs-backtest" in note.name
+                         else "Week 1 model audit" if "model-audit" in note.name
+                         else note.stem)
+                extra_links += chr(10) + f"- [{label}](live/{note.name})"
         if firm.startswith("Moneta"):
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
                             + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)"
