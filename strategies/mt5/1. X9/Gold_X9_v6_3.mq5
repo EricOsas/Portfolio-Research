@@ -172,7 +172,7 @@ int OnInit() {
    // while it differs the terminal reloads the EA, so the second pass falls through.
    if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_H1) ChartSetSymbolPeriod(0,_Symbol,PERIOD_H1);
    // The portfolio panel is the only chrome this chart needs.
-   if(!MQLInfoInteger(MQL_TESTER)) ChartSetInteger(0,CHART_SHOW_GRID,false);
+   ChartSetInteger(0,CHART_SHOW_GRID,false);
    SymInitOk = false;
    if(!X9AccountSupported())
    {
