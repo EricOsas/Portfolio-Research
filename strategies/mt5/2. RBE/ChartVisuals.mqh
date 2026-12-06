@@ -292,7 +292,7 @@ void Lbl(string name, int x, int y, string text, int fs, color clr)
 }
 
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int RB_MIN_WIDTH=170,RB_MAX_WIDTH=252,RB_PAD=9;
+const int RB_MAX_WIDTH=252,RB_PAD=9;
 int    rbPanelW=PW,rbPanelH=PH,rbContentW=0;
 bool   rbMeasureOk=true;
 string rbEmitted[];
@@ -473,7 +473,7 @@ void UpdatePanel(datetime now)
         rbPanelH=y-PY+2;
     }
     int titleW=RBWidth("Range Breakout EA",9)+44;
-    rbPanelW=(int)MathMax(RB_MIN_WIDTH,g_panelCollapsed ? titleW
+    rbPanelW=(int)(g_panelCollapsed ? titleW
         : (int)MathMin(RB_MAX_WIDTH,(int)MathMax(titleW,rbContentW+2*RB_PAD)));
     DrawPanel();
     RBDropRows();

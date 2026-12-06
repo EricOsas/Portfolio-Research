@@ -12,7 +12,7 @@ bool   gfPanelDirty=true, gfPanelCollapsed=false, gfPanelStarted=false, gfOldObj
 datetime gfPanelSecond=0;
 int    gfVisualWrites=0;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int GF_MIN_WIDTH=170,GF_MAX_WIDTH=252,GF_PAD=9;
+const int GF_MAX_WIDTH=252,GF_PAD=9;
 int    gfPanelW=300,gfPanelH=230,gfContentW=0;
 bool   gfMeasureOk=true;
 string gfEmitted[];
@@ -220,7 +220,7 @@ void GfPanelRefresh()
       gfPanelH=ry-y+2;
    }
    int titleW=GfWidth("Gotobi Fix v1.00 | "+_Symbol,9)+44;
-   gfPanelW=(int)MathMax(GF_MIN_WIDTH,gfPanelCollapsed ? titleW
+   gfPanelW=(int)(gfPanelCollapsed ? titleW
       : (int)MathMin(GF_MAX_WIDTH,(int)MathMax(titleW,gfContentW+2*GF_PAD)));
    GfDropRows();
    GfPanelFrame(x,y,gfPanelW,gfPanelCollapsed?hh:gfPanelH,hh);

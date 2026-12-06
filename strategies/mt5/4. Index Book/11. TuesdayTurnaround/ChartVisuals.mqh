@@ -4,7 +4,7 @@ string TTPrefix(){return "TT_"+IntegerToString((long)Magic)+"_";}
 bool TTVisualEnabled(){return ShowVisuals && (!MQLInfoInteger(MQL_TESTER)||MQLInfoInteger(MQL_VISUAL_MODE));}
 const int TT_PX=10,TT_PY=20,TT_PW=210,TT_PH=198,TT_HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool ttPanelCollapsed=false,ttPanelMeasureOk=true;
 int ttPanelWidth=TT_PW,ttPanelHeight=TT_PH,ttContentWidth=0;
 string ttEmitted[];
@@ -190,7 +190,7 @@ void TTUpdateVisuals(datetime now)
    {
       TTLabel("Title",TT_PY+8,TTName+" | "+TTRoot(),C'190,210,236',9);
       int titleWidth=TTWidth(TTName+" | "+TTRoot(),9)+44;
-      ttPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,titleWidth);
+      ttPanelWidth=(int)(titleWidth);
    }
    else
    {
@@ -220,7 +220,7 @@ void TTUpdateVisuals(datetime now)
       y=TTLabel("Status",y,ttStatus,C'190,180,120');
       ttPanelHeight=y-TT_PY+2;
       int title=TTWidth(TTName+" | "+TTRoot(),9)+44;
-      ttPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,(int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,ttContentWidth+2*PANEL_PAD)));
+      ttPanelWidth=(int)((int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,ttContentWidth+2*PANEL_PAD)));
    }
    TTDrawPanel();
    TTDropRows();

@@ -52,7 +52,7 @@ bool NBMVisualEnabled()
 }
 
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int NBMV_MIN_WIDTH = 170, NBMV_MAX_WIDTH = 252;
+const int NBMV_MAX_WIDTH = 252;
 int    nbmVPanelW = 210, nbmVPanelH = 120, nbmVContentW = 0;
 bool   nbmVMeasureOk = true;
 string nbmVEmitted[];
@@ -687,7 +687,7 @@ void NBMVPanel()
       y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "R" + IntegerToString(r), rows[r], 8, inks[r]);
    nbmVPanelH = y - NBMV_PY + 2;
    int titleW = NBMVWidth("Noise Band Momentum", 9) + 44;
-   nbmVPanelW = (int)MathMax(NBMV_MIN_WIDTH, (int)MathMin(NBMV_MAX_WIDTH,
+   nbmVPanelW = (int)((int)MathMin(NBMV_MAX_WIDTH,
       (int)MathMax(titleW, nbmVContentW + 2 * NBMV_PAD_X)));
    // Frame last: the rects must carry the size the wrapped text just asked for.
    int finalH = NBMVPanelHeight();

@@ -72,7 +72,7 @@ string FormatMoney(double amount)
 const int PX = 10, PY = 20, PH = 210, HH = 32;
 const int FVG_PANEL_BASE_WIDTH = 250;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int FVG_MIN_WIDTH = 170, FVG_MAX_WIDTH = 252, FVG_PAD = 9;
+const int FVG_MAX_WIDTH = 252, FVG_PAD = 9;
 int    fvgPanelH = PH, fvgPanelContentW = 0;
 string fvgPanelEmitted[];
 int fvgPanelWidth = FVG_PANEL_BASE_WIDTH;
@@ -309,7 +309,7 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    fvgPanelPosition = posStr;
    fvgPanelNet = todayNet;
    long chartWidth = ChartGetInteger(0, CHART_WIDTH_IN_PIXELS);
-   int availableWidth = (int)MathMax(FVG_MIN_WIDTH, chartWidth - PX - 8);
+   int availableWidth = (int)(chartWidth - PX - 8);
    fvgPanelMeasureOk = true;
    string rows[] = {
       "NY "+nyClockStr+" | "+_Symbol,
@@ -339,7 +339,7 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
       }
    }
    int titleW = FvgPanelWidth("FVG Duo", 9) + 44;
-   fvgPanelWidth = (int)MathMax(FVG_MIN_WIDTH, (int)MathMin((int)MathMin(FVG_MAX_WIDTH, availableWidth),
+   fvgPanelWidth = (int)((int)MathMin((int)MathMin(FVG_MAX_WIDTH, availableWidth),
       (int)MathMax(titleW, fvgPanelContentW + 2 * FVG_PAD)));
 
    bool panelPresent = ObjectFind(0, FvgPanelPrefix()+"BG") >= 0 &&

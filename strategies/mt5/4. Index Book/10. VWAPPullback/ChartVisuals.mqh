@@ -98,7 +98,7 @@ void VWPInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool vwpPanelCollapsed=false,vwpPanelRestack=false,vwpPanelMeasureOk=true;
 int vwpPanelWidth=PW,vwpPanelHeight=PH,vwpPanelContentWidth=0;
 string vwpPanelEmitted[];
@@ -287,7 +287,7 @@ void VWPPanelRows(datetime clock,string state,double adx,double nub)
       vwpPanelHeight=y-PY+2;
    }
    int title=VWPPanelWidth("VWAP Pullback",9)+44;
-   vwpPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,vwpPanelCollapsed ? title
+   vwpPanelWidth=(int)(vwpPanelCollapsed ? title
       : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,vwpPanelContentWidth+2*PANEL_PAD)));
    VWPPanelShell();
    VWPPanelDropRows();

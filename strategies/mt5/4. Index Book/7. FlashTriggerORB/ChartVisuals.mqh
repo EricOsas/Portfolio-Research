@@ -86,7 +86,7 @@ void FlashInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=215,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool flashPanelCollapsed=false,flashPanelRestack=false;
 bool flashPanelMeasureOk=true;
 int flashPanelWidth=PW,flashPanelHeight=PH,flashPanelContentWidth=0;
@@ -282,7 +282,7 @@ void FlashPanelRows(datetime clock,string state)
       flashPanelHeight=y-PY+2;
    }
    int title=FlashPanelWidth("Flash Trigger ORB",9)+44;
-   flashPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,flashPanelCollapsed ? title
+   flashPanelWidth=(int)(flashPanelCollapsed ? title
       : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,flashPanelContentWidth+2*PANEL_PAD)));
    FlashPanelShell();
    FlashPanelDropRows();

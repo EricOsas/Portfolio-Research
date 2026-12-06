@@ -96,7 +96,7 @@ void NQPInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool nqpPanelCollapsed=false,nqpPanelRestack=false;
 bool nqpPanelMeasureOk=true;
 int nqpPanelWidth=PW,nqpPanelHeight=PH,nqpPanelContentWidth=0;
@@ -286,7 +286,7 @@ void NQPPanelRows(datetime clock,string state,double adx,double nub)
       nqpPanelHeight=y-PY+2;
    }
    int title=NQPPanelWidth("NQ Precision",9)+44;
-   nqpPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,nqpPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,nqpPanelContentWidth+2*PANEL_PAD)));
+   nqpPanelWidth=(int)(nqpPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,nqpPanelContentWidth+2*PANEL_PAD)));
    NQPPanelShell();
    NQPPanelDropRows();
 }

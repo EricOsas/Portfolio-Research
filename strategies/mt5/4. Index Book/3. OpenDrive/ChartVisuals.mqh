@@ -8,7 +8,7 @@
 const string ODPFX = "ODP_";
 const int    OD_PX = 10, OD_PY = 20, OD_PW = 210, OD_PH = 220, OD_HH = 32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int    PANEL_MIN_WIDTH = 170, PANEL_MAX_WIDTH = 252, PANEL_PAD = 9;
+const int    PANEL_MAX_WIDTH = 252, PANEL_PAD = 9;
 int    g_panelW = OD_PW, g_panelH = OD_PH, g_panelContentW = 0;
 bool   g_panelMeasureOk = true;
 string g_panelEmitted[];
@@ -295,7 +295,7 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
       g_panelH = y - OD_PY + 2;
    }
    int titleW = OD_Width("OpenDrive NQ 9:30", 9) + 44;
-   g_panelW = (int)MathMax(PANEL_MIN_WIDTH, g_panelCollapsed ? titleW
+   g_panelW = (int)(g_panelCollapsed ? titleW
       : (int)MathMin(PANEL_MAX_WIDTH, (int)MathMax(titleW, g_panelContentW + 2 * PANEL_PAD)));
    RenderHUDShell();
    OD_DropRows();

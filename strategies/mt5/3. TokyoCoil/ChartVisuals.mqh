@@ -107,7 +107,7 @@ void TcPanelLabel(string suffix,int x,int y,string text,int size,color ink)
    TcVisualString(name,OBJPROP_FONT,"Segoe UI Semibold");TcVisualString(name,OBJPROP_TEXT,text);
 }
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int TC_MIN_WIDTH=170,TC_MAX_WIDTH=252,TC_PAD=9;
+const int TC_MAX_WIDTH=252,TC_PAD=9;
 int    tcPanelW=210,tcPanelH=222,tcContentW=0;
 bool   tcMeasureOk=true;
 string tcEmitted[];
@@ -293,7 +293,7 @@ void TcPanelRefresh()
       tcPanelH=ry-y+2;
    }
    int titleW=TcWidth("Tokyo Coil | "+_Symbol,9)+44;
-   tcPanelW=(int)MathMax(TC_MIN_WIDTH,tcPanelCollapsed ? titleW
+   tcPanelW=(int)(tcPanelCollapsed ? titleW
       : (int)MathMin(TC_MAX_WIDTH,(int)MathMax(titleW,tcContentW+2*TC_PAD)));
    TcPanelFrame(x,y,tcPanelW,tcPanelCollapsed?hh:tcPanelH,hh);
    TcDropRows();

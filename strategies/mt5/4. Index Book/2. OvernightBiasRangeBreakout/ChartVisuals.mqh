@@ -108,7 +108,7 @@ void OBRInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool obrPanelCollapsed=false,obrPanelRestack=false;
 bool obrPanelMeasureOk=true;
 int obrPanelWidth=PW,obrPanelHeight=PH,obrPanelContentWidth=0;
@@ -298,7 +298,7 @@ void OBRPanelRows(datetime clock,string state,double adx,double nub)
       obrPanelHeight=y-PY+2;
    }
    int title=OBRPanelWidth("Overnight Bias Breakout",9)+44;
-   obrPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,obrPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,obrPanelContentWidth+2*PANEL_PAD)));
+   obrPanelWidth=(int)(obrPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,obrPanelContentWidth+2*PANEL_PAD)));
    OBRPanelShell();
    OBRPanelDropRows();
 }

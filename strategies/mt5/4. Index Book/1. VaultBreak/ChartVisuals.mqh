@@ -86,7 +86,7 @@ void VBInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool vbPanelCollapsed=false,vbPanelRestack=false;
 bool vbPanelMeasureOk=true;
 int vbPanelWidth=PW,vbPanelHeight=PH,vbPanelContentWidth=0;
@@ -276,7 +276,7 @@ void VBPanelRows(datetime clock,string state,double adx,double nub)
       vbPanelHeight=y-PY+2;
    }
    int title=VBPanelWidth("Vault Break",9)+44;
-   vbPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,vbPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,vbPanelContentWidth+2*PANEL_PAD)));
+   vbPanelWidth=(int)(vbPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,vbPanelContentWidth+2*PANEL_PAD)));
    VBPanelShell();
    VBPanelDropRows();
 }

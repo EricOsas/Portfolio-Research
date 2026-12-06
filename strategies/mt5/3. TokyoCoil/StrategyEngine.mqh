@@ -4991,7 +4991,13 @@ int OnInit()
 {
    // The chart opens on the timeframe the model is defined on. It is set once, never again:
    // while it differs the terminal reloads the EA, so the second pass falls through.
-   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M5) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M5);
+   // Warm the M5 series first: the reload below spends its whole wait fetching history, so asking
+   // for a bar up front moves that cost into OnInit instead of leaving the chart mid-reload.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M5)
+   {
+      iTime(_Symbol,PERIOD_M5,1);
+      ChartSetSymbolPeriod(0,_Symbol,PERIOD_M5);
+   }
 #ifdef TC_BE_TEST
    if(!MQLInfoInteger(MQL_TESTER) || CandidateBETriggerR<=0 || CandidateCommissionRT<0) return INIT_PARAMETERS_INCORRECT;
 #endif

@@ -158,7 +158,10 @@ int PanelTextWidth(string text, int fontSize) {
     // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
     if (!TextSetFont("Segoe UI", fontSize) || !TextGetSize(text, width, height) || width == 0)
         return PanelDpi(StringLen(text) * fontSize);
-    return PanelDpi((int)width);
+    // Points, the same unit as OBJPROP_FONTSIZE, but TextGetSize under-reports on a scaled
+    // display: the painted run is wider than the measured box, so keep a char-count floor.
+    int estimate = PanelDpi(StringLen(text) * fontSize * 95 / 100);
+    return (int)MathMax((int)width, estimate);
 }
 
 void CreatePanelButton(string name, int x, int y, int w, int h, string text) {

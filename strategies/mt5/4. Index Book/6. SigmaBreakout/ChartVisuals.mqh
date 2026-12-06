@@ -85,7 +85,7 @@ void SigmaInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool sigmaPanelCollapsed=false,sigmaPanelRestack=false;
 bool sigmaPanelMeasureOk=true;
 int sigmaPanelWidth=PW,sigmaPanelHeight=PH,sigmaPanelContentWidth=0;
@@ -279,7 +279,7 @@ void SigmaPanelRows(datetime clock,string state)
       sigmaPanelHeight=y-PY+2;
    }
    int title=SigmaPanelWidth("Sigma Breakout",9)+44;
-   sigmaPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,sigmaPanelCollapsed ? title
+   sigmaPanelWidth=(int)(sigmaPanelCollapsed ? title
       : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,sigmaPanelContentWidth+2*PANEL_PAD)));
    SigmaPanelShell();
    SigmaPanelDropRows();
