@@ -599,6 +599,9 @@ bool UpdateWilderATR(const MqlRates &b1, const MqlRates &b2)
 //+------------------------------------------------------------------+
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M5) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M5);
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());
    if(ClkGaveUp()) {Print("OD_TESTER_CLOCK_INVALID: ",ClkNote());return INIT_FAILED;}

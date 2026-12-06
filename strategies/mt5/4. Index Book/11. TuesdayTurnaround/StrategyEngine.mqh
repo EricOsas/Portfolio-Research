@@ -4545,6 +4545,19 @@ bool TTBaseCloseDue(datetime server)
    if(Model==T1_OnePercentDrop || Model==T2_BearishLowIBS) return ttHeldSessions==0;
    return ttHeldSessions>=3;
 }
+// A new D1 bar is stamped at server midnight, but the first executable quote of that session can be hours
+// later: CME/index symbols print nothing between 00:00 and 01:00 server (the 17:00-18:00 New York
+// maintenance break), so a fixed "within a minute of the bar stamp" test never matches and the signal was
+// burned as stale. The window now ends one minute after the symbol's own first session start, which keeps
+// the same-day-restart guard without the futures gap.
+bool TTEntryWindowOpen(datetime barOpen,datetime now)
+{
+   if(barOpen<=0 || now<barOpen) return false;
+   MqlDateTime p;TimeToStruct(barOpen,p);
+   long from=0,to=0;int startSec=0;
+   if(SymbolInfoSessionTrade(_Symbol,(ENUM_DAY_OF_WEEK)p.day_of_week,0,from,to)) startSec=(int)from;
+   return (long)(now-barOpen)<=(long)startSec+60;
+}
 bool TTClockSelfTest()
 {
    return TTNewYorkAtOffset(D'2022.01.24 08:00',7*3600)==D'2022.01.24 01:00'
@@ -4609,7 +4622,7 @@ void TTReplayCompletedDays(datetime now)
    if(missed<1){TTRecoveryBlocked=true;ttStatus="Missing daily recovery history; entries blocked";return;}
    for(int shift=missed;shift>=1;shift--)
    {
-      TTProcessCompletedDay(now,shift,missed==1&&now-current<=60);
+      TTProcessCompletedDay(now,shift,missed==1&&TTEntryWindowOpen(current,now));
       ttCurrentD1=iTime(_Symbol,PERIOD_D1,shift-1);TTStateSave();
    }
 }
@@ -4653,6 +4666,7 @@ void TTManage(datetime now)
 }
 int OnInit()
 {
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_D1) ChartSetSymbolPeriod(0,_Symbol,PERIOD_D1);
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
    Magic=MagicBase+(ulong)Model;

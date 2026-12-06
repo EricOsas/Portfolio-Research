@@ -106,16 +106,100 @@ void TcPanelLabel(string suffix,int x,int y,string text,int size,color ink)
    TcVisualInt(name,OBJPROP_SELECTABLE,false);TcVisualInt(name,OBJPROP_HIDDEN,true);
    TcVisualString(name,OBJPROP_FONT,"Segoe UI Semibold");TcVisualString(name,OBJPROP_TEXT,text);
 }
-void TcPanelRefresh()
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int TC_MIN_WIDTH=170,TC_MAX_WIDTH=252,TC_PAD=9;
+int    tcPanelW=210,tcPanelH=222,tcContentW=0;
+bool   tcMeasureOk=true;
+string tcEmitted[];
+
+bool TcChrome(string tail)   // objects that exist whether or not rows are drawn
 {
-   if(!TcVisual())return;
-   datetime now=MQLInfoInteger(MQL_TESTER)?TimeCurrent():TimeTradeServer();
-   if(now<=0)now=TimeCurrent();
-   if(tcPanelSecond==now && !tcPanelDirty)return;
-   tcPanelSecond=now;
-   ulong writesBefore=tcVisualWrites;
-   const int x=10,y=20,w=210,h=222,hh=32;
-   int height=tcPanelCollapsed?hh:h;
+   return tail=="SHD2" || tail=="SHD1" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int TcTextWidth(string text,int size)
+{
+   if(!tcMeasureOk) return -1;
+   uint w=0,h=0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold",size) || !TextGetSize(text,w,h) || w==0)
+   {
+      tcMeasureOk=false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int TcWidth(string text,int size)
+{
+   int w=TcTextWidth(text,size);
+   int estimate = PanelDpi(StringLen(text) * size * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void TcPush(string &lines[],string text)
+{
+   int size=ArraySize(lines); ArrayResize(lines,size+1); lines[size]=text;
+}
+int TcWrap(string text,int size,string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines,0);
+   int limit=TC_MAX_WIDTH-2*TC_PAD;
+   string words[];
+   int n=StringSplit(text,(ushort)' ',words);
+   if(n<=0){TcPush(lines,text);return 1;}
+   string line="";
+   for(int i=0;i<n;i++)
+   {
+      string candidate=line==""?words[i]:line+" "+words[i];
+      if(TcWidth(candidate,size)<=limit){line=candidate;continue;}
+      if(line!=""){TcPush(lines,line);line="";}
+      string rest=words[i];
+      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut=StringLen(rest);
+         while(cut>1 && TcWidth(StringSubstr(rest,0,cut),size)>limit) cut--;
+         TcPush(lines,StringSubstr(rest,0,cut));
+         rest=StringSubstr(rest,cut);
+      }
+   }
+   if(line!="")TcPush(lines,line);
+   if(ArraySize(lines)==0)TcPush(lines,"");
+   return ArraySize(lines);
+}
+int TcRow(string key,int x,int y,string text,int size,color ink)
+{
+   string lines[];
+   int count=TcWrap(text,size,lines);
+   for(int i=0;i<count;i++)
+   {
+      string suffix=key+"_"+IntegerToString(i);
+      TcPanelLabel(suffix,x+TC_PAD,y,lines[i],size,ink);
+      tcContentW=(int)MathMax(tcContentW,TcWidth(lines[i],size));
+      TcPush(tcEmitted,tcPanelPrefix+suffix);
+      y += PanelDpi(size * 2 + 1);
+   }
+   if(ObjectFind(0,tcPanelPrefix+key+"_0")>=0) TcVisualString(tcPanelPrefix+key+"_0",OBJPROP_TOOLTIP,text);
+   return y+2;
+}
+void TcDropRows()
+{
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string name=ObjectName(0,i,-1,-1);
+      if(StringFind(name,tcPanelPrefix)!=0 || TcChrome(StringSubstr(name,StringLen(tcPanelPrefix)))) continue;
+      bool keep=false;
+      for(int j=0;j<ArraySize(tcEmitted);j++) if(tcEmitted[j]==name){keep=true;break;}
+      if(!keep) TcVisualDelete(name);
+   }
+}
+
+void TcPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called again once the rows fix the size
+{
    TcPanelRect("SHD2",x+5,y+5,w,height,C'6,6,6',C'6,6,6');
    TcPanelRect("SHD1",x+2,y+2,w,height,C'12,12,12',C'12,12,12');
    TcPanelRect("BG",x,y,w,height,clrBlack,C'52,68,92');
@@ -132,9 +216,24 @@ void TcPanelRefresh()
    TcVisualInt(button,OBJPROP_BORDER_COLOR,C'52,68,92');TcVisualInt(button,OBJPROP_STATE,false);
    TcVisualInt(button,OBJPROP_HIDDEN,true);TcVisualString(button,OBJPROP_FONT,"Segoe UI Semibold");
    TcVisualString(button,OBJPROP_TEXT,tcPanelCollapsed?"+":"-");
-   string rows[]={"SRV","CHART","HI","LO","SZ","BUY","SELL","POS","STOP","RISK","BRAKE","NEWS"};
-   if(tcPanelCollapsed)
-   {for(int i=0;i<ArraySize(rows);i++)TcVisualDelete(tcPanelPrefix+rows[i]);}
+}
+
+void TcPanelRefresh()
+{
+   if(!TcVisual())return;
+   datetime now=MQLInfoInteger(MQL_TESTER)?TimeCurrent():TimeTradeServer();
+   if(now<=0)now=TimeCurrent();
+   if(tcPanelSecond==now && !tcPanelDirty)return;
+   tcPanelSecond=now;
+   ulong writesBefore=tcVisualWrites;
+   const int x=10,y=20,hh=32;
+   int height=tcPanelCollapsed?hh:tcPanelH;
+   int w=tcPanelW;
+   ArrayResize(tcEmitted,0);
+   tcContentW=0;
+
+   TcPanelFrame(x,y,w,height,hh);
+   if(tcPanelCollapsed) { TcDropRows(); }
    else
    {
       datetime ny=NewYorkFromServer(now);double high=0,low=0;int count=0;
@@ -175,23 +274,29 @@ void TcPanelRefresh()
             long type=HistoryDealGetInteger(deal,DEAL_TYPE);
             if(type==DEAL_TYPE_BUY)buys++;else if(type==DEAL_TYPE_SELL)sells++;
          }
-      TcPanelLabel("SRV",x+8,y+40,"NY Time: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]",8,C'140,158,185');
+      int ry=y+40;
+      ry=TcRow("SRV",x,ry,"NY Time: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]",8,C'140,158,185');
       TcVisualDelete(tcPanelPrefix+"CHART");
-      TcPanelLabel("HI",x+8,y+59,"Range High: "+(range?DoubleToString(high,_Digits):"--"),8,C'120,210,150');
-      TcPanelLabel("LO",x+8,y+76,"Range Low: "+(range?DoubleToString(low,_Digits):"--"),8,C'210,100,100');
-      TcPanelLabel("SZ",x+8,y+93,"Range Size: "+(range?StringFormat("%.3f (%.2f%%)",high-low,(high-low)/high*100):"--"),8,C'140,158,185');
-      TcPanelLabel("BUY",x+8,y+112,"Buy Trades: "+(historyReady?IntegerToString(buys):"--"),8,C'120,210,150');
-      TcPanelLabel("SELL",x+112,y+112,"Sell Trades: "+(historyReady?IntegerToString(sells):"--"),8,C'210,100,100');
-      TcPanelLabel("POS",x+8,y+132,!tcRecoveryReady?"Recovery: history wait":!started?"Awaiting new range":forming?"Range forming":range?"Range locked":"Range unavailable",8,C'120,210,150');
-      TcPanelLabel("STOP",x+8,y+149,(position?direction:pending?"PENDING":"FLAT")+" | SL "+(stop>0?DoubleToString(stop,_Digits):"--"),8,C'210,100,100');
+      ry=TcRow("HI",x,ry,"Range High: "+(range?DoubleToString(high,_Digits):"--"),8,C'120,210,150');
+      ry=TcRow("LO",x,ry,"Range Low: "+(range?DoubleToString(low,_Digits):"--"),8,C'210,100,100');
+      ry=TcRow("SZ",x,ry,"Range Size: "+(range?StringFormat("%.3f (%.2f%%)",high-low,(high-low)/high*100):"--"),8,C'140,158,185');
+      ry=TcRow("TRD",x,ry,"Buy Trades: "+(historyReady?IntegerToString(buys):"--")+" | Sell Trades: "+(historyReady?IntegerToString(sells):"--"),8,C'120,210,150');
+      ry=TcRow("POS",x,ry,!tcRecoveryReady?"Recovery: history wait":!started?"Awaiting new range":forming?"Range forming":range?"Range locked":"Range unavailable",8,C'120,210,150');
+      ry=TcRow("STOP",x,ry,(position?direction:pending?"PENDING":"FLAT")+" | SL "+(stop>0?DoubleToString(stop,_Digits):"--"),8,C'210,100,100');
       string risk=RiskMoney>0?StringFormat("$%.2f",AccountInfoDouble(ACCOUNT_BALANCE)*BrakeRF(S1)):StringFormat("%.2f%%",BrakeRF(S1)*100);
-      TcPanelLabel("RISK",x+8,y+166,"Risk: "+risk+" | Exit 12:00 PM",8,C'140,200,240');
+      ry=TcRow("RISK",x,ry,"Risk: "+risk+" | Exit 12:00 PM",8,C'140,200,240');
       int n=MathMin(BrakeN,ArraySize(S1.closedR));double sum=0;
       for(int i=ArraySize(S1.closedR)-n;i<ArraySize(S1.closedR);i++)sum+=S1.closedR[i];
-      TcPanelLabel("BRAKE",x+8,y+183,StringFormat("Brake %s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,C'190,180,120');
+      ry=TcRow("BRAKE",x,ry,StringFormat("Brake %s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,C'190,180,120');
       string news=NewsGuardStatus();
-      TcPanelLabel("NEWS",x+8,y+200,"News guard " + news,8,NewsGuardEntryBlocked()?C'200,70,70':C'120,210,150');
+      ry=TcRow("NEWS",x,ry,"News guard " + news,8,NewsGuardEntryBlocked()?C'200,70,70':C'120,210,150');
+      tcPanelH=ry-y+2;
    }
+   int titleW=TcWidth("Tokyo Coil | "+_Symbol,9)+44;
+   tcPanelW=(int)MathMax(TC_MIN_WIDTH,tcPanelCollapsed ? titleW
+      : (int)MathMin(TC_MAX_WIDTH,(int)MathMax(titleW,tcContentW+2*TC_PAD)));
+   TcPanelFrame(x,y,tcPanelW,tcPanelCollapsed?hh:tcPanelH,hh);
+   TcDropRows();
    bool redraw=tcPanelDirty || tcVisualWrites!=writesBefore;tcPanelDirty=false;if(redraw)ChartRedraw(0);
 }
 void TcPanelStop()
@@ -217,23 +322,6 @@ void TcRangePoint(string name,int index,datetime time,double price)
    TcVisualPoint(name,index,time,price);
 }
 bool TcRangeFill(datetime session,int direction,datetime &fill);
-// A live setup the EA will not trade is not painted: entries off, history wait, or the 23:00
-// window already declined with nothing in play.
-bool TcC1InPlay(datetime session)
-{
-   for(int p=PositionsTotal()-1;p>=0;p--)
-   {
-      ulong t=PositionGetTicket(p);
-      if(t>0 && PositionGetString(POSITION_SYMBOL)==_Symbol && (ulong)PositionGetInteger(POSITION_MAGIC)==MagicC1) return true;
-   }
-   for(int o=OrdersTotal()-1;o>=0;o--)
-   {
-      ulong t=OrderGetTicket(o);
-      if(t>0 && OrderGetString(ORDER_SYMBOL)==_Symbol && (ulong)OrderGetInteger(ORDER_MAGIC)==MagicC1) return true;
-   }
-   datetime fill=0;
-   return TcRangeFill(session,1,fill) || TcRangeFill(session,-1,fill);
-}
 void TcRangeLine(string name,datetime left,datetime right,double price,string tip,bool filled)
 {
    if(ObjectFind(0,name)<0)
@@ -263,12 +351,6 @@ void TcRangeDraw(datetime session)
    if(day.day_of_week==5 || day.day_of_week==6) return;
    datetime now=NYNow(),startNY=session+20*3600,endNY=session+23*3600;
    if(now<startNY) return;
-   if(session==SessionOf(now) &&
-      (!EnableC1 || (!MQLInfoInteger(MQL_TESTER) && !tcRecoveryReady) || (now>=endNY && !TcC1InPlay(session))))
-   {
-      string live=tcRangePrefix+TimeToString(session,TIME_DATE);
-      TcVisualDelete(live+".box");TcVisualDelete(live+".high");TcVisualDelete(live+".low");return;
-   }
    if(now>=endNY && !TcVisualQualifies(session))
    {
       string key=tcRangePrefix+TimeToString(session,TIME_DATE);
@@ -367,9 +449,6 @@ void TcRangesFocus()
          latest=(datetime)MathMax(latest,ObjectGetInteger(0,name,OBJPROP_TIME,1));
    }
    if(latest<=0) return;
-   int shift=iBarShift(_Symbol,_Period,latest,false);
-   ChartSetInteger(0,CHART_AUTOSCROLL,false);
-   ChartNavigate(0,CHART_END,-MathMax(0,shift-30));
    ChartRedraw(0);
 }
 

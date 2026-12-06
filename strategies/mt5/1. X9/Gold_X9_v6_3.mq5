@@ -168,6 +168,11 @@ input bool   InpAllowMinLotOverride = true;              // Take the broker mini
 #include "ChartVisuals.mqh"
 
 int OnInit() {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_H1) ChartSetSymbolPeriod(0,_Symbol,PERIOD_H1);
+   // The portfolio panel is the only chrome this chart needs.
+   if(!MQLInfoInteger(MQL_TESTER)) ChartSetInteger(0,CHART_SHOW_GRID,false);
    SymInitOk = false;
    if(!X9AccountSupported())
    {
@@ -188,7 +193,6 @@ int OnInit() {
                      News_Impact, News_Window, News_Block_Modification ? "on" : "off",
                      News_Flatten_Before ? "on" : "off", News_Cancel_Pending ? "on" : "off");
    }
-   if (X9VisualMode()) ChartSetInteger(0, CHART_SHOW_GRID, false);
 
    TradeSym = Symbol();
    if(!StrategyLeaseAcquire((ulong)InpMagic))

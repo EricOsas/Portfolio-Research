@@ -1,3 +1,90 @@
+## Forty-third pass - 2026-12-02: X9 total-DD latch reset actually re-arms
+
+The persistent total-drawdown lock could not be released by changing
+`InpTotalDDResetID`, because `X9LoadTotalDDLatch()` initialised the comparison baseline to
+the **current input** instead of the ID that had latched the lock. Every restart therefore
+looked unchanged, even after the input was incremented.
+
+**Fix**
+
+- The latch now persists the reset ID that produced it alongside the flag
+  (`X9DD_<login>_<symbol>_<magic>_id`). On load the stored ID is the baseline; if the input
+  differs, the latch is cleared, the new ID is stored, and the release is logged.
+- `EvaluateDrawdownControls()` also stores the current ID on a breach and uses the stored ID
+  when an in-session input change is detected.
+- Existing latches have no stored ID and are treated as latched at 0, so a user who already
+  incremented the input will see the lock release on the next load.
+- Scope: `ExecutionRuntime.mqh` only. The latch flag still survives restarts; a drawdown that
+  is still above a configured **static** reference will re-latch by design.
+
+**Evidence**
+
+- `Gold_X9_v6_3.mq5`: `0 errors, 0 warnings`.
+- Forced-breach tester run (XAUUSD, static reference 200000, equity 100000):
+  `[X9_DD] TOTAL DD BREACH: Drop 50.00% >= Max 1.00% | ... | LatchedID=0`.
+- The strategy tester keeps global variables per run, so the cross-restart release itself
+  cannot be reproduced in the tester; the load path is compiled and source-verified.
+
+---
+## Forty-third pass - 2026-11-30/12-01: TokyoCoil risk guard, decision lines, broker refusals
+
+Silent branches kept turning "the EA does nothing" into guesswork: an input guard that refused a
+valid preset, an arming window that skipped without a word, a replay that declined quietly, and a
+pending placement whose broker refusal only CTrade mentioned.
+
+1. **Risk guard.** `TC_INIT_FAIL invalid input: EnableC3=0 RiskMoney=13.34 RiskPct=0.000 ...` exposed
+   a trap: `RiskPct` had to be `>0` even when `RiskMoney>0`, although
+   `rf = RiskMoney>0 ? RiskMoney/balance : RiskPct/100` never reads it. It is now validated only
+   when cash risk is off; a zero-risk configuration is still refused.
+2. **Decision lines.** Init prints the offending input and its range. The 23:00-23:05 NY arming
+   window prints `TC_WINDOW_ARMED hi/lo/spread` or one `TC_WINDOW_SKIP <reason>` per session
+   (`c1 disabled`, `news blackout`, `position already open`, `recovery wait`, `box not ready`). A
+   restart around 23:00 decides the day in the replay path, which prints `TC_RESUME_ARMED`,
+   `TC_RESUME_SKIP <reason>` or `TC_RESUME_EXPIRED`.
+3. **Visuals unchanged.** A valid setup draws its range box (forming, or historical when `BoxOf` and
+   `BoxValid` pass and the relative width is inside (0,1)) and its execution boxes, synthetic
+   hindsight fills included. Suppressing visuals for untraded sessions was tried on 2026-12-01 and
+   reverted: the chart is the study, the log carries the decision. No valid setup, no range.
+4. **A refused pending no longer retries itself to death.** The 2026.12.01 file was 4 477 lines and
+   4 467 of them were one repeated `CTrade::OrderSend: buy stop 0.49 USDJPYc at 159.735 sl:
+   159.555 [locked]`, from 05:00:00 to 06:01:00, roughly one per second: the reconciliation path
+   re-sent the refused leg on every tick, which is what pushed the rest of the journal out of the
+   Experts tab. `TcRetryableRetcode()` now separates transient answers (requote, price off, timeout,
+   connection, busy) that wait 30 s from final ones, which mark that side dead for the session
+   (`tcSendDead`). The whole day now reads five lines:
+   `TC_WINDOW_ARMED hi=159.72400 lo=159.55500 spread=0.01000 session=2026.11.30`,
+   `TC_ENTRY_FAILED side=BUY stop order=0 retcode=10028 detail=locked`,
+   `TC_ENTRY_FAILED side=SELL stop order=0 retcode=10028 detail=locked`,
+   `TC_PENDING_CONSUMED session=2026.11.30 reason=broker refused both pendings` (when both legs are
+   refused: one decisive line at 23:00 NY instead of an hour of silence), and `TC_SYMBOL_INFO` at
+   init naming the broker limits the refusal was about: `vol=min..max step=.. stops=.. freeze=..
+   exp=.. fill=.. trade=.. marg=..`.
+5. **The exact expiry is the one request Exness refused.** At 05:00:00.514 both C1 stops came back
+   10028 before any price could be the cause, while the 5%ers server took the same order on the same
+   bar. The remaining difference in the request is `ORDER_TIME_SPECIFIED` with the 03:00 NY expiry,
+   so a refused send is now retried once as `ORDER_TIME_GTC` (`TC_GTC_FALLBACK <side> first_rc=..
+   ok=.. last_rc=..`); `tcGtcMode` then keeps the reconcile comparing GTC geometry, and a modify
+   keeps GTC instead of converting it back and being refused again. The order is still cancelled by
+   the 03:00-17:00 NY sweep (`mod >= 3*60 && mod < 17*60`, `DeletePendings(MagicC1)`), which is
+   exactly what the expiry encoded, so the trade window does not change.
+5. **`TC_GTC_FALLBACK BUY first_rc=10028 ok=0 last_rc=10028` (2026.12.02 05:00:00.827, Exness).** The
+   expiry was not the cause: GTC comes back locked too. Exness ran USDJPY today (no `c` suffix) while
+   the 5%ers took the same stops on `USDJPY` with `10009`; the leftover `USDJPYc` chart and Exness'
+   own USDJPYc/symbol limits are the remaining suspect. A refusal now prints `TC_SYMBOL_LIMITS ord=..
+   exp=.. fill=.. stops=.. vol=min..max mode=..` once per session, so the next refusal is read against
+   what the server advertises. Do not guess further before that line arrives.
+7. **5%ers fill claim is now evidence.** 2026.12.02 05:00:00.145/.166 took both C1 stops (`640094118`,
+   `640094158`, `10009 done`) and 316 ms later `TC_PENDING_CONSUMED ... reason=confirmed broker fill`
+   deleted the opposite leg. `TcPendingFillState` returns 1 for an open C1 position *or* any C1
+   entry deal in the window, and it said nothing about which. It now prints
+   `TC_FILL_SEEN deal=.. t=.. px=.. vol=.. pos=..` and the consume line ends `pos=<ticket>` (0 = no
+   position), so a claim of a fill can be checked against the account history instead of inferred.
+   No news line was involved: a blackout blocks the arming and cancels with its own message. 5%ers journal confirms no fill: both stops were cancelled by the EA in ~300ms with no deal. `TcPendingFillState` now scans only from `session+23:00` and only `DEAL_TYPE_BUY/SELL` entry deals. Exness accepted a 0.01 and a 0.5 manual buy stop, so the 23:00 lock was transient; a 10027 lock now retries 60s apart, up to 5 tries, then dies with `TC_PENDING_GAVE_UP` and the same close-reconciliation.
+6. **Build.**
+   CLK-ADAPTER 1.14 identical. `StrategyEngine.mqh`, `ExecutionRuntime.mqh` and
+   `ChartVisuals.mqh` changed, so `TokyoCoil.ex5` is the only artefact to redeploy.
+
+
 ## Forty-second pass - 2026-11-29: NBM input layout, X9 headers, 24/5 CFD clock anchor for DE40
 
 NBM's user-facing inputs now follow the house layout, X9's section headers lost their `=====`

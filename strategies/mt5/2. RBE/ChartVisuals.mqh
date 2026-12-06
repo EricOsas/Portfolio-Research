@@ -291,15 +291,107 @@ void Lbl(string name, int x, int y, string text, int fs, color clr)
     if(ObjectGetString(0, name, OBJPROP_TEXT) != text) ObjectSetString(0, name, OBJPROP_TEXT, text);
 }
 
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int RB_MIN_WIDTH=170,RB_MAX_WIDTH=252,RB_PAD=9;
+int    rbPanelW=PW,rbPanelH=PH,rbContentW=0;
+bool   rbMeasureOk=true;
+string rbEmitted[];
+
+bool RBChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+    return tail=="SHD2" || tail=="SHD1" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int RBTextWidth(string text,int fs)
+{
+    if(!rbMeasureOk) return -1;
+    uint w=0,h=0;
+    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+    if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+    {
+        rbMeasureOk=false;
+        return -1;
+    }
+    return PanelDpi((int)w);
+}
+int RBWidth(string text,int fs)
+{
+    int w=RBTextWidth(text,fs);
+    int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void RBPush(string &lines[],string text)
+{
+    int size=ArraySize(lines); ArrayResize(lines,size+1); lines[size]=text;
+}
+int RBWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+{
+    ArrayResize(lines,0);
+    int limit=RB_MAX_WIDTH-2*RB_PAD;
+    string words[];
+    int n=StringSplit(text,(ushort)' ',words);
+    if(n<=0){RBPush(lines,text);return 1;}
+    string line="";
+    for(int i=0;i<n;i++)
+    {
+        string candidate=line==""?words[i]:line+" "+words[i];
+        if(RBWidth(candidate,fs)<=limit){line=candidate;continue;}
+        if(line!=""){RBPush(lines,line);line="";}
+        string rest=words[i];
+        while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+        {
+            int cut=StringLen(rest);
+            while(cut>1 && RBWidth(StringSubstr(rest,0,cut),fs)>limit) cut--;
+            RBPush(lines,StringSubstr(rest,0,cut));
+            rest=StringSubstr(rest,cut);
+        }
+    }
+    if(line!="")RBPush(lines,line);
+    if(ArraySize(lines)==0)RBPush(lines,"");
+    return ArraySize(lines);
+}
+int RBRow(string key,string text,int fs,color clr,int y)
+{
+    string lines[];
+    int count=RBWrap(text,fs,lines);
+    for(int i=0;i<count;i++)
+    {
+        string name=PPFX+key+"_"+IntegerToString(i);
+        Lbl(name,PX+RB_PAD,y,lines[i],fs,clr);
+        rbContentW=(int)MathMax(rbContentW,RBWidth(lines[i],fs));
+        RBPush(rbEmitted,name);
+        y += PanelDpi(fs * 2 + 1);
+    }
+    if(ObjectFind(0,PPFX+key+"_0")>=0) ObjectSetString(0,PPFX+key+"_0",OBJPROP_TOOLTIP,text);
+    return y+2;
+}
+void RBDropRows()
+{
+    for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+    {
+        string name=ObjectName(0,i,-1,-1);
+        if(StringFind(name,PPFX)!=0 || RBChrome(StringSubstr(name,StringLen(PPFX)))) continue;
+        bool keep=false;
+        for(int j=0;j<ArraySize(rbEmitted);j++) if(rbEmitted[j]==name){keep=true;break;}
+        if(!keep) ObjectDelete(0,name);
+    }
+}
+
 void DrawPanel()
 {
     if(!CanPanel()) return;
-    int height=g_panelCollapsed ? HH : PH;
-    Rect(PPFX+"SHD2", PX+5, PY+5, PW, height, C'6,6,6',    C'6,6,6');
-    Rect(PPFX+"SHD1", PX+2, PY+2, PW, height, C'12,12,12', C'12,12,12');
-    Rect(PPFX+"BG",   PX,   PY,   PW, height, clrBlack,    C'52,68,92');
-    Rect(PPFX+"HDR",  PX,   PY,   PW, HH, C'18,22,28', C'52,68,92');
-    Rect(PPFX+"HAIR", PX,   PY+HH, PW, 1, C'52,68,92', C'52,68,92');
+    int height=g_panelCollapsed ? HH : rbPanelH;
+    Rect(PPFX+"SHD2", PX+5, PY+5, rbPanelW, height, C'6,6,6',    C'6,6,6');
+    Rect(PPFX+"SHD1", PX+2, PY+2, rbPanelW, height, C'12,12,12', C'12,12,12');
+    Rect(PPFX+"BG",   PX,   PY,   rbPanelW, height, clrBlack,    C'52,68,92');
+    Rect(PPFX+"HDR",  PX,   PY,   rbPanelW, HH, C'18,22,28', C'52,68,92');
+    Rect(PPFX+"HAIR", PX,   PY+HH, rbPanelW, 1, C'52,68,92', C'52,68,92');
     Lbl(PPFX+"TTL",   PX+8, PY+8, "Range Breakout EA", 9, C'190,210,236');
     string button=PPFX+"BTN";
     if(ObjectFind(0,button)<0)
@@ -316,7 +408,7 @@ void DrawPanel()
         ObjectSetInteger(0,button,OBJPROP_BGCOLOR,(long)C'18,22,28');
         ObjectSetInteger(0,button,OBJPROP_BORDER_COLOR,(long)C'52,68,92');
     }
-    int bxr = PX+PW-29;
+    int bxr = PX+rbPanelW-29;
     if((int)ObjectGetInteger(0,button,OBJPROP_XDISTANCE)!=bxr) ObjectSetInteger(0,button,OBJPROP_XDISTANCE,bxr);
     if((int)ObjectGetInteger(0,button,OBJPROP_YDISTANCE)!=PY+5) ObjectSetInteger(0,button,OBJPROP_YDISTANCE,PY+5);
     if(ObjectGetInteger(0,button,OBJPROP_STATE)!=0) ObjectSetInteger(0,button,OBJPROP_STATE,false);
@@ -324,8 +416,8 @@ void DrawPanel()
     if(ObjectGetString(0,button,OBJPROP_TEXT)!=btxt) ObjectSetString(0,button,OBJPROP_TEXT,btxt);
     if(g_panelCollapsed)
     {
-        string rows[]={"SRV","HI","LO","SZ","BUY","SEL","CST","COV","SL"};
-        for(int i=0;i<ArraySize(rows);i++) ObjectDelete(0,PPFX+rows[i]);
+        ArrayResize(rbEmitted,0);
+        RBDropRows();
     }
 }
 
@@ -351,8 +443,6 @@ string RBENYClock(datetime serverNow)
 void UpdatePanel(datetime now)
 {
     if(!CanPanel()) return;
-    if(ObjectFind(0, PPFX+"BG") < 0) DrawPanel();
-    if(g_panelCollapsed) return;
 
     double sz   = (g_rngHi > 0 && g_rngLo > 0) ? g_rngHi - g_rngLo : 0;
     double pct  = (g_rngHi > 0 && sz > 0) ? sz / g_rngHi * 100.0 : 0;
@@ -367,16 +457,26 @@ void UpdatePanel(datetime now)
     double costPerLot = RBECostCashPerLot();
     string costS = StringFormat("Cost/lot: $%.2f %s", costPerLot, RBECommissionObserved() ? "(obs)" : "(est)");
 
-    int x = PX + 8;
-    Lbl(PPFX+"SRV",  x, PY+40,  "NY Time: " + nyClock + " [" + TimeToString(now, TIME_MINUTES|TIME_SECONDS) + "]", 8, C'140,158,185');
-    Lbl(PPFX+"HI",   x, PY+59,  "Range High: "   + hi,                       8, C'120,210,150');
-    Lbl(PPFX+"LO",   x, PY+76,  "Range Low: "    + lo,                       8, C'210,100,100');
-    Lbl(PPFX+"SZ",   x, PY+93,  "Range Size: "   + szs,                      8, C'140,158,185');
-    Lbl(PPFX+"BUY",  x,      PY+112, "Buy Trades: "  + IntegerToString(g_dayBuy),  8, C'120,210,150');
-    Lbl(PPFX+"SEL",  x+104,  PY+112, "Sell Trades: " + IntegerToString(g_daySell), 8, C'210,100,100');
-    Lbl(PPFX+"CST",  x,      PY+132, costS,                                        8, C'140,200,240');
-    Lbl(PPFX+"COV",  x,      PY+149, Use_Cost_Covered_Stops ? "BE/Trail: cost-covered" : "BE/Trail: entry", 8, C'190,180,120');
-    Lbl(PPFX+"SL",   x,      PY+166, sls,                                         8, C'200,70,70');
+    ArrayResize(rbEmitted,0);
+    rbContentW=0;
+    if(!g_panelCollapsed)
+    {
+        int y=PY+40;
+        y=RBRow("SRV","NY Time: "+nyClock+" ["+TimeToString(now, TIME_MINUTES|TIME_SECONDS)+"]",8,C'140,158,185',y);
+        y=RBRow("HI","Range High: "+hi,8,C'120,210,150',y);
+        y=RBRow("LO","Range Low: "+lo,8,C'210,100,100',y);
+        y=RBRow("SZ","Range Size: "+szs,8,C'140,158,185',y);
+        y=RBRow("TRD","Buy Trades: "+IntegerToString(g_dayBuy)+" | Sell Trades: "+IntegerToString(g_daySell),8,C'120,210,150',y);
+        y=RBRow("CST",costS,8,C'140,200,240',y);
+        y=RBRow("COV",Use_Cost_Covered_Stops ? "BE/Trail: cost-covered" : "BE/Trail: entry",8,C'190,180,120',y);
+        y=RBRow("SL",sls,8,C'200,70,70',y);
+        rbPanelH=y-PY+2;
+    }
+    int titleW=RBWidth("Range Breakout EA",9)+44;
+    rbPanelW=(int)MathMax(RB_MIN_WIDTH,g_panelCollapsed ? titleW
+        : (int)MathMin(RB_MAX_WIDTH,(int)MathMax(titleW,rbContentW+2*RB_PAD)));
+    DrawPanel();
+    RBDropRows();
 
     static string sig = "";
     string ns = srv + hi + lo + IntegerToString(g_dayBuy + g_daySell) + DoubleToString(costPerLot, 2);

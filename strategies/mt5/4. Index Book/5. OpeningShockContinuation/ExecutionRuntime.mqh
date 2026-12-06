@@ -2110,6 +2110,9 @@ void OSRuntimeFilled(int side,double stop,double friction)
 void OnTimer()
 {
    if(MQLInfoInteger(MQL_TESTER)) return;
+   // Objects created before the chart window is live never paint; recreate the panel once.
+   static bool panelFirstPaint=false;
+   if(!panelFirstPaint){panelFirstPaint=true;ObjectsDeleteAll(0,OSPanelPrefix());}
    NewsGuardPoll();
    // Record a verified pre-release flatten desire before any transport/UI gate.
    OSNewsWantCapture();

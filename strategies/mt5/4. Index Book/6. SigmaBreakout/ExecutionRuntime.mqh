@@ -1999,12 +1999,9 @@ bool SigmaRuntimeHistoryReady()
    MqlRates warm[];
    datetime from=SigmaSessionTime(SigmaDay(TimeCurrent()))-(Model==SigmaBreakout ? 3600 : 0);
    int minutes=CopyRates(_Symbol,PERIOD_M1,from,TimeCurrent(),warm);
-   bool ready=source>0 && minutes>0 && SeriesInfoInteger(_Symbol,PERIOD_M1,SERIES_SYNCHRONIZED)
-      && (Model==VaultBreak || BarsCalculated(adxHandle)>=ADXPeriod+2);
-   double atr[],adx[];
+   bool ready=source>0 && minutes>0 && SeriesInfoInteger(_Symbol,PERIOD_M1,SERIES_SYNCHRONIZED);
    double sessionMean=0;
    if(ready) ready=SigmaSessionATRMean(SigmaDay(TimeCurrent()),sessionMean);
-   if(ready && Model!=VaultBreak) ready=CopyBuffer(adxHandle,0,1,2,adx)==2;
    if(!ready)
    {
       static bool announced=false;
@@ -2111,6 +2108,9 @@ void SigmaRuntimeFilled(int side,double stop,double friction)
 void OnTimer()
 {
    if(MQLInfoInteger(MQL_TESTER)) return;
+   // Objects created before the chart window is live never paint; recreate the panel once.
+   static bool panelFirstPaint=false;
+   if(!panelFirstPaint){panelFirstPaint=true;ObjectsDeleteAll(0,SigmaPanelPrefix());}
    NewsGuardPoll();
    // Record a verified pre-release flatten desire before any transport/UI gate.
    SigmaNewsWantCapture();

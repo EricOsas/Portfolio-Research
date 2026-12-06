@@ -4562,7 +4562,7 @@ int OnInit()
    {
       // Name the offending input: the journal only ever said "incorrect parameters".
       // RiskPct is the only risk input used when RiskMoney=0, so it is validated only then.
-      PrintFormat("TC_INIT_FAIL invalid input: EnableC3=%d RiskMoney=%.2f RiskPct=%.3f BrakeN=%d BrakeFloorR=%.2f (need EnableC3=0, RiskMoney>=0, 0<RiskPct<=100 only when RiskMoney=0, BrakeN>=1, BrakeFloorR<0)",
+      PrintFormat("TC_INIT_FAIL inputs: EnableC3=%d RiskMoney=%.2f RiskPct=%.3f BrakeN=%d BrakeFloorR=%.2f",
                   (int)EnableC3,RiskMoney,RiskPct,BrakeN,BrakeFloorR);
       return INIT_PARAMETERS_INCORRECT;
    }
@@ -4570,6 +4570,13 @@ int OnInit()
    {Print("TC_INIT_FAIL live mode requires a hedging account for strategy-owned positions");return INIT_PARAMETERS_INCORRECT;}
     trade.SetDeviationInPoints(DeviationPts);
    trade.SetTypeFillingBySymbol(_Symbol);
+    // A refused pending is a broker answer about these limits, so name them once at start.
+    PrintFormat("TC_SYMBOL_INFO vol=%.2f..%.2f step=%.2f stops=%d freeze=%d exp=%d fill=%d trade=%d marg=%d",
+                SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN),SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX),
+                SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),
+                SymbolInfoInteger(_Symbol,SYMBOL_TRADE_FREEZE_LEVEL),SymbolInfoInteger(_Symbol,SYMBOL_EXPIRATION_MODE),
+                SymbolInfoInteger(_Symbol,SYMBOL_FILLING_MODE),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_MODE),
+                AccountInfoInteger(ACCOUNT_MARGIN_MODE));
    S1.magic = MagicC1; S1.name = "C1"; S1.pos_id = 0;
    S3.magic = MagicC3; S3.name = "C3"; S3.pos_id = 0;
    if(!StrategyLeaseAcquire((ulong)MagicC1))return INIT_FAILED;
@@ -4755,7 +4762,7 @@ void TcConsumePending(datetime session,string reason)
    tcPendingConsumed=true;tcResumePending=false;
    StrategyPersist(TcConsumedKey(session),1);GlobalVariablesFlush();
    DeletePendings(MagicC1);
-   PrintFormat("TC_PENDING_CONSUMED session=%s reason=%s",TimeToString(session,TIME_DATE),reason);
+   PrintFormat("TC_PENDING_CONSUMED session=%s reason=%s last_send_retcode=%u pos=%I64u",TimeToString(session,TIME_DATE),reason,tcLastSendFail,S1.pos_id);
 }
 bool TcPendingHistorySafe(datetime session,double high,double low,double buy,double sell,datetime now)
 {
@@ -4773,12 +4780,26 @@ bool TcPendingHistorySafe(datetime session,double high,double low,double buy,dou
 int TcPendingFillState(datetime session,datetime now)
 {
    ulong ticket;if(PositionOf(MagicC1,ticket))return 1;
-   if(!HistorySelect(ServerFromNewYork(session),now))return -1; // Retry unknown history; never assume a fill or permit a replacement.
+   datetime from=ServerFromNewYork(session+23*3600); // a C1 fill cannot predate the arming
+   if(from<=0 || !HistorySelect(from,now))return -1; // Retry unknown history; never assume a fill or permit a replacement.
    for(int i=0;i<HistoryDealsTotal();i++)
    {
       ulong d=HistoryDealGetTicket(i);
+      long dt=HistoryDealGetInteger(d,DEAL_TYPE);
+      if(dt!=DEAL_TYPE_BUY && dt!=DEAL_TYPE_SELL)continue;
       if(HistoryDealGetString(d,DEAL_SYMBOL)==_Symbol && HistoryDealGetInteger(d,DEAL_MAGIC)==MagicC1 &&
-         HistoryDealGetInteger(d,DEAL_ENTRY)==DEAL_ENTRY_IN)return 1;
+      HistoryDealGetInteger(d,DEAL_ENTRY)==DEAL_ENTRY_IN)
+   {
+      if(!tcFillSeenPrinted)
+      {
+         tcFillSeenPrinted=true;
+         PrintFormat("TC_FILL_SEEN deal=%I64u t=%s px=%.3f vol=%.2f pos=%I64u",d,
+                     TimeToString(HistoryDealGetInteger(d,DEAL_TIME),TIME_DATE|TIME_SECONDS),
+                     HistoryDealGetDouble(d,DEAL_PRICE),HistoryDealGetDouble(d,DEAL_VOLUME),
+                     HistoryDealGetInteger(d,DEAL_POSITION_ID));
+      }
+      return 1;
+   }
    }
    return 0;
 }
@@ -4796,6 +4817,8 @@ void TcLivePendingReconcile()
    {
       tcPendingSession=session;tcPendingConsumed=GlobalVariableCheck(TcConsumedKey(session));tcPendingDirty=true;
       tcPendingSubmitted[0]=0;tcPendingSubmitted[1]=0;
+      tcSendFailCode[0]=0;tcSendFailCode[1]=0;tcSendRetryAt[0]=0;tcSendRetryAt[1]=0;
+      tcSendDead[0]=false;tcSendDead[1]=false;tcGtcMode=false;tcSymLimitsPrinted=false;tcSendTries[0]=0;tcSendTries[1]=0;
       tcNativeTriggerTicket=0;
    }
    if(!tcRecoveryReady)return;
@@ -4810,6 +4833,8 @@ void TcLivePendingReconcile()
       tcNativeTriggerTicket=0;TcConsumePending(session,"native trigger settled; level consumed");return;
    }
    if(tcPendingConsumed){DeletePendings(MagicC1);return;}
+    // Both legs refused: say so once and close the session instead of waiting for the breakout.
+    if(tcSendDead[0] && tcSendDead[1]){TcConsumePending(session,"broker refused both pendings");return;}
    if(!TcPendingWindow(quote.time,lock,expiry,false,false))return;
    for(int side=0;side<2;side++)
    {
@@ -4876,13 +4901,14 @@ void TcLivePendingReconcile()
          if(!OrderSelect(ticket))return;
          bool sameGeometry=TcPendingMatches(OrderGetDouble(ORDER_PRICE_OPEN),desired[side],_Point) &&
             TcPendingMatches(OrderGetDouble(ORDER_SL),stops[side],_Point) && OrderGetDouble(ORDER_TP)==0 &&
-            OrderGetInteger(ORDER_TYPE_TIME)==ORDER_TIME_SPECIFIED && OrderGetInteger(ORDER_TIME_EXPIRATION)==expiry;
+            (tcGtcMode ? OrderGetInteger(ORDER_TYPE_TIME)==ORDER_TIME_GTC
+                       : (OrderGetInteger(ORDER_TYPE_TIME)==ORDER_TIME_SPECIFIED && OrderGetInteger(ORDER_TIME_EXPIRATION)==expiry));
          int action=TcPendingAction(true,lots,TcPendingMatches(OrderGetDouble(ORDER_VOLUME_CURRENT),lots,step),sameGeometry);
          if(action==0)continue;
          if(action==2)
          {
             if(NewsGuardModifyPaused(News_Block_Modification)) return;
-            if(!trade.OrderModify(ticket,desired[side],stops[side],0,ORDER_TIME_SPECIFIED,expiry,0) || trade.ResultRetcode()!=TRADE_RETCODE_DONE)return;
+            if(!trade.OrderModify(ticket,desired[side],stops[side],0,tcGtcMode?ORDER_TIME_GTC:ORDER_TIME_SPECIFIED,tcGtcMode?0:expiry,0) || trade.ResultRetcode()!=TRADE_RETCODE_DONE)return;
             continue;
          }
          // Volume replacement creates new risk; a zero-risk cancellation remains protective.
@@ -4897,9 +4923,33 @@ void TcLivePendingReconcile()
       if(!SymbolInfoTick(_Symbol,quote) || quote.time>=expiry)return;
       if(quote.ask>=desired[0] || quote.bid<=desired[1]){TcConsumePending(session,"gap during reconciliation");return;}
       if(NewsGuardEntryBlocked()) return;
+      if(tcSendDead[side]) return;                 // broker refused this side; one line said why
+      if(tcSendRetryAt[side]>quote.time) return;    // transient refusal: wait before the next try
       bool sent=side==0?trade.BuyStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_SPECIFIED,expiry,"TokyoCoil C1"):
                         trade.SellStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_SPECIFIED,expiry,"TokyoCoil C1");
-      if(!sent || (trade.ResultRetcode()!=TRADE_RETCODE_DONE && trade.ResultRetcode()!=TRADE_RETCODE_PLACED))return;
+      if(!sent && tcSendTries[side]==0)
+      {
+         uint firstRc=trade.ResultRetcode();
+         sent=side==0?trade.BuyStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_GTC,0,"TokyoCoil C1"):
+                     trade.SellStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_GTC,0,"TokyoCoil C1");
+         if(sent) tcGtcMode=true;
+         PrintFormat("TC_GTC_FALLBACK %s first_rc=%u ok=%d last_rc=%u",side==0?"BUY":"SELL",firstRc,(int)sent,trade.ResultRetcode());
+      }
+      if(!sent || (trade.ResultRetcode()!=TRADE_RETCODE_DONE && trade.ResultRetcode()!=TRADE_RETCODE_PLACED))
+      {
+         uint code=trade.ResultRetcode();
+         tcSendRetryAt[side]=quote.time+30;
+         if(code!=tcSendFailCode[side])
+         {
+            tcSendFailCode[side]=code;
+            PrintFormat("TC_PENDING_SEND_FAIL %s lots=%.2f px=%.5f sl=%.5f rc=%u %s",
+                        side==0?"BUY":"SELL",lots,desired[side],stops[side],code,trade.ResultRetcodeDescription());
+         }
+         TcNoteEntryFail(side,code);
+         return;
+      }
+      if(tcSendFailCode[side]!=0)
+      {tcSendFailCode[side]=0;PrintFormat("TC_PENDING_SEND_OK %s",side==0?"BUY":"SELL");}
       tcPendingSubmitted[side]=trade.ResultOrder();
       if(tcPendingSubmitted[side]==0){TcConsumePending(session,"accepted order identity unavailable");return;}
    }
@@ -4939,6 +4989,9 @@ void TcStartupReplay()
 }
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M5) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M5);
 #ifdef TC_BE_TEST
    if(!MQLInfoInteger(MQL_TESTER) || CandidateBETriggerR<=0 || CandidateCommissionRT<0) return INIT_PARAMETERS_INCORRECT;
 #endif

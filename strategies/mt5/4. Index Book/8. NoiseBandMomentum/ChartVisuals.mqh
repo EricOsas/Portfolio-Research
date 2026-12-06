@@ -51,7 +51,100 @@ bool NBMVisualEnabled()
    return(ShowVisuals && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)));
 }
 
-int NBMVPanelHeight() { return(nbmVCollapsed ? NBMV_HH : NBMV_HH + NBMV_ROWS * NBMV_ROW_H + 10); }
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int NBMV_MIN_WIDTH = 170, NBMV_MAX_WIDTH = 252;
+int    nbmVPanelW = 210, nbmVPanelH = 120, nbmVContentW = 0;
+bool   nbmVMeasureOk = true;
+string nbmVEmitted[];
+
+bool NBMVChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail == "SHADOW" || tail == "BG" || tail == "HDR" || tail == "TTL" || tail == "BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int NBMVTextWidth(string text, int fs)
+{
+   if(!nbmVMeasureOk) return -1;
+   uint w = 0, h = 0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold", fs) || !TextGetSize(text, w, h) || w == 0)
+   {
+      nbmVMeasureOk = false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int NBMVWidth(string text, int fs)
+{
+   int w = NBMVTextWidth(text, fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void NBMVPush(string &lines[], string text)
+{
+   int size = ArraySize(lines); ArrayResize(lines, size + 1); lines[size] = text;
+}
+int NBMVWrap(string text, int fs, string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines, 0);
+   int limit = NBMV_MAX_WIDTH - 2 * NBMV_PAD_X;
+   string words[];
+   int n = StringSplit(text, (ushort)' ', words);
+   if(n <= 0) { NBMVPush(lines, text); return 1; }
+   string line = "";
+   for(int i = 0; i < n; i++)
+   {
+      string candidate = (line == "") ? words[i] : line + " " + words[i];
+      if(NBMVWidth(candidate, fs) <= limit) { line = candidate; continue; }
+      if(line != "") { NBMVPush(lines, line); line = ""; }
+      string rest = words[i];
+      while(StringLen(rest) > 0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut = StringLen(rest);
+         while(cut > 1 && NBMVWidth(StringSubstr(rest, 0, cut), fs) > limit) cut--;
+         NBMVPush(lines, StringSubstr(rest, 0, cut));
+         rest = StringSubstr(rest, cut);
+      }
+   }
+   if(line != "") NBMVPush(lines, line);
+   if(ArraySize(lines) == 0) NBMVPush(lines, "");
+   return ArraySize(lines);
+}
+int NBMVRow(int x, int y, string key, string text, int fs, color ink)
+{
+   string lines[];
+   int count = NBMVWrap(text, fs, lines);
+   for(int i = 0; i < count; i++)
+   {
+      string name = NBMVPrefix() + "PANEL_" + key + "_" + IntegerToString(i);
+      NBMVText(name, x, y, lines[i], fs, ink);
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, text);
+      nbmVContentW = (int)MathMax(nbmVContentW, NBMVWidth(lines[i], fs));
+      NBMVPush(nbmVEmitted, name);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   return y + 2;
+}
+void NBMVDropRows()
+{
+   string prefix = NBMVPrefix() + "PANEL_";
+   for(int i = ObjectsTotal(0, -1, -1) - 1; i >= 0; i--)
+   {
+      string name = ObjectName(0, i, -1, -1);
+      if(StringFind(name, prefix) != 0 || NBMVChrome(StringSubstr(name, StringLen(prefix)))) continue;
+      bool keep = false;
+      for(int j = 0; j < ArraySize(nbmVEmitted); j++) if(nbmVEmitted[j] == name) { keep = true; break; }
+      if(!keep) ObjectDelete(0, name);
+   }
+}
+
+int NBMVPanelHeight() { return(nbmVCollapsed ? NBMV_HH : nbmVPanelH); }
 
 void NBMVRectLabel(const string name, const int x, const int y, const int w, const int h,
                    const color bg, const color border)
@@ -475,10 +568,12 @@ bool NBMVWindowOver(const int minute)
 void NBMVPanel()
 {
    string p = NBMVPrefix() + "PANEL_";
+   ArrayResize(nbmVEmitted, 0);
+   nbmVContentW = 0;
    int height = NBMVPanelHeight();
-   NBMVRectLabel(p + "SHADOW", NBMV_PX + 3, NBMV_PY + 3, NBMV_PW, height, C'6,8,10', C'6,8,10');
-   NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, NBMV_PW, height, NBMV_BG, NBMV_EDGE);
-   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, NBMV_PW, NBMV_HH, C'18,22,28', NBMV_EDGE);
+   NBMVRectLabel(p + "SHADOW", NBMV_PX + 3, NBMV_PY + 3, nbmVPanelW, height, C'6,8,10', C'6,8,10');
+   NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, nbmVPanelW, height, NBMV_BG, NBMV_EDGE);
+   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, C'18,22,28', NBMV_EDGE);
    NBMVText(p + "TTL", NBMV_PX + NBMV_PAD_X, NBMV_PY + 7, "Noise Band Momentum", 9, NBMV_TITLE);
 
    string button = p + "BTN";
@@ -489,7 +584,7 @@ void NBMVPanel()
       ObjectSetInteger(0, button, OBJPROP_HIDDEN, true);
       ObjectSetString(0, button, OBJPROP_FONT, "Segoe UI Semibold");
    }
-   ObjectSetInteger(0, button, OBJPROP_XDISTANCE, NBMV_PX + NBMV_PW - 28);
+   ObjectSetInteger(0, button, OBJPROP_XDISTANCE, NBMV_PX + nbmVPanelW - 28);
    ObjectSetInteger(0, button, OBJPROP_YDISTANCE, NBMV_PY + 4);
    ObjectSetInteger(0, button, OBJPROP_XSIZE, 22);
    ObjectSetInteger(0, button, OBJPROP_YSIZE, 18);
@@ -501,7 +596,7 @@ void NBMVPanel()
    ObjectSetString(0, button, OBJPROP_TEXT, nbmVCollapsed ? "+" : "-");
    if(nbmVCollapsed)
    {
-      for(int r = 0; r < NBMV_ROWS; r++) ObjectDelete(0, p + "R" + IntegerToString(r));
+      NBMVDropRows();
       return;
    }
 
@@ -589,10 +684,18 @@ void NBMVPanel()
 
    int y = NBMV_PY + NBMV_HH + 4;
    for(int r = 0; r < NBMV_ROWS; r++)
-   {
-      NBMVText(p + "R" + IntegerToString(r), NBMV_PX + NBMV_PAD_X, y, rows[r], 8, inks[r]);
-      y += NBMV_ROW_H;
-   }
+      y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "R" + IntegerToString(r), rows[r], 8, inks[r]);
+   nbmVPanelH = y - NBMV_PY + 2;
+   int titleW = NBMVWidth("Noise Band Momentum", 9) + 44;
+   nbmVPanelW = (int)MathMax(NBMV_MIN_WIDTH, (int)MathMin(NBMV_MAX_WIDTH,
+      (int)MathMax(titleW, nbmVContentW + 2 * NBMV_PAD_X)));
+   // Frame last: the rects must carry the size the wrapped text just asked for.
+   int finalH = NBMVPanelHeight();
+   NBMVRectLabel(p + "SHADOW", NBMV_PX + 3, NBMV_PY + 3, nbmVPanelW, finalH, C'6,8,10', C'6,8,10');
+   NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, nbmVPanelW, finalH, NBMV_BG, NBMV_EDGE);
+   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, C'18,22,28', NBMV_EDGE);
+   ObjectSetInteger(0, button, OBJPROP_XDISTANCE, NBMV_PX + nbmVPanelW - 28);
+   NBMVDropRows();
 }
 
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)

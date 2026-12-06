@@ -1491,6 +1491,7 @@ int      g_lastDailyDay = -1;
 bool     g_dailyBreached = false;
 bool     g_totalBreached = false;
 int      g_lastTotalDDResetID = -1;
+int g_totalDDLatchID = 0;
 string   g_totalDDLatchKey = "";
 
 //+------------------------------------------------------------------+
@@ -1593,21 +1594,40 @@ bool X9RestoreCancelledPendingOrders() {
     return restored;
 }
 
+// The latch flag and the reset ID that produced it are stored together. On load, the
+// stored ID (not the current input) is the baseline: comparing with the input at load
+// would make a changed ID look unchanged and leave the latch stuck forever.
 string X9TotalDDLatchKey() {
     return StringFormat("X9DD_%I64d_%s_%d", AccountInfoInteger(ACCOUNT_LOGIN), TradeSym, InpMagic);
+}
+
+string X9TotalDDLatchIDKey() {
+    return X9TotalDDLatchKey() + "_id";
 }
 
 void X9PersistTotalDDLatch() {
     if (g_totalDDLatchKey == "") g_totalDDLatchKey = X9TotalDDLatchKey();
     GlobalVariableSet(g_totalDDLatchKey, g_totalBreached ? 1.0 : 0.0);
+    GlobalVariableSet(X9TotalDDLatchIDKey(), (double)g_totalDDLatchID);
+    GlobalVariablesFlush();
 }
 
 void X9LoadTotalDDLatch() {
     g_totalDDLatchKey = X9TotalDDLatchKey();
     g_totalBreached = GlobalVariableCheck(g_totalDDLatchKey) && GlobalVariableGet(g_totalDDLatchKey) > 0.5;
-    g_lastTotalDDResetID = InpTotalDDResetID;
+    g_totalDDLatchID = 0;
+    if (GlobalVariableCheck(X9TotalDDLatchIDKey())) g_totalDDLatchID = (int)GlobalVariableGet(X9TotalDDLatchIDKey());
+    g_lastTotalDDResetID = g_totalDDLatchID;
+    if (g_totalBreached && InpTotalDDResetID != g_totalDDLatchID) {
+        int latchedID = g_totalDDLatchID;
+        g_totalBreached = false;
+        g_totalDDLatchID = InpTotalDDResetID;
+        g_lastTotalDDResetID = InpTotalDDResetID;
+        X9PersistTotalDDLatch();
+        PrintFormat("[X9_DD] Persistent TOTAL DD lock released: reset ID=%d, latched ID=%d.", InpTotalDDResetID, latchedID);
+    }
     if (g_totalBreached) {
-        PrintFormat("[X9_DD] Persistent TOTAL DD lock active. Increase InpTotalDDResetID to explicitly re-arm; current ID=%d.", InpTotalDDResetID);
+        PrintFormat("[X9_DD] Persistent TOTAL DD lock active. Increase InpTotalDDResetID to explicitly re-arm; current ID=%d, latched ID=%d.", InpTotalDDResetID, g_totalDDLatchID);
     }
 }
 
@@ -1815,11 +1835,13 @@ void EvaluateDrawdownControls() {
 
     // 3. Total Drawdown Check
     if (InpTotalDDResetID != g_lastTotalDDResetID) {
+        int previousID = g_lastTotalDDResetID;
         g_lastTotalDDResetID = InpTotalDDResetID;
         if (g_totalBreached) {
             g_totalBreached = false;
+            g_totalDDLatchID = InpTotalDDResetID;
             X9PersistTotalDDLatch();
-            PrintFormat("[X9_DD] Persistent TOTAL DD lock explicitly reset. Reset ID=%d.", InpTotalDDResetID);
+            PrintFormat("[X9_DD] Persistent TOTAL DD lock explicitly reset. Reset ID=%d (was %d).", InpTotalDDResetID, previousID);
         }
     }
     if (MaxTotalDDPercent > 0.0 && !g_totalBreached) {
@@ -1842,9 +1864,10 @@ void EvaluateDrawdownControls() {
             if (totalDropPct >= MaxTotalDDPercent) {
                 if (!g_totalBreached) {
                     g_totalBreached = true;
+                    g_totalDDLatchID = InpTotalDDResetID;
                     X9PersistTotalDDLatch();
-                    PrintFormat("[X9_DD] TOTAL DD BREACH: Drop %.2f%% >= Max %.2f%% | RefBasis=%.2f -> Current=%.2f",
-                                totalDropPct, MaxTotalDDPercent, referenceBasis, currentVal);
+                    PrintFormat("[X9_DD] TOTAL DD BREACH: Drop %.2f%% >= Max %.2f%% | RefBasis=%.2f -> Current=%.2f | LatchedID=%d",
+                            totalDropPct, MaxTotalDDPercent, referenceBasis, currentVal, g_totalDDLatchID);
 
                     if (DDAction == DD_ACTION_CLOSE_EVERYTHING) {
                         CancelAllX9PendingOrders();

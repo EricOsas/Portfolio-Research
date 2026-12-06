@@ -2,7 +2,6 @@
 #property tester_no_cache
 #property version "1.00"
 #property description "Flash Trigger ORB. M15 14:30 UTC target candle. Long only. M1 HIGH trail."
-#resource "ADXPane.ex5"        // embed the pane: iCustom("::ADXPane.ex5") only resolves a resource
 #include <Trade/Trade.mqh>
 // ===== NEWS-VOCABULARY 2.0 BEGIN =====
 //+------------------------------------------------------------------+
@@ -705,16 +704,11 @@ const double TrailR               = 1.0;
 string RunId = "";
 #endif
 
-// ---- Compatibility stubs for ChartVisuals.mqh and ExecutionRuntime.mqh ----
-// These Flash globals are referenced by the shared modules; Flash doesn't use them but declares stubs.
-double orHigh=0,orLow=0,overnightHigh=0,overnightLow=0;
-int    bias=0;
-const int    ADXPeriod=15;         // Stub: no ADX in Flash
-const int    OvernightStart=23;    // Stub: required by ChartVisuals panel
-const int    VaultAttemptCap=3;    // Stub: required by ExecutionRuntime recovery path
-const bool   SyntheticFirst=false; // Stub: required by ExecutionRuntime
-const double TargetR=3.0;          // Stub: required by ExecutionRuntime export label
-int    adxHandle=INVALID_HANDLE;   // Stub: ExecutionRuntime line 493 references this
+// ---- Compatibility stubs for ExecutionRuntime.mqh ----
+// Recovery helpers in the shared runtime are compiled but unused by this model.
+const int    VaultAttemptCap=3;
+const bool   SyntheticFirst=false;
+const double TargetR=3.0;
 bool FlashSessionATRMean(datetime sessionDay,double &mean){mean=1.0;return true;} // Stub: always ready
 // Flash has no retry fields in the class body â€” declare stubs for ExecutionRuntime restore
 int    firstSide=0;
@@ -1150,6 +1144,9 @@ void ManageClosedMinute()
 }
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M15) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M15);
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());
    NewsGuardConfigure((int)News_Impact,(int)News_Window,"USD");
@@ -1387,11 +1384,6 @@ void OnDeinit(const int reason)
    if(runtimeLockFile!=INVALID_HANDLE) FileClose(runtimeLockFile);
    if(reason!=REASON_CHARTCHANGE || ChartSymbol(0)!=_Symbol || !ShowVisuals)
       ObjectsDeleteAll(0,FlashVisualPrefix());
-   if(gtPane!=INVALID_HANDLE)
-   {
-      for(int window=(int)ChartGetInteger(0,CHART_WINDOWS_TOTAL)-1;window>=1;window--) ChartIndicatorDelete(0,window,gtPaneName);
-      IndicatorRelease(gtPane);
-   }
    if(ledger!=INVALID_HANDLE) FileClose(ledger);
 }
 

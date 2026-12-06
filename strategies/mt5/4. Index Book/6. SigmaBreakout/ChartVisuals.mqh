@@ -1,32 +1,13 @@
 #ifndef SIGMA_STRATEGY_VISUALS
 #define SIGMA_STRATEGY_VISUALS
 long gtVisualChart=0;
-int gtPane=INVALID_HANDLE;
-string gtPaneName="";
-int SigmaPaneWindow()   // subwindow holding our ADX pane, or -1: the pane is placed once, not re-added per draw
-{
-   for(int w=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;w>=0;w--)
-      for(int i=ChartIndicatorsTotal(gtVisualChart,w)-1;i>=0;i--)
-         if(ChartIndicatorName(gtVisualChart,w,i)==gtPaneName) return w;
-   return -1;
-}
 double gtLastEntry=0,gtLastStop=0,gtLastTarget=0;
 datetime gtLastBracketTime=0;
 void SigmaRememberBracket(double entry,double stop,double target){gtLastEntry=entry;gtLastStop=stop;gtLastTarget=target;gtLastBracketTime=ownedEntryTime>0 ? ownedEntryTime : TimeCurrent();}
 void SigmaVisualFit(datetime reference=0)
 {
-   double low=DBL_MAX,high=-DBL_MAX;
-   MqlRates b[];
-   int n=reference>0 ? CopyRates(_Symbol,sourceTF,reference,96,b) : CopyRates(_Symbol,sourceTF,0,96,b);
-   for(int i=0;i<n;i++){low=MathMin(low,b[i].low);high=MathMax(high,b[i].high);}
-   double levels[]={orHigh,orLow,overnightHigh,overnightLow,gtLastEntry,gtLastStop,gtLastTarget,
-                    virtualActive ? virtualStop : 0,virtualActive ? virtualTarget : 0};
-   for(int i=0;i<ArraySize(levels);i++) if(levels[i]>0){low=MathMin(low,levels[i]);high=MathMax(high,levels[i]);}
-   if(high<=low || low==DBL_MAX) return;
-   double pad=(high-low)*.08;
-   ChartSetInteger(gtVisualChart,CHART_SCALEFIX,true);
-   ChartSetDouble(gtVisualChart,CHART_FIXED_MIN,low-pad);ChartSetDouble(gtVisualChart,CHART_FIXED_MAX,high+pad);
-   ChartSetInteger(gtVisualChart,CHART_SCALE,3);ChartNavigate(gtVisualChart,CHART_END,reference>0 ? -iBarShift(_Symbol,sourceTF,reference,false) : 0);
+   // Framing is the trader's: zoom, scroll and price scale are left exactly where they were set.
+   // Only our own objects are repainted.
    ChartRedraw(gtVisualChart);
 }
 string SigmaVisualPrefix(){return "SIGMA_"+IntegerToString((long)Magic)+"_";}
@@ -65,16 +46,6 @@ void SigmaVisualSuspend(bool blocked)
       if(StringFind(name,prefix)!=0 || StringFind(name,panel)==0)continue;
       ObjectSetInteger(gtVisualChart,name,OBJPROP_TIMEFRAMES,blocked ? OBJ_NO_PERIODS : OBJ_ALL_PERIODS);
    }
-   if(gtPaneName!="")
-   {
-      if(blocked)
-      {
-         for(int window=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;window>=1;window--)
-            ChartIndicatorDelete(gtVisualChart,window,gtPaneName);
-      }
-      else if(gtPane!=INVALID_HANDLE && SigmaPaneWindow()<0)
-         ChartIndicatorAdd(gtVisualChart,(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL),gtPane);
-   }
    ChartRedraw(gtVisualChart);
 }
 void SigmaInitVisual()
@@ -100,57 +71,113 @@ void SigmaInitVisual()
    ObjectsDeleteAll(gtVisualChart,SigmaVisualPrefix()+"VWAP");
    ObjectDelete(gtVisualChart,SigmaVisualPrefix()+"Session Opening Price (SOP)");
    ObjectDelete(gtVisualChart,SigmaVisualPrefix()+"Noise Up Barrier (NUB)");
-   ChartSetInteger(gtVisualChart,CHART_MODE,CHART_CANDLES);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_BACKGROUND,clrBlack);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_FOREGROUND,clrSilver);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CANDLE_BULL,clrWhite);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CANDLE_BEAR,clrDarkOrange);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CHART_UP,clrWhite);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CHART_DOWN,clrDarkOrange);
-   ChartSetInteger(gtVisualChart,CHART_SHOW_GRID,false);
-   ChartSetInteger(gtVisualChart,CHART_AUTOSCROLL,true);ChartSetInteger(gtVisualChart,CHART_SHIFT,true);
-   if(Model==SigmaBreakout)
-   {
-      gtPaneName=SigmaOutputFamily+" ADX "+IntegerToString((long)Magic);
-      gtPane=iCustom(_Symbol,(ENUM_TIMEFRAMES)Period(),"::ADXPane.ex5",ADXPeriod,gtPaneName);
-      int err=0,at=-1,added=0;
-      if(gtPane==INVALID_HANDLE) err=GetLastError();
-      else
-      {
-         at=SigmaPaneWindow();
-         if(at<0)
-         {
-            // A window of its own, never the price chart: a separate-window plot on window 0 is drawn on the
-            // price scale, where an ADX near 30 is a flat line at zero - present, and invisible.
-            int target=(int)MathMax(1,(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL));
-            ResetLastError(); added=(ChartIndicatorAdd(gtVisualChart,target,gtPane)?1:0); if(!added) err=GetLastError();
-            at=SigmaPaneWindow();
-            if(at<=0 && !added)
-            {
-               // A copy of the pane survived from an earlier attach (same name): drop it and take the window again.
-               for(int window=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;window>=0;window--)
-                  for(int index=ChartIndicatorsTotal(gtVisualChart,window)-1;index>=0;index--)
-                     if(ChartIndicatorName(gtVisualChart,window,index)==gtPaneName) ChartIndicatorDelete(gtVisualChart,window,gtPaneName);
-               ChartRedraw(gtVisualChart);
-               target=(int)MathMax(1,(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL));
-               ResetLastError(); added=(ChartIndicatorAdd(gtVisualChart,target,gtPane)?1:0); if(!added) err=GetLastError(); at=SigmaPaneWindow();
-            }
-         }
-      }
-      double probe[]; ArraySetAsSeries(probe,true);
-      int got=-1;
-      for(int attempt=0;attempt<3 && gtPane!=INVALID_HANDLE && got<=0;attempt++)
-      {
-         if(attempt>0) Sleep(120);
-         got=CopyBuffer(gtPane,0,0,3,probe);
-      }
-      PrintFormat("SIGMA_DISPLAY_ADX window=%d ok=%d err=%d adx=%s name=%s",at,added,err,got>0?DoubleToString(probe[0],2):"n/a",gtPaneName);
-   }
+      // Sigma has no ADX or opening-range model: retire the pane and the visuals inherited from the template.
+   string retired[]={"Opening range high","Opening range low","Overnight high","Overnight low",
+                     "Bias upper third","Bias lower third","Synthetic SL","Synthetic TP",
+                     "Last entry (reference)","Last stop (reference)","Last target (reference)"};
+   for(int i=0;i<ArraySize(retired);i++) ObjectDelete(gtVisualChart,SigmaVisualPrefix()+retired[i]);
+   ObjectsDeleteAll(gtVisualChart,SigmaVisualPrefix()+"HISTORY_");
+   for(int window=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;window>=1;window--)
+      for(int index=ChartIndicatorsTotal(gtVisualChart,window)-1;index>=0;index--)
+         if(StringFind(ChartIndicatorName(gtVisualChart,window,index),SigmaOutputFamily)>=0)
+            ChartIndicatorDelete(gtVisualChart,window,ChartIndicatorName(gtVisualChart,window,index));
 }
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool sigmaPanelCollapsed=false,sigmaPanelRestack=false;
+bool sigmaPanelMeasureOk=true;
+int sigmaPanelWidth=PW,sigmaPanelHeight=PH,sigmaPanelContentWidth=0;
+string sigmaPanelEmitted[];
 string SigmaPanelPrefix(){return SigmaVisualPrefix()+"PANEL_";}
+bool SigmaPanelChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail=="SHD1" || tail=="SHD2" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int SigmaPanelTextWidth(string text,int fs)
+{
+   if(!sigmaPanelMeasureOk) return -1;
+   uint w=0,h=0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   {
+      sigmaPanelMeasureOk=false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int SigmaPanelWidth(string text,int fs)
+{
+   int w=SigmaPanelTextWidth(text,fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void SigmaPanelPush(string &lines[],string text)
+{
+   int size=ArraySize(lines);
+   ArrayResize(lines,size+1);
+   lines[size]=text;
+}
+int SigmaPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines,0);
+   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   string words[];
+   int n=StringSplit(text,(ushort)' ',words);
+   if(n<=0){SigmaPanelPush(lines,text);return 1;}
+   string line="";
+   for(int i=0;i<n;i++)
+   {
+      string candidate=line=="" ? words[i] : line+" "+words[i];
+      if(SigmaPanelWidth(candidate,fs)<=limit){line=candidate;continue;}
+      if(line!=""){SigmaPanelPush(lines,line);line="";}
+      string rest=words[i];
+      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut=StringLen(rest);
+         while(cut>1 && SigmaPanelWidth(StringSubstr(rest,0,cut),fs)>limit) cut--;
+         SigmaPanelPush(lines,StringSubstr(rest,0,cut));
+         rest=StringSubstr(rest,cut);
+      }
+   }
+   if(line!="")SigmaPanelPush(lines,line);
+   if(ArraySize(lines)==0)SigmaPanelPush(lines,"");
+   return ArraySize(lines);
+}
+int SigmaPanelRow(string key,string text,int fs,color clr,int y)
+{
+   string lines[];
+   int count=SigmaPanelWrap(text,fs,lines);
+   for(int i=0;i<count;i++)
+   {
+      string name=SigmaPanelPrefix()+key+"_"+IntegerToString(i);
+      SigmaPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
+      sigmaPanelContentWidth=(int)MathMax(sigmaPanelContentWidth,SigmaPanelWidth(lines[i],fs));
+      SigmaPanelPush(sigmaPanelEmitted,name);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   return y+2;
+}
+void SigmaPanelDropRows()
+{
+   string prefix=SigmaPanelPrefix();
+   for(int i=ObjectsTotal(gtVisualChart,-1,-1)-1;i>=0;i--)
+   {
+      string name=ObjectName(gtVisualChart,i,-1,-1);
+      if(StringFind(name,prefix)!=0 || SigmaPanelChrome(StringSubstr(name,StringLen(prefix)))) continue;
+      bool keep=false;
+      for(int j=0;j<ArraySize(sigmaPanelEmitted);j++) if(sigmaPanelEmitted[j]==name){keep=true;break;}
+      if(!keep) ObjectDelete(gtVisualChart,name);
+   }
+}
 void SigmaPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
     if(ObjectFind(gtVisualChart, name) < 0)
@@ -194,12 +221,12 @@ void SigmaPanelLbl(string name, int x, int y, string text, int fs, color clr)
 void SigmaPanelShell()
 {
     if(!SigmaVisualEnabled()) return;
-    int height=sigmaPanelCollapsed ? HH : PH;
-    SigmaPanelRect(SigmaPanelPrefix()+"SHD2", PX+5, PY+5, PW, height, C'6,6,6',    C'6,6,6');
-    SigmaPanelRect(SigmaPanelPrefix()+"SHD1", PX+2, PY+2, PW, height, C'12,12,12', C'12,12,12');
-    SigmaPanelRect(SigmaPanelPrefix()+"BG",   PX,   PY,   PW, height, clrBlack,    C'52,68,92');
-    SigmaPanelRect(SigmaPanelPrefix()+"HDR",  PX,   PY,   PW, HH, C'18,22,28', C'52,68,92');
-    SigmaPanelRect(SigmaPanelPrefix()+"HAIR", PX,   PY+HH, PW, 1, C'52,68,92', C'52,68,92');
+    int height=sigmaPanelCollapsed ? HH : sigmaPanelHeight;
+    SigmaPanelRect(SigmaPanelPrefix()+"SHD2", PX+5, PY+5, sigmaPanelWidth, height, C'6,6,6',    C'6,6,6');
+    SigmaPanelRect(SigmaPanelPrefix()+"SHD1", PX+2, PY+2, sigmaPanelWidth, height, C'12,12,12', C'12,12,12');
+    SigmaPanelRect(SigmaPanelPrefix()+"BG",   PX,   PY,   sigmaPanelWidth, height, clrBlack,    C'52,68,92');
+    SigmaPanelRect(SigmaPanelPrefix()+"HDR",  PX,   PY,   sigmaPanelWidth, HH, C'18,22,28', C'52,68,92');
+    SigmaPanelRect(SigmaPanelPrefix()+"HAIR", PX,   PY+HH, sigmaPanelWidth, 1, C'52,68,92', C'52,68,92');
     SigmaPanelLbl(SigmaPanelPrefix()+"TTL",   PX+8, PY+8, "Sigma Breakout", 9, C'190,210,236');
     string button=SigmaPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
@@ -209,7 +236,7 @@ void SigmaPanelShell()
         ObjectSetInteger(gtVisualChart,button,OBJPROP_HIDDEN,true);
         ObjectSetString(gtVisualChart,button,OBJPROP_FONT,"Segoe UI Semibold");
     }
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+PW-29);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+sigmaPanelWidth-29);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_ZORDER,10002);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_YDISTANCE,PY+5);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_XSIZE,22);
@@ -222,28 +249,40 @@ void SigmaPanelShell()
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,sigmaPanelCollapsed ? "+" : "-");
     if(sigmaPanelCollapsed)
     {
-        string rows[]={"SRV","HI","LO","SZ","BUY","SEL","CST","COV","SL"};
-        for(int i=0;i<ArraySize(rows);i++) ObjectDelete(gtVisualChart,SigmaPanelPrefix()+rows[i]);
+        ArrayResize(sigmaPanelEmitted,0);
+        SigmaPanelDropRows();
     }
 }
 
-void SigmaPanelRows(datetime clock,string state,double adx,double nub)
+void SigmaPanelRows(datetime clock,string state)
 {
    if(sigmaPanelRestack){sigmaPanelRestack=false;ObjectsDeleteAll(gtVisualChart,SigmaPanelPrefix());}
+   ArrayResize(sigmaPanelEmitted,0);
+   sigmaPanelContentWidth=0;
+   if(!sigmaPanelCollapsed)
+   {
+      double width=sigmaBandReady && rthOpen>0 ? 2*(sigmaUpperBand-rthOpen) : 0;
+      double mean=BandMult>0 ? width/2/BandMult : 0;
+      bool live=sigmaBandReady && sigmaCurrentSlot>=0;
+      int y=PY+40;
+      y=SigmaPanelRow("SRV",clockReady ? "NY: "+TimeToString(SigmaNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(SigmaCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
+      y=SigmaPanelRow("BND",live ? StringFormat("Band L %.2f / U %.2f",sigmaLowerBand,sigmaUpperBand) : "Band: waiting for a completed M30 slot",8,C'140,158,185',y);
+      y=SigmaPanelRow("WID",live ? StringFormat("Slot %02d | width %.2f = %.1f x %.2f",sigmaCurrentSlot,width,BandMult,mean) : StringFormat("N=%d x %.1f MAD | band pending",N_Sigma,BandMult),8,C'126,186,236',y);
+      y=SigmaPanelRow("OPN",rthOpenReady && rthOpen>0 ? "RTH open "+DoubleToString(rthOpen,2)+" | centre" : "RTH open: pending",8,C'214,186,112',y);
+      y=SigmaPanelRow("ENT",StringFormat("Entries %d/%d | retry: %s",entries,SigmaMaxAttempts,
+         retryArmed ? (firstSide>0?"armed long":"armed short") : "off"),8,C'120,210,150',y);
+      y=SigmaPanelRow("POS",StringFormat("%s | peak %.2fR",OwnPosition()?"Position: open":"Position: flat",barPeakR),8,C'210,100,100',y);
+      y=SigmaPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",SigmaCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
+      y=SigmaPanelRow("SIZ",SigmaSizingLabel(),8,C'190,180,120',y);
+      y=SigmaPanelRow("SL",state,8,C'200,70,70',y);
+      ObjectSetString(gtVisualChart,SigmaPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,SigmaSizingLabel()+" | "+state);
+      sigmaPanelHeight=y-PY+2;
+   }
+   int title=SigmaPanelWidth("Sigma Breakout",9)+44;
+   sigmaPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,sigmaPanelCollapsed ? title
+      : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,sigmaPanelContentWidth+2*PANEL_PAD)));
    SigmaPanelShell();
-   if(sigmaPanelCollapsed)return;
-   string p=SigmaPanelPrefix();
-   SigmaPanelLbl(p+"SRV",PX+8,PY+40,clockReady ? "NY: "+TimeToString(SigmaNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(SigmaCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185');
-   SigmaPanelLbl(p+"HI",PX+8,PY+59,"Range high: "+(bias!=0 && orHigh>0?DoubleToString(orHigh,2):"--"),8,C'120,210,150');
-   SigmaPanelLbl(p+"LO",PX+8,PY+76,"Range low: "+(bias!=0 && orLow>0?DoubleToString(orLow,2):"--"),8,C'210,100,100');
-   SigmaPanelLbl(p+"SZ",PX+8,PY+93,StringFormat("ADX: %.3f / 20 | Bias: %s",adx,bias>0?"Long":bias<0?"Short":"Neutral"),8,C'140,158,185');
-   SigmaPanelLbl(p+"BUY",PX+8,PY+112,"Trades "+IntegerToString(entries)+"/1",8,C'120,210,150');
-   SigmaPanelLbl(p+"SEL",PX+112,PY+112,OwnPosition()?"Position: open":"Position: flat",8,C'210,100,100');
-   SigmaPanelLbl(p+"CST",PX+8,PY+132,StringFormat("Comm/lot: $%.2f | Slip: %dp",SigmaCommissionEstimate(),SlippagePoints),8,C'140,200,240');
-   SigmaPanelLbl(p+"COV",PX+8,PY+149,"BE / Trail: costs covered",8,C'190,180,120');
-   string display=SigmaSizingLabel()+" | "+state;
-   SigmaPanelLbl(p+"SL",PX+8,PY+166,StringSubstr(display,0,31),8,C'200,70,70');
-   ObjectSetString(gtVisualChart,p+"SL",OBJPROP_TOOLTIP,display);
+   SigmaPanelDropRows();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
@@ -367,17 +406,14 @@ void SigmaDrawFill(int side,datetime time,double price,string label)
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
 }
-void SigmaLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID,datetime left=0,datetime right=0)
+void SigmaLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID,datetime left=0,datetime right=0,int width=1)
 {
    if(!SigmaVisualDataEnabled())return;
    string id=SigmaVisualPrefix()+key;
    if(left==0)
    {
       left=SigmaSessionTime(day);
-      if(StringFind(key,"Opening range")==0) left+=510*60;
-      else if(StringFind(key,"Overnight")==0 || StringFind(key,"Bias")==0)
-         left-=(OvernightStart==23 ? 3600 : 0);
-      else if(StringFind(key,"Synthetic")==0) left=virtualStart;
+      if(StringFind(key,"Synthetic")==0) left=virtualStart;
       else if(key=="Entry" || key=="Stop" || key=="Target")
          left=ownedEntryTime>0 ? ownedEntryTime : (datetime)PositionGetInteger(POSITION_TIME);
       else if(StringFind(key,"Last ")==0) left=gtLastBracketTime;
@@ -390,6 +426,7 @@ void SigmaLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOL
    ObjectMove(gtVisualChart,id,0,left,price);ObjectMove(gtVisualChart,id,1,right,price);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,ink);ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,style);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,width);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
@@ -397,72 +434,52 @@ void SigmaLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOL
    ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
       +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
 }
-
-void SigmaHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
+void SigmaVLine(string key,datetime at)
 {
-   if(!SigmaVisualDataEnabled() || right<=left || a<=0 || b<=0)return;
-   string id=SigmaVisualPrefix()+"HISTORY_"+key;
-   if(ObjectFind(gtVisualChart,id)<0)ObjectCreate(gtVisualChart,id,OBJ_TREND,0,left,a,right,b);
-   ObjectMove(gtVisualChart,id,0,left,a);ObjectMove(gtVisualChart,id,1,right,b);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,ink);ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,1);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   if(!SigmaVisualDataEnabled() || at<=0)return;
+   string id=SigmaVisualPrefix()+key;
+   if(ObjectFind(gtVisualChart,id)<0)ObjectCreate(gtVisualChart,id,OBJ_VLINE,0,at,0);
+   ObjectMove(gtVisualChart,id,0,at,0);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,(long)C'46,56,74');
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,STYLE_DOT);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,1);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_HIDDEN,true);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,key);
 }
-void SigmaHistoricalSessions(datetime now)
+// The traded mechanic: today's RTH open is the band centre, and each completed M30 slot carries its own
+// pair at mean|slot close - RTH open| of the previous N_Sigma sessions x BandMult. Older ORB-template
+// objects (opening range, overnight range, bias thirds, ADX pane) described nothing this model trades.
+void SigmaBandVisual()
 {
-   if(!SigmaVisualDataEnabled() || MQLInfoInteger(MQL_TESTER))return;
-   datetime today=SigmaVisualDay(now);static datetime retry=0;
-   if(SigmaHistoryRendered==today || now<retry)return;
-   retry=now+60;
-   MqlRates b[];ArraySetAsSeries(b,false);
-   int count=CopyRates(_Symbol,PERIOD_M1,now-14*86400,now-60,b);
-   if(count<=0 || !SeriesInfoInteger(_Symbol,PERIOD_M1,SERIES_SYNCHRONIZED))return;
-   datetime dates[3];int found=0;datetime last=0;
-   for(int i=count-1;i>=0 && found<3;i--){
-      datetime key=SigmaVisualDay(b[i].time);
-      datetime ny=SigmaNewYork(SigmaSessionTime(key));MqlDateTime d;TimeToStruct(ny,d);
-      if(d.day_of_week==0 || d.day_of_week==6)continue;
-      if(key==last)continue;last=key;dates[found++]=key;
+   if(!SigmaVisualDataEnabled())return;
+   if(!rthOpenReady || rthOpen<=0 || day==0)return;
+   datetime anchor=SigmaSessionTime(day,0);
+   if(anchor<=0)return;
+   int cutoff=SigmaSessionCutoff(anchor,(int)Model);
+   datetime now=MQLInfoInteger(MQL_TESTER) ? TimeCurrent() : TimeTradeServer();
+   SigmaHistoryFloor=anchor;
+   SigmaLine("RTH open",rthOpen,C'214,186,112',STYLE_SOLID,anchor,anchor+cutoff*60,2);
+   for(int s=0;s<MAX_SLOT_IDX;s++)
+   {
+      datetime left=anchor+(570+s*30)*60,right=left+30*60;
+      if(left>now)break;
+      double upper=0,lower=0;
+      if(!ComputeSlotBand(s,rthOpen,upper,lower))continue;
+      bool live=(s==sigmaCurrentSlot);
+      string tag="Band "+IntegerToString(s)+" ";
+      SigmaLine(tag+"upper",upper,live?C'120,210,150':C'74,120,96',live?STYLE_SOLID:STYLE_DASH,left,right,live?2:1);
+      SigmaLine(tag+"lower",lower,live?C'214,104,104':C'120,74,74',live?STYLE_SOLID:STYLE_DASH,left,right,live?2:1);
+      string window=TimeToString(SigmaNewYork(left),TIME_MINUTES)+"-"+TimeToString(SigmaNewYork(right),TIME_MINUTES)+" ET";
+      string tip=StringFormat("%s | slot %d %s | width %.2f = %.1f x %.2f | mean |close-open| %.2f",
+         SigmaDisplayName,s,window,2*(upper-rthOpen),BandMult,(upper-rthOpen)/BandMult,upper-rthOpen);
+      ObjectSetString(gtVisualChart,SigmaVisualPrefix()+tag+"upper",OBJPROP_TOOLTIP,tip);
+      ObjectSetString(gtVisualChart,SigmaVisualPrefix()+tag+"lower",OBJPROP_TOOLTIP,tip);
+      SigmaVLine("Slot "+IntegerToString(s),left);
    }
-   if(found==0)return;
-   bool complete=found==3;
-   SigmaHistoryFloor=SigmaSessionTime(dates[found-1]);
-   ObjectsDeleteAll(gtVisualChart,SigmaVisualPrefix()+"HISTORY_");
-   for(int n=found-1;n>=0;n--){
-      datetime sd=dates[n],anchor=SigmaSessionTime(sd);
-      if(sd==today)continue;
-      datetime right=anchor+SigmaSessionCutoff(anchor,(int)Model)*60;
-      string tag=IntegerToString((long)sd)+"_";
-      double pv=0,vol=0,prior=0,hi=-DBL_MAX,lo=DBL_MAX,op=0,nh=-DBL_MAX,nl=DBL_MAX;
-      datetime priorTime=0,segment=0,segmentLeft=0;double segmentValue=0;int opened=0;
-      int seconds=MathMax(60,PeriodSeconds((ENUM_TIMEFRAMES)ChartPeriod(gtVisualChart)));
-      int start=510,openingLength=15;
-      for(int i=0;i<count;i++){
-         datetime t=b[i].time;
-         if(t>=anchor-3600 && t<anchor+510*60){nh=MathMax(nh,b[i].high);nl=MathMin(nl,b[i].low);}
-         if(t<anchor+start*60 || t>=right)continue;
-         if(t<anchor+(start+openingLength)*60){if(t==anchor+start*60)op=b[i].open;opened++;hi=MathMax(hi,b[i].high);lo=MathMin(lo,b[i].low);}
-         double q=(double)(b[i].real_volume>0?b[i].real_volume:b[i].tick_volume);
-         pv+=(b[i].high+b[i].low+b[i].close)/3*q;vol+=q;double value=vol>0?pv/vol:0;
-         // Sigma has no session VWAP.
-         priorTime=t;prior=value;
-      }
-      if(nh>nl){
-         SigmaHistoryLine(tag+"Overnight high",anchor-3600,nh,right,nh,clrDeepSkyBlue);
-         SigmaHistoryLine(tag+"Overnight low",anchor-3600,nl,right,nl,clrDeepSkyBlue);
-         SigmaHistoryLine(tag+"Bias upper third",anchor-3600,nl+2*(nh-nl)/3,right,nl+2*(nh-nl)/3,clrSlateGray);
-         SigmaHistoryLine(tag+"Bias lower third",anchor-3600,nl+(nh-nl)/3,right,nl+(nh-nl)/3,clrSlateGray);
-      }
-      if(opened!=openingLength || op<=0)complete=false;
-      if(opened==openingLength && op>0 && nh>nl && SigmaBias(op,nl,nh)!=0){
-         SigmaHistoryLine(tag+"Opening range high",anchor+510*60,hi,right,hi,clrOrange);
-         SigmaHistoryLine(tag+"Opening range low",anchor+510*60,lo,right,lo,clrOrange);
-      }
-   }
-   if(complete)SigmaHistoryRendered=today;
-   sigmaBrokerVisualDirty=true;
+   SigmaVLine("Cutoff",anchor+cutoff*60);
 }
 void SigmaDraw()
 {
@@ -472,31 +489,18 @@ void SigmaDraw()
    if(fault!="")
    {
       datetime now=MQLInfoInteger(MQL_TESTER)?TimeCurrent():TimeTradeServer();
-      SigmaPanelRows(now,fault,0,0);
+      SigmaPanelRows(now,fault);
       ChartRedraw(gtVisualChart);return;
    }
-   SigmaHistoricalSessions(TimeCurrent());
+   SigmaBandVisual();
    if(!SigmaVisualEnabled()) return;
    string p=SigmaVisualPrefix();
-   if(dayValid && day==SigmaVisualDay(TimeCurrent()))
-   {
-      if(rangeReady && bias!=0)
-      {
-         SigmaLine("Opening range high",orHigh,clrOrange,STYLE_DOT);
-         SigmaLine("Opening range low",orLow,clrOrange,STYLE_DOT);
-      }
-      else
-      {
-         ObjectDelete(gtVisualChart,p+"Opening range high");
-         ObjectDelete(gtVisualChart,p+"Opening range low");
-      }
-      SigmaLine("Overnight high",overnightHigh,clrDeepSkyBlue,STYLE_DOT);
-      SigmaLine("Overnight low",overnightLow,clrDeepSkyBlue,STYLE_DOT);
-      SigmaLine("Bias upper third",overnightLow+2*(overnightHigh-overnightLow)/3,clrSlateGray,STYLE_DOT);
-      SigmaLine("Bias lower third",overnightLow+(overnightHigh-overnightLow)/3,clrSlateGray,STYLE_DOT);
-   }
    string state=virtualActive ? "Synthetic first trade: waiting for TP / SL" : "Waiting for a fresh closed-bar signal";
-   if(dayValid && bias==0) state="Neutral opening: no trade";
+   if(!sigmaBandReady) state="Waiting for the first completed M30 slot band";
+   else if(!OwnPosition() && !virtualActive)
+      state=StringFormat("Slot %02d %s | band %.2f / %.2f",sigmaCurrentSlot,
+         TimeToString(SigmaNewYork(SigmaSessionTime(day,570+sigmaCurrentSlot*30)),TIME_MINUTES),
+         sigmaLowerBand,sigmaUpperBand);
    if(virtualActive) {SigmaLine("Synthetic SL",virtualStop,clrTomato,STYLE_DASH);SigmaLine("Synthetic TP",virtualTarget,clrLimeGreen,STYLE_DASH);}
    else {ObjectDelete(gtVisualChart,p+"Synthetic SL");ObjectDelete(gtVisualChart,p+"Synthetic TP");}
    if(OwnPosition())
@@ -518,9 +522,6 @@ void SigmaDraw()
    {
       ObjectDelete(gtVisualChart,p+"Last entry (reference)");ObjectDelete(gtVisualChart,p+"Last stop (reference)");ObjectDelete(gtVisualChart,p+"Last target (reference)");
    }
-   double a[];ArraySetAsSeries(a,true);double adx=0;
-   // Match the pane's current M15 value; entry confirmation still uses closed bars.
-   if(CopyBuffer(adxHandle,0,0,1,a)==1) adx=a[0];
    if(!dayValid) state="Waiting for session history / indicators";
    if(day!=SigmaVisualDay(TimeCurrent()) || (!dayValid && SigmaMinute(TimeCurrent())<510)) state="Session forming | waiting for completed source data";
    if(!MQLInfoInteger(MQL_TESTER) && !runtimeHistoryReady) state="Loading history | new entries blocked | protection active";
@@ -530,85 +531,27 @@ void SigmaDraw()
    if(runtimeRecoveryHold) state="Recovery needs attention | broker SL/TP retained";
    if(runtimeCloseAttention) state="Close unconfirmed | no duplicate request";
    if(runtimeCloseRejected) state="Close rejected | retry paused";
-   double nub=0;
    SigmaPaintBrokerTrades(clock);
-   SigmaPanelRows(clock,state,adx,nub);
+   SigmaPanelRows(clock,state);
    static datetime fittedBar=0;
-   static double fittedStop=0,fittedTarget=0;
+   static double fittedStop=0,fittedTarget=0,fittedUpper=0;
    datetime currentBar=iTime(_Symbol,sourceTF,0);
    double fitStop=virtualActive ? virtualStop : gtLastStop,fitTarget=virtualActive ? virtualTarget : gtLastTarget;
-   if(currentBar>0 && (currentBar!=fittedBar || fitStop!=fittedStop || fitTarget!=fittedTarget))
+   if(currentBar>0 && (currentBar!=fittedBar || fitStop!=fittedStop || fitTarget!=fittedTarget || sigmaUpperBand!=fittedUpper))
    {
-      SigmaVisualFit();fittedBar=currentBar;fittedStop=fitStop;fittedTarget=fitTarget;
+      SigmaVisualFit();fittedBar=currentBar;fittedStop=fitStop;fittedTarget=fitTarget;fittedUpper=sigmaUpperBand;
    }
    ChartRedraw(gtVisualChart);
 }
 void SigmaRefreshLiveVisuals(datetime now)
 {
+   // The band only exists once the day anchor and the slot history are loaded; nothing else is drawn ahead of them.
    if(MQLInfoInteger(MQL_TESTER) || !SigmaVisualEnabled() || !SigmaRuntimeHistoryReady()) return;
-   datetime visualDay=SigmaVisualDay(now);
-   if(dayValid && day==visualDay && rangeReady) return;
-   static datetime refreshed=0,previousDay=0;
+   static datetime refreshed=0;
    datetime minute=(datetime)((long)now/60*60);
    if(minute==refreshed) return;
-   datetime anchor=SigmaSessionTime(visualDay);
-   if(minute<=anchor-3600) return; // No completed M1 bar in this session yet.
-   datetime right=anchor+SigmaSessionCutoff(anchor,(int)Model)*60;
-   // Date-keyed session history and broker executions survive session rollover.
-   MqlRates bars[];ArraySetAsSeries(bars,false);
-   if(!M1HistoryAvailable(anchor-3600)) return;
-   int count=CopyRates(_Symbol,PERIOD_M1,anchor-3600,minute-60,bars);
-   if(count<=0 || !NativeBarsValid(bars,anchor-3600,minute)) return;
-   previousDay=visualDay;refreshed=minute;
-   double nightHigh=-DBL_MAX,nightLow=DBL_MAX,openingHigh=-DBL_MAX,openingLow=DBL_MAX;
-   double biasOpen=0;bool hasBiasOpen=false;
-   datetime opening=anchor+510*60,locked=opening+15*60;
-   for(int i=0;i<count;i++)
-   {
-      if(bars[i].time<opening)
-      {
-         nightHigh=MathMax(nightHigh,bars[i].high);nightLow=MathMin(nightLow,bars[i].low);
-      }
-      if(bars[i].time>=opening && bars[i].time<locked){openingHigh=MathMax(openingHigh,bars[i].high);openingLow=MathMin(openingLow,bars[i].low);}
-   }
-   if(nightHigh>nightLow)
-   {
-      SigmaLine("Overnight high",nightHigh,clrDeepSkyBlue,STYLE_DOT,anchor-3600,right);
-      SigmaLine("Overnight low",nightLow,clrDeepSkyBlue,STYLE_DOT,anchor-3600,right);
-      SigmaLine("Bias upper third",nightLow+2*(nightHigh-nightLow)/3,clrSlateGray,STYLE_DOT,anchor-3600,right);
-      SigmaLine("Bias lower third",nightLow+(nightHigh-nightLow)/3,clrSlateGray,STYLE_DOT,anchor-3600,right);
-   }
-   hasBiasOpen=minute>=opening && OpeningPrice(opening,15,biasOpen);
-   bool eligibleBias=hasBiasOpen
-      && nightHigh>nightLow && SigmaBias(biasOpen,nightLow,nightHigh)!=0;
-   if(eligibleBias && openingHigh>openingLow)
-   {
-      SigmaLine("Opening range high",openingHigh,clrOrange,STYLE_DOT,opening,right);
-      SigmaLine("Opening range low",openingLow,clrOrange,STYLE_DOT,opening,right);
-   }
-   else
-   {
-      ObjectDelete(gtVisualChart,SigmaVisualPrefix()+"Opening range high");
-      ObjectDelete(gtVisualChart,SigmaVisualPrefix()+"Opening range low");
-   }
-   // Display projection never changes trading day, bias, attempts, readiness, or indicator accumulators.
-   static bool reported=false;
-   if(!reported)
-   {
-      int levels=0,curve=0;
-      string prefix=SigmaVisualPrefix();
-      for(int index=ObjectsTotal(gtVisualChart,0,-1)-1;index>=0;index--)
-      {
-         string name=ObjectName(gtVisualChart,index,0,-1);
-         if(StringFind(name,prefix)!=0 || ObjectGetInteger(gtVisualChart,name,OBJPROP_TYPE)!=OBJ_TREND) continue;
-         if(StringFind(name,prefix+"VWAP_")==0) curve++;else levels++;
-      }
-      if(levels>0 || curve>0)
-      {
-         PrintFormat("SIGMA_LIVE_DISPLAY_READY levels=%d curveSegments=%d viewed=%s source=M1 session=%s",levels,curve,EnumToString((ENUM_TIMEFRAMES)Period()),TimeToString(visualDay,TIME_DATE));
-         reported=true;
-      }
-   }
+   refreshed=minute;
+   SigmaBandVisual();
    SigmaVisualFit();
 }
 

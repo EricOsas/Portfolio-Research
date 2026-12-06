@@ -8,18 +8,8 @@ datetime gtLastBracketTime=0;
 void OBRRememberBracket(double entry,double stop,double target){gtLastEntry=entry;gtLastStop=stop;gtLastTarget=target;gtLastBracketTime=ownedEntryTime>0 ? ownedEntryTime : TimeCurrent();}
 void OBRVisualFit(datetime reference=0)
 {
-   double low=DBL_MAX,high=-DBL_MAX;
-   MqlRates b[];
-   int n=reference>0 ? CopyRates(_Symbol,sourceTF,reference,96,b) : CopyRates(_Symbol,sourceTF,0,96,b);
-   for(int i=0;i<n;i++){low=MathMin(low,b[i].low);high=MathMax(high,b[i].high);}
-   double levels[]={orHigh,orLow,overnightHigh,overnightLow,gtLastEntry,gtLastStop,gtLastTarget,
-                    virtualActive ? virtualStop : 0,virtualActive ? virtualTarget : 0};
-   for(int i=0;i<ArraySize(levels);i++) if(levels[i]>0){low=MathMin(low,levels[i]);high=MathMax(high,levels[i]);}
-   if(high<=low || low==DBL_MAX) return;
-   double pad=(high-low)*.08;
-   ChartSetInteger(gtVisualChart,CHART_SCALEFIX,true);
-   ChartSetDouble(gtVisualChart,CHART_FIXED_MIN,low-pad);ChartSetDouble(gtVisualChart,CHART_FIXED_MAX,high+pad);
-   ChartSetInteger(gtVisualChart,CHART_SCALE,3);ChartNavigate(gtVisualChart,CHART_END,reference>0 ? -iBarShift(_Symbol,sourceTF,reference,false) : 0);
+   // Framing is the trader's: zoom, scroll and price scale are left exactly where they were set.
+   // Only our own objects are repainted.
    ChartRedraw(gtVisualChart);
 }
 string OBRVisualPrefix(){return "OBR_"+IntegerToString((long)Magic)+"_";}
@@ -93,16 +83,7 @@ void OBRInitVisual()
    ObjectsDeleteAll(gtVisualChart,OBRVisualPrefix()+"VWAP");
    ObjectDelete(gtVisualChart,OBRVisualPrefix()+"Session Opening Price (SOP)");
    ObjectDelete(gtVisualChart,OBRVisualPrefix()+"Noise Up Barrier (NUB)");
-   ChartSetInteger(gtVisualChart,CHART_MODE,CHART_CANDLES);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_BACKGROUND,clrBlack);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_FOREGROUND,clrSilver);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CANDLE_BULL,clrWhite);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CANDLE_BEAR,clrDarkOrange);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CHART_UP,clrWhite);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CHART_DOWN,clrDarkOrange);
-   ChartSetInteger(gtVisualChart,CHART_SHOW_GRID,false);
-   ChartSetInteger(gtVisualChart,CHART_AUTOSCROLL,true);ChartSetInteger(gtVisualChart,CHART_SHIFT,true);
-   if(Model==OvernightBiasRangeBreakout)
+      if(Model==OvernightBiasRangeBreakout)
    {
       // One pane per chart, ever. The visual init runs again while history is still arriving; without this
       // latch every retry added another ADX subwindow, which is what looked like the EA "spasming" on a
@@ -126,8 +107,100 @@ void OBRInitVisual()
 }
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool obrPanelCollapsed=false,obrPanelRestack=false;
+bool obrPanelMeasureOk=true;
+int obrPanelWidth=PW,obrPanelHeight=PH,obrPanelContentWidth=0;
+string obrPanelEmitted[];
 string OBRPanelPrefix(){return OBRVisualPrefix()+"PANEL_";}
+bool OBRPanelChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail=="SHD1" || tail=="SHD2" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int OBRPanelTextWidth(string text,int fs)
+{
+   if(!obrPanelMeasureOk) return -1;
+   uint w=0,h=0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   {
+      obrPanelMeasureOk=false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int OBRPanelWidth(string text,int fs)
+{
+   int w=OBRPanelTextWidth(text,fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void OBRPanelPush(string &lines[],string text)
+{
+   int size=ArraySize(lines);
+   ArrayResize(lines,size+1);
+   lines[size]=text;
+}
+int OBRPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines,0);
+   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   string words[];
+   int n=StringSplit(text,(ushort)' ',words);
+   if(n<=0){OBRPanelPush(lines,text);return 1;}
+   string line="";
+   for(int i=0;i<n;i++)
+   {
+      string candidate=line=="" ? words[i] : line+" "+words[i];
+      if(OBRPanelWidth(candidate,fs)<=limit){line=candidate;continue;}
+      if(line!=""){OBRPanelPush(lines,line);line="";}
+      string rest=words[i];
+      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut=StringLen(rest);
+         while(cut>1 && OBRPanelWidth(StringSubstr(rest,0,cut),fs)>limit) cut--;
+         OBRPanelPush(lines,StringSubstr(rest,0,cut));
+         rest=StringSubstr(rest,cut);
+      }
+   }
+   if(line!="")OBRPanelPush(lines,line);
+   if(ArraySize(lines)==0)OBRPanelPush(lines,"");
+   return ArraySize(lines);
+}
+int OBRPanelRow(string key,string text,int fs,color clr,int y)
+{
+   string lines[];
+   int count=OBRPanelWrap(text,fs,lines);
+   for(int i=0;i<count;i++)
+   {
+      string name=OBRPanelPrefix()+key+"_"+IntegerToString(i);
+      OBRPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
+      obrPanelContentWidth=(int)MathMax(obrPanelContentWidth,OBRPanelWidth(lines[i],fs));
+      OBRPanelPush(obrPanelEmitted,name);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   return y+2;
+}
+void OBRPanelDropRows()
+{
+   string prefix=OBRPanelPrefix();
+   for(int i=ObjectsTotal(gtVisualChart,-1,-1)-1;i>=0;i--)
+   {
+      string name=ObjectName(gtVisualChart,i,-1,-1);
+      if(StringFind(name,prefix)!=0 || OBRPanelChrome(StringSubstr(name,StringLen(prefix)))) continue;
+      bool keep=false;
+      for(int j=0;j<ArraySize(obrPanelEmitted);j++) if(obrPanelEmitted[j]==name){keep=true;break;}
+      if(!keep) ObjectDelete(gtVisualChart,name);
+   }
+}
 void OBRPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
     if(ObjectFind(gtVisualChart, name) < 0)
@@ -171,12 +244,12 @@ void OBRPanelLbl(string name, int x, int y, string text, int fs, color clr)
 void OBRPanelShell()
 {
     if(!OBRVisualEnabled()) return;
-    int height=obrPanelCollapsed ? HH : PH;
-    OBRPanelRect(OBRPanelPrefix()+"SHD2", PX+5, PY+5, PW, height, C'6,6,6',    C'6,6,6');
-    OBRPanelRect(OBRPanelPrefix()+"SHD1", PX+2, PY+2, PW, height, C'12,12,12', C'12,12,12');
-    OBRPanelRect(OBRPanelPrefix()+"BG",   PX,   PY,   PW, height, clrBlack,    C'52,68,92');
-    OBRPanelRect(OBRPanelPrefix()+"HDR",  PX,   PY,   PW, HH, C'18,22,28', C'52,68,92');
-    OBRPanelRect(OBRPanelPrefix()+"HAIR", PX,   PY+HH, PW, 1, C'52,68,92', C'52,68,92');
+    int height=obrPanelCollapsed ? HH : obrPanelHeight;
+    OBRPanelRect(OBRPanelPrefix()+"SHD2", PX+5, PY+5, obrPanelWidth, height, C'6,6,6',    C'6,6,6');
+    OBRPanelRect(OBRPanelPrefix()+"SHD1", PX+2, PY+2, obrPanelWidth, height, C'12,12,12', C'12,12,12');
+    OBRPanelRect(OBRPanelPrefix()+"BG",   PX,   PY, obrPanelWidth, height, clrBlack,    C'52,68,92');
+    OBRPanelRect(OBRPanelPrefix()+"HDR",  PX,   PY, obrPanelWidth, HH, C'18,22,28', C'52,68,92');
+    OBRPanelRect(OBRPanelPrefix()+"HAIR", PX,   PY+HH, obrPanelWidth, 1, C'52,68,92', C'52,68,92');
     OBRPanelLbl(OBRPanelPrefix()+"TTL",   PX+8, PY+8, "Overnight Bias Breakout", 9, C'190,210,236');
     string button=OBRPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
@@ -186,7 +259,7 @@ void OBRPanelShell()
         ObjectSetInteger(gtVisualChart,button,OBJPROP_HIDDEN,true);
         ObjectSetString(gtVisualChart,button,OBJPROP_FONT,"Segoe UI Semibold");
     }
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+PW-29);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+obrPanelWidth-29);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_ZORDER,10002);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_YDISTANCE,PY+5);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_XSIZE,22);
@@ -199,28 +272,35 @@ void OBRPanelShell()
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,obrPanelCollapsed ? "+" : "-");
     if(obrPanelCollapsed)
     {
-        string rows[]={"SRV","HI","LO","SZ","BUY","SEL","CST","COV","SL"};
-        for(int i=0;i<ArraySize(rows);i++) ObjectDelete(gtVisualChart,OBRPanelPrefix()+rows[i]);
+        ArrayResize(obrPanelEmitted,0);
+        OBRPanelDropRows();
     }
 }
 
 void OBRPanelRows(datetime clock,string state,double adx,double nub)
 {
    if(obrPanelRestack){obrPanelRestack=false;ObjectsDeleteAll(gtVisualChart,OBRPanelPrefix());}
+   ArrayResize(obrPanelEmitted,0);
+   obrPanelContentWidth=0;
+   if(!obrPanelCollapsed)
+   {
+      int y=PY+40;
+      y=OBRPanelRow("SRV",clockReady ? "NY: "+TimeToString(OBRNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(OBRCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
+      y=OBRPanelRow("HI","Range high: "+(bias!=0 && orHigh>0?DoubleToString(orHigh,2):"--"),8,C'120,210,150',y);
+      y=OBRPanelRow("LO","Range low: "+(bias!=0 && orLow>0?DoubleToString(orLow,2):"--"),8,C'210,100,100',y);
+      y=OBRPanelRow("ADX",StringFormat("ADX: %.3f / 20 | Bias: %s",adx,bias>0?"Long":bias<0?"Short":"Neutral"),8,C'140,158,185',y);
+      y=OBRPanelRow("ENT","Trades "+IntegerToString(entries)+"/1 | "+(OwnPosition()?"Position: open":"Position: flat"),8,C'120,210,150',y);
+      y=OBRPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",OBRCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
+      y=OBRPanelRow("COV","BE / Trail: costs covered",8,C'190,180,120',y);
+      y=OBRPanelRow("SIZ",OBRSizingLabel(),8,C'190,180,120',y);
+      y=OBRPanelRow("SL",state,8,C'200,70,70',y);
+      ObjectSetString(gtVisualChart,OBRPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,OBRSizingLabel()+" | "+state);
+      obrPanelHeight=y-PY+2;
+   }
+   int title=OBRPanelWidth("Overnight Bias Breakout",9)+44;
+   obrPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,obrPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,obrPanelContentWidth+2*PANEL_PAD)));
    OBRPanelShell();
-   if(obrPanelCollapsed)return;
-   string p=OBRPanelPrefix();
-   OBRPanelLbl(p+"SRV",PX+8,PY+40,clockReady ? "NY: "+TimeToString(OBRNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(OBRCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185');
-   OBRPanelLbl(p+"HI",PX+8,PY+59,"Range high: "+(bias!=0 && orHigh>0?DoubleToString(orHigh,2):"--"),8,C'120,210,150');
-   OBRPanelLbl(p+"LO",PX+8,PY+76,"Range low: "+(bias!=0 && orLow>0?DoubleToString(orLow,2):"--"),8,C'210,100,100');
-   OBRPanelLbl(p+"SZ",PX+8,PY+93,StringFormat("ADX: %.3f / 20 | Bias: %s",adx,bias>0?"Long":bias<0?"Short":"Neutral"),8,C'140,158,185');
-   OBRPanelLbl(p+"BUY",PX+8,PY+112,"Trades "+IntegerToString(entries)+"/1",8,C'120,210,150');
-   OBRPanelLbl(p+"SEL",PX+112,PY+112,OwnPosition()?"Position: open":"Position: flat",8,C'210,100,100');
-   OBRPanelLbl(p+"CST",PX+8,PY+132,StringFormat("Comm/lot: $%.2f | Slip: %dp",OBRCommissionEstimate(),SlippagePoints),8,C'140,200,240');
-   OBRPanelLbl(p+"COV",PX+8,PY+149,"BE / Trail: costs covered",8,C'190,180,120');
-   string display=OBRSizingLabel()+" | "+state;
-   OBRPanelLbl(p+"SL",PX+8,PY+166,StringSubstr(display,0,31),8,C'200,70,70');
-   ObjectSetString(gtVisualChart,p+"SL",OBJPROP_TOOLTIP,display);
+   OBRPanelDropRows();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {

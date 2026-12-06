@@ -2,7 +2,6 @@
 #property tester_no_cache
 #property version "1.00"
 #property description "Sigma N3/1.7 M30 band breakout. RTH 09:30-16:00 ET. Same-side retry. M1 R-step trail."
-#resource "ADXPane.ex5"        // embed the pane: iCustom("::ADXPane.ex5") only resolves a resource
 #include <Trade/Trade.mqh>
 // ===== NEWS-VOCABULARY 2.0 BEGIN =====
 //+------------------------------------------------------------------+
@@ -718,20 +717,13 @@ string RunId = "";
 
 // ---- Compatibility stubs for ChartVisuals.mqh and ExecutionRuntime.mqh ----
 // These Sigma globals are referenced by the shared modules; Sigma doesn't use them but declares stubs.
-double orHigh=0,orLow=0,overnightHigh=0,overnightLow=0;
-int    bias=0;
-const int    ADXPeriod=15;         // Stub: no ADX in Sigma; required by ChartVisuals panel header
-const int    OvernightStart=23;    // Stub: required by ChartVisuals panel
 const int    VaultAttemptCap=3;    // Stub: required by ExecutionRuntime recovery path
 const bool   SyntheticFirst=false; // Stub: required by ExecutionRuntime
 const double TargetR=3.0;          // Stub: required by ExecutionRuntime trade export label
-int    adxHandle=INVALID_HANDLE;   // Stub: ExecutionRuntime history-ready check references this
 bool SigmaSessionATRMean(datetime sessionDay,double &mean){mean=1.0;return true;} // Stub: always ready
 // dayValid: Sigma tracks this as a local in OnTick; ChartVisuals needs a global copy.
 bool dayValid=false;
 int  sigmaFlipPendingSide=0;
-// SigmaBias stub: ChartVisuals calls SigmaBias(open,low,high) — return 0 (no bias in Sigma)
-int SigmaBias(double open,double low,double high){return 0;}
 
 const string SigmaOutputFamily = "SigmaBreakout";
 const string SigmaOutputRoot   = SigmaOutputFamily+"/logs";
@@ -1192,6 +1184,9 @@ void SigmaManageRetryBreakEven()
 }
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M30) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M30);
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
    NewsGuardConfigure((int)News_Impact,(int)News_Window,"USD");
@@ -1505,10 +1500,5 @@ void OnDeinit(const int reason)
    if(runtimeLockFile!=INVALID_HANDLE) FileClose(runtimeLockFile);
    if(reason!=REASON_CHARTCHANGE || ChartSymbol(0)!=_Symbol || !ShowVisuals)
       ObjectsDeleteAll(0,SigmaVisualPrefix());
-   if(gtPane!=INVALID_HANDLE)
-   {
-      for(int window=(int)ChartGetInteger(0,CHART_WINDOWS_TOTAL)-1;window>=1;window--) ChartIndicatorDelete(0,window,gtPaneName);
-      IndicatorRelease(gtPane);
-   }
    if(ledger!=INVALID_HANDLE) FileClose(ledger);
 }

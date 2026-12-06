@@ -122,6 +122,9 @@ input bool ShowVisuals = true;              // Draw the dashboard, the noise ban
 //+------------------------------------------------------------------+
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M30) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M30);
    int code = NBMInit();
    if(code == INIT_SUCCEEDED)
       NBMVisualInit();

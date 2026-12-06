@@ -8,18 +8,7 @@ datetime nqvLastBracketTime=0;
 void NQPRememberBracket(double entry,double stop,double target){nqvLastEntry=entry;nqvLastStop=stop;nqvLastTarget=target;nqvLastBracketTime=ownedEntryTime>0 ? ownedEntryTime : TimeCurrent();}
 void NQPVisualFit(datetime reference=0)
 {
-   double low=DBL_MAX,high=-DBL_MAX;
-   MqlRates b[];
-   int n=reference>0 ? CopyRates(_Symbol,sourceTF,reference,96,b) : CopyRates(_Symbol,sourceTF,0,96,b);
-   for(int i=0;i<n;i++){low=MathMin(low,b[i].low);high=MathMax(high,b[i].high);}
-   double levels[]={midnight,orHigh,orLow,nqvLastEntry,nqvLastStop,nqvLastTarget,
-                    virtualActive ? virtualStop : 0,virtualActive ? virtualTarget : 0};
-   for(int i=0;i<ArraySize(levels);i++) if(levels[i]>0){low=MathMin(low,levels[i]);high=MathMax(high,levels[i]);}
-   if(high<=low || low==DBL_MAX) return;
-   double pad=(high-low)*.08;
-   ChartSetInteger(nqvVisualChart,CHART_SCALEFIX,true);
-   ChartSetDouble(nqvVisualChart,CHART_FIXED_MIN,low-pad);ChartSetDouble(nqvVisualChart,CHART_FIXED_MAX,high+pad);
-   ChartSetInteger(nqvVisualChart,CHART_SCALE,3);ChartNavigate(nqvVisualChart,CHART_END,reference>0 ? -iBarShift(_Symbol,sourceTF,reference,false) : 0);
+   // Framing is the trader's: zoom, scroll and price scale are left exactly where they were set.
    ChartRedraw(nqvVisualChart);
 }
 string NQPVisualPrefix(){return "NQP_"+IntegerToString((long)Magic)+"_";}
@@ -103,20 +92,103 @@ void NQPInitVisual()
          {ObjectSetInteger(nqvVisualChart,name,OBJPROP_FILL,StringFind(name,NQPVisualPrefix()+"Range ")==0);ObjectSetInteger(nqvVisualChart,name,OBJPROP_WIDTH,execution?2:1);}
       }
    }
-   ChartSetInteger(nqvVisualChart,CHART_MODE,CHART_CANDLES);
-   ChartSetInteger(nqvVisualChart,CHART_COLOR_BACKGROUND,clrBlack);
-   ChartSetInteger(nqvVisualChart,CHART_COLOR_FOREGROUND,clrSilver);
-   ChartSetInteger(nqvVisualChart,CHART_COLOR_CANDLE_BULL,clrWhite);
-   ChartSetInteger(nqvVisualChart,CHART_COLOR_CANDLE_BEAR,clrDarkOrange);
-   ChartSetInteger(nqvVisualChart,CHART_COLOR_CHART_UP,clrWhite);
-   ChartSetInteger(nqvVisualChart,CHART_COLOR_CHART_DOWN,clrDarkOrange);
-   ChartSetInteger(nqvVisualChart,CHART_SHOW_GRID,false);
-   ChartSetInteger(nqvVisualChart,CHART_AUTOSCROLL,true);ChartSetInteger(nqvVisualChart,CHART_SHIFT,true);
 }
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool nqpPanelCollapsed=false,nqpPanelRestack=false;
+bool nqpPanelMeasureOk=true;
+int nqpPanelWidth=PW,nqpPanelHeight=PH,nqpPanelContentWidth=0;
+string nqpPanelEmitted[];
 string NQPPanelPrefix(){return NQPVisualPrefix()+"PANEL_";}
+bool NQPPanelChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail=="SHD1" || tail=="SHD2" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int NQPPanelTextWidth(string text,int fs)
+{
+   if(!nqpPanelMeasureOk) return -1;
+   uint w=0,h=0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   {
+      nqpPanelMeasureOk=false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int NQPPanelWidth(string text,int fs)
+{
+   int w=NQPPanelTextWidth(text,fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void NQPPanelPush(string &lines[],string text)
+{
+   int size=ArraySize(lines);
+   ArrayResize(lines,size+1);
+   lines[size]=text;
+}
+int NQPPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines,0);
+   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   string words[];
+   int n=StringSplit(text,(ushort)' ',words);
+   if(n<=0){NQPPanelPush(lines,text);return 1;}
+   string line="";
+   for(int i=0;i<n;i++)
+   {
+      string candidate=line=="" ? words[i] : line+" "+words[i];
+      if(NQPPanelWidth(candidate,fs)<=limit){line=candidate;continue;}
+      if(line!=""){NQPPanelPush(lines,line);line="";}
+      string rest=words[i];
+      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut=StringLen(rest);
+         while(cut>1 && NQPPanelWidth(StringSubstr(rest,0,cut),fs)>limit) cut--;
+         NQPPanelPush(lines,StringSubstr(rest,0,cut));
+         rest=StringSubstr(rest,cut);
+      }
+   }
+   if(line!="")NQPPanelPush(lines,line);
+   if(ArraySize(lines)==0)NQPPanelPush(lines,"");
+   return ArraySize(lines);
+}
+int NQPPanelRow(string key,string text,int fs,color clr,int y)
+{
+   string lines[];
+   int count=NQPPanelWrap(text,fs,lines);
+   for(int i=0;i<count;i++)
+   {
+      string name=NQPPanelPrefix()+key+"_"+IntegerToString(i);
+      NQPPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
+      nqpPanelContentWidth=(int)MathMax(nqpPanelContentWidth,NQPPanelWidth(lines[i],fs));
+      NQPPanelPush(nqpPanelEmitted,name);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   return y+2;
+}
+void NQPPanelDropRows()
+{
+   string prefix=NQPPanelPrefix();
+   for(int i=ObjectsTotal(nqvVisualChart,-1,-1)-1;i>=0;i--)
+   {
+      string name=ObjectName(nqvVisualChart,i,-1,-1);
+      if(StringFind(name,prefix)!=0 || NQPPanelChrome(StringSubstr(name,StringLen(prefix)))) continue;
+      bool keep=false;
+      for(int j=0;j<ArraySize(nqpPanelEmitted);j++) if(nqpPanelEmitted[j]==name){keep=true;break;}
+      if(!keep) ObjectDelete(nqvVisualChart,name);
+   }
+}
 void NQPPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
     if(ObjectFind(nqvVisualChart, name) < 0)
@@ -160,12 +232,12 @@ void NQPPanelLbl(string name, int x, int y, string text, int fs, color clr)
 void NQPPanelShell()
 {
     if(!NQPVisualEnabled()) return;
-    int height=nqpPanelCollapsed ? HH : PH;
-    NQPPanelRect(NQPPanelPrefix()+"SHD2", PX+5, PY+5, PW, height, C'6,6,6',    C'6,6,6');
-    NQPPanelRect(NQPPanelPrefix()+"SHD1", PX+2, PY+2, PW, height, C'12,12,12', C'12,12,12');
-    NQPPanelRect(NQPPanelPrefix()+"BG",   PX,   PY,   PW, height, clrBlack,    C'52,68,92');
-    NQPPanelRect(NQPPanelPrefix()+"HDR",  PX,   PY,   PW, HH, C'18,22,28', C'52,68,92');
-    NQPPanelRect(NQPPanelPrefix()+"HAIR", PX,   PY+HH, PW, 1, C'52,68,92', C'52,68,92');
+    int height=nqpPanelCollapsed ? HH : nqpPanelHeight;
+    NQPPanelRect(NQPPanelPrefix()+"SHD2", PX+5, PY+5, nqpPanelWidth, height, C'6,6,6',    C'6,6,6');
+    NQPPanelRect(NQPPanelPrefix()+"SHD1", PX+2, PY+2, nqpPanelWidth, height, C'12,12,12', C'12,12,12');
+    NQPPanelRect(NQPPanelPrefix()+"BG",   PX,   PY, nqpPanelWidth, height, clrBlack,    C'52,68,92');
+    NQPPanelRect(NQPPanelPrefix()+"HDR",  PX,   PY, nqpPanelWidth, HH, C'18,22,28', C'52,68,92');
+    NQPPanelRect(NQPPanelPrefix()+"HAIR", PX,   PY+HH, nqpPanelWidth, 1, C'52,68,92', C'52,68,92');
     NQPPanelLbl(NQPPanelPrefix()+"TTL",   PX+8, PY+8, "NQ Precision", 9, C'190,210,236');
     string button=NQPPanelPrefix()+"BTN";
     if(ObjectFind(nqvVisualChart,button)<0)
@@ -175,7 +247,7 @@ void NQPPanelShell()
         ObjectSetInteger(nqvVisualChart,button,OBJPROP_HIDDEN,true);
         ObjectSetString(nqvVisualChart,button,OBJPROP_FONT,"Segoe UI Semibold");
     }
-    ObjectSetInteger(nqvVisualChart,button,OBJPROP_XDISTANCE,PX+PW-29);
+    ObjectSetInteger(nqvVisualChart,button,OBJPROP_XDISTANCE,PX+nqpPanelWidth-29);
     ObjectSetInteger(nqvVisualChart,button,OBJPROP_ZORDER,10002);
     ObjectSetInteger(nqvVisualChart,button,OBJPROP_YDISTANCE,PY+5);
     ObjectSetInteger(nqvVisualChart,button,OBJPROP_XSIZE,22);
@@ -188,28 +260,35 @@ void NQPPanelShell()
     ObjectSetString(nqvVisualChart,button,OBJPROP_TEXT,nqpPanelCollapsed ? "+" : "-");
     if(nqpPanelCollapsed)
     {
-        string rows[]={"SRV","HI","LO","SZ","BUY","SEL","CST","COV","SL"};
-        for(int i=0;i<ArraySize(rows);i++) ObjectDelete(nqvVisualChart,NQPPanelPrefix()+rows[i]);
+        ArrayResize(nqpPanelEmitted,0);
+        NQPPanelDropRows();
     }
 }
 
 void NQPPanelRows(datetime clock,string state,double adx,double nub)
 {
    if(nqpPanelRestack){nqpPanelRestack=false;ObjectsDeleteAll(nqvVisualChart,NQPPanelPrefix());}
+   ArrayResize(nqpPanelEmitted,0);
+   nqpPanelContentWidth=0;
+   if(!nqpPanelCollapsed)
+   {
+      int y=PY+40;
+      y=NQPPanelRow("SRV",clockReady ? "NY: "+TimeToString(NQPNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(NQPCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
+      y=NQPPanelRow("HI","Range high: "+(orHigh>0?DoubleToString(orHigh,_Digits):"--"),8,C'120,210,150',y);
+      y=NQPPanelRow("LO","Range low: "+(orLow>0?DoubleToString(orLow,_Digits):"--"),8,C'210,100,100',y);
+      y=NQPPanelRow("ATR","ATR: "+DoubleToString(m_atr,2)+" | RVOL: "+DoubleToString(m_rvol,2),8,C'140,158,185',y);
+      y=NQPPanelRow("ENT","Trades "+IntegerToString(entries)+"/1 | "+(OwnPosition() ? (PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? "Position: long" : "Position: short") : "Position: flat"),8,C'120,210,150',y);
+      y=NQPPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",NQPCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
+      y=NQPPanelRow("COV",StringFormat("ATR SL/TP: %.2f / %.2f",InpAtrSlMult,InpAtrTpMult),8,C'190,180,120',y);
+      y=NQPPanelRow("SIZ",NQPSizingLabel(),8,C'190,180,120',y);
+      y=NQPPanelRow("SL",state,8,C'200,70,70',y);
+      ObjectSetString(nqvVisualChart,NQPPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,NQPSizingLabel()+" | "+state);
+      nqpPanelHeight=y-PY+2;
+   }
+   int title=NQPPanelWidth("NQ Precision",9)+44;
+   nqpPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,nqpPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,nqpPanelContentWidth+2*PANEL_PAD)));
    NQPPanelShell();
-   if(nqpPanelCollapsed)return;
-   string p=NQPPanelPrefix();
-   NQPPanelLbl(p+"SRV",PX+8,PY+40,clockReady ? "NY: "+TimeToString(NQPNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(NQPCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185');
-   NQPPanelLbl(p+"HI",PX+8,PY+59,"Range high: "+(orHigh>0?DoubleToString(orHigh,_Digits):"--"),8,C'120,210,150');
-   NQPPanelLbl(p+"LO",PX+8,PY+76,"Range low: "+(orLow>0?DoubleToString(orLow,_Digits):"--"),8,C'210,100,100');
-   NQPPanelLbl(p+"SZ",PX+8,PY+93,"ATR: "+DoubleToString(m_atr,2)+" RVOL: "+DoubleToString(m_rvol,2),8,C'140,158,185');
-   NQPPanelLbl(p+"BUY",PX+8,PY+112,"Trades "+IntegerToString(entries)+"/1",8,C'120,210,150');
-   NQPPanelLbl(p+"SEL",PX+112,PY+112,OwnPosition() ? (PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? "Position: long" : "Position: short") : "Position: flat",8,C'210,100,100');
-   NQPPanelLbl(p+"CST",PX+8,PY+132,StringFormat("Comm/lot: $%.2f | Slip: %dp",NQPCommissionEstimate(),SlippagePoints),8,C'140,200,240');
-   NQPPanelLbl(p+"COV",PX+8,PY+149,StringFormat("ATR SL/TP: %.2f / %.2f",InpAtrSlMult,InpAtrTpMult),8,C'190,180,120');
-   string display=NQPSizingLabel()+" | "+state;
-   NQPPanelLbl(p+"SL",PX+8,PY+166,StringSubstr(display,0,31),8,C'200,70,70');
-   ObjectSetString(nqvVisualChart,p+"SL",OBJPROP_TOOLTIP,display);
+   NQPPanelDropRows();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {

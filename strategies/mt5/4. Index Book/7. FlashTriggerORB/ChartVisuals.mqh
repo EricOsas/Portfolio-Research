@@ -1,32 +1,13 @@
 #ifndef FLASH_STRATEGY_VISUALS
 #define FLASH_STRATEGY_VISUALS
 long gtVisualChart=0;
-int gtPane=INVALID_HANDLE;
-string gtPaneName="";
-int FlashPaneWindow()   // subwindow holding our ADX pane, or -1: the pane is placed once, not re-added per draw
-{
-   for(int w=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;w>=0;w--)
-      for(int i=ChartIndicatorsTotal(gtVisualChart,w)-1;i>=0;i--)
-         if(ChartIndicatorName(gtVisualChart,w,i)==gtPaneName) return w;
-   return -1;
-}
 double gtLastEntry=0,gtLastStop=0,gtLastTarget=0;
 datetime gtLastBracketTime=0;
 void FlashRememberBracket(double entry,double stop,double target){gtLastEntry=entry;gtLastStop=stop;gtLastTarget=target;gtLastBracketTime=ownedEntryTime>0 ? ownedEntryTime : TimeCurrent();}
 void FlashVisualFit(datetime reference=0)
 {
-   double low=DBL_MAX,high=-DBL_MAX;
-   MqlRates b[];
-   int n=reference>0 ? CopyRates(_Symbol,sourceTF,reference,96,b) : CopyRates(_Symbol,sourceTF,0,96,b);
-   for(int i=0;i<n;i++){low=MathMin(low,b[i].low);high=MathMax(high,b[i].high);}
-   double levels[]={orHigh,orLow,overnightHigh,overnightLow,gtLastEntry,gtLastStop,gtLastTarget,
-                    virtualActive ? virtualStop : 0,virtualActive ? virtualTarget : 0};
-   for(int i=0;i<ArraySize(levels);i++) if(levels[i]>0){low=MathMin(low,levels[i]);high=MathMax(high,levels[i]);}
-   if(high<=low || low==DBL_MAX) return;
-   double pad=(high-low)*.08;
-   ChartSetInteger(gtVisualChart,CHART_SCALEFIX,true);
-   ChartSetDouble(gtVisualChart,CHART_FIXED_MIN,low-pad);ChartSetDouble(gtVisualChart,CHART_FIXED_MAX,high+pad);
-   ChartSetInteger(gtVisualChart,CHART_SCALE,3);ChartNavigate(gtVisualChart,CHART_END,reference>0 ? -iBarShift(_Symbol,sourceTF,reference,false) : 0);
+   // Framing is the trader's: zoom, scroll and price scale are left exactly where they were set.
+   // Only our own objects are repainted.
    ChartRedraw(gtVisualChart);
 }
 string FlashVisualPrefix(){return "FLASH_"+IntegerToString((long)Magic)+"_";}
@@ -65,16 +46,6 @@ void FlashVisualSuspend(bool blocked)
       if(StringFind(name,prefix)!=0 || StringFind(name,panel)==0)continue;
       ObjectSetInteger(gtVisualChart,name,OBJPROP_TIMEFRAMES,blocked ? OBJ_NO_PERIODS : OBJ_ALL_PERIODS);
    }
-   if(gtPaneName!="")
-   {
-      if(blocked)
-      {
-         for(int window=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;window>=1;window--)
-            ChartIndicatorDelete(gtVisualChart,window,gtPaneName);
-      }
-      else if(gtPane!=INVALID_HANDLE && FlashPaneWindow()<0)
-         ChartIndicatorAdd(gtVisualChart,(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL),gtPane);
-   }
    ChartRedraw(gtVisualChart);
 }
 void FlashInitVisual()
@@ -100,58 +71,114 @@ void FlashInitVisual()
    ObjectsDeleteAll(gtVisualChart,FlashVisualPrefix()+"VWAP");
    ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Session Opening Price (SOP)");
    ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Noise Up Barrier (NUB)");
-   ChartSetInteger(gtVisualChart,CHART_MODE,CHART_CANDLES);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_BACKGROUND,clrBlack);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_FOREGROUND,clrSilver);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CANDLE_BULL,clrWhite);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CANDLE_BEAR,clrDarkOrange);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CHART_UP,clrWhite);
-   ChartSetInteger(gtVisualChart,CHART_COLOR_CHART_DOWN,clrDarkOrange);
-   ChartSetInteger(gtVisualChart,CHART_SHOW_GRID,false);
-   ChartSetInteger(gtVisualChart,CHART_AUTOSCROLL,true);ChartSetInteger(gtVisualChart,CHART_SHIFT,true);
-   if(Model==FlashTriggerORB)
-   {
-      gtPaneName=FlashOutputFamily+" ADX "+IntegerToString((long)Magic);
-      gtPane=iCustom(_Symbol,(ENUM_TIMEFRAMES)Period(),"::ADXPane.ex5",ADXPeriod,gtPaneName);
-      if(gtPane!=INVALID_HANDLE) adxHandle=gtPane;   // one handle for the pane and the panel read
-      int err=0,at=-1,added=0;
-      if(gtPane==INVALID_HANDLE) err=GetLastError();
-      else
-      {
-         at=FlashPaneWindow();
-         if(at<0)
-         {
-            // A window of its own, never the price chart: a separate-window plot on window 0 is drawn on the
-            // price scale, where an ADX near 30 is a flat line at zero - present, and invisible.
-            int target=(int)MathMax(1,(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL));
-            ResetLastError(); added=(ChartIndicatorAdd(gtVisualChart,target,gtPane)?1:0); if(!added) err=GetLastError();
-            at=FlashPaneWindow();
-            if(at<=0 && !added)
-            {
-               // A copy of the pane survived from an earlier attach (same name): drop it and take the window again.
-               for(int window=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;window>=0;window--)
-                  for(int index=ChartIndicatorsTotal(gtVisualChart,window)-1;index>=0;index--)
-                     if(ChartIndicatorName(gtVisualChart,window,index)==gtPaneName) ChartIndicatorDelete(gtVisualChart,window,gtPaneName);
-               ChartRedraw(gtVisualChart);
-               target=(int)MathMax(1,(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL));
-               ResetLastError(); added=(ChartIndicatorAdd(gtVisualChart,target,gtPane)?1:0); if(!added) err=GetLastError(); at=FlashPaneWindow();
-            }
-         }
-      }
-      double probe[]; ArraySetAsSeries(probe,true);
-      int got=-1;
-      for(int attempt=0;attempt<3 && gtPane!=INVALID_HANDLE && got<=0;attempt++)
-      {
-         if(attempt>0) Sleep(120);
-         got=CopyBuffer(gtPane,0,0,3,probe);
-      }
-      PrintFormat("FLASH_DISPLAY_ADX window=%d ok=%d err=%d adx=%s name=%s",at,added,err,got>0?DoubleToString(probe[0],2):"n/a",gtPaneName);
-   }
+      // Flash trades one 14:30 UTC M15 candle: retire the range/VWAP template objects and the ADX pane
+   // that no input in this model reads.
+   string retired[]={"Opening range high","Opening range low","Overnight high","Overnight low",
+                     "Bias upper third","Bias lower third","Synthetic SL","Synthetic TP",
+                     "Last entry (reference)","Last stop (reference)","Last target (reference)"};
+   for(int i=0;i<ArraySize(retired);i++) ObjectDelete(gtVisualChart,FlashVisualPrefix()+retired[i]);
+   ObjectsDeleteAll(gtVisualChart,FlashVisualPrefix()+"HISTORY_");
+   for(int window=(int)ChartGetInteger(gtVisualChart,CHART_WINDOWS_TOTAL)-1;window>=1;window--)
+      for(int index=ChartIndicatorsTotal(gtVisualChart,window)-1;index>=0;index--)
+         if(StringFind(ChartIndicatorName(gtVisualChart,window,index),FlashOutputFamily)>=0)
+            ChartIndicatorDelete(gtVisualChart,window,ChartIndicatorName(gtVisualChart,window,index));
 }
 
-const int PX=10,PY=20,PW=210,PH=198,HH=32;
+const int PX=10,PY=20,PW=210,PH=215,HH=32;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
 bool flashPanelCollapsed=false,flashPanelRestack=false;
+bool flashPanelMeasureOk=true;
+int flashPanelWidth=PW,flashPanelHeight=PH,flashPanelContentWidth=0;
+string flashPanelEmitted[];
 string FlashPanelPrefix(){return FlashVisualPrefix()+"PANEL_";}
+bool FlashPanelChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail=="SHD1" || tail=="SHD2" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int FlashPanelTextWidth(string text,int fs)
+{
+   if(!flashPanelMeasureOk) return -1;
+   uint w=0,h=0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   {
+      flashPanelMeasureOk=false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int FlashPanelWidth(string text,int fs)
+{
+   int w=FlashPanelTextWidth(text,fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void FlashPanelPush(string &lines[],string text)
+{
+   int size=ArraySize(lines);
+   ArrayResize(lines,size+1);
+   lines[size]=text;
+}
+int FlashPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines,0);
+   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   string words[];
+   int n=StringSplit(text,(ushort)' ',words);
+   if(n<=0){FlashPanelPush(lines,text);return 1;}
+   string line="";
+   for(int i=0;i<n;i++)
+   {
+      string candidate=line=="" ? words[i] : line+" "+words[i];
+      if(FlashPanelWidth(candidate,fs)<=limit){line=candidate;continue;}
+      if(line!=""){FlashPanelPush(lines,line);line="";}
+      string rest=words[i];
+      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut=StringLen(rest);
+         while(cut>1 && FlashPanelWidth(StringSubstr(rest,0,cut),fs)>limit) cut--;
+         FlashPanelPush(lines,StringSubstr(rest,0,cut));
+         rest=StringSubstr(rest,cut);
+      }
+   }
+   if(line!="")FlashPanelPush(lines,line);
+   if(ArraySize(lines)==0)FlashPanelPush(lines,"");
+   return ArraySize(lines);
+}
+int FlashPanelRow(string key,string text,int fs,color clr,int y)
+{
+   string lines[];
+   int count=FlashPanelWrap(text,fs,lines);
+   for(int i=0;i<count;i++)
+   {
+      string name=FlashPanelPrefix()+key+"_"+IntegerToString(i);
+      FlashPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
+      flashPanelContentWidth=(int)MathMax(flashPanelContentWidth,FlashPanelWidth(lines[i],fs));
+      FlashPanelPush(flashPanelEmitted,name);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   return y+2;
+}
+void FlashPanelDropRows()
+{
+   string prefix=FlashPanelPrefix();
+   for(int i=ObjectsTotal(gtVisualChart,-1,-1)-1;i>=0;i--)
+   {
+      string name=ObjectName(gtVisualChart,i,-1,-1);
+      if(StringFind(name,prefix)!=0 || FlashPanelChrome(StringSubstr(name,StringLen(prefix)))) continue;
+      bool keep=false;
+      for(int j=0;j<ArraySize(flashPanelEmitted);j++) if(flashPanelEmitted[j]==name){keep=true;break;}
+      if(!keep) ObjectDelete(gtVisualChart,name);
+   }
+}
 void FlashPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
     if(ObjectFind(gtVisualChart, name) < 0)
@@ -195,12 +222,12 @@ void FlashPanelLbl(string name, int x, int y, string text, int fs, color clr)
 void FlashPanelShell()
 {
     if(!FlashVisualEnabled()) return;
-    int height=flashPanelCollapsed ? HH : PH;
-    FlashPanelRect(FlashPanelPrefix()+"SHD2", PX+5, PY+5, PW, height, C'6,6,6',    C'6,6,6');
-    FlashPanelRect(FlashPanelPrefix()+"SHD1", PX+2, PY+2, PW, height, C'12,12,12', C'12,12,12');
-    FlashPanelRect(FlashPanelPrefix()+"BG",   PX,   PY,   PW, height, clrBlack,    C'52,68,92');
-    FlashPanelRect(FlashPanelPrefix()+"HDR",  PX,   PY,   PW, HH, C'18,22,28', C'52,68,92');
-    FlashPanelRect(FlashPanelPrefix()+"HAIR", PX,   PY+HH, PW, 1, C'52,68,92', C'52,68,92');
+    int height=flashPanelCollapsed ? HH : flashPanelHeight;
+    FlashPanelRect(FlashPanelPrefix()+"SHD2", PX+5, PY+5, flashPanelWidth, height, C'6,6,6',    C'6,6,6');
+    FlashPanelRect(FlashPanelPrefix()+"SHD1", PX+2, PY+2, flashPanelWidth, height, C'12,12,12', C'12,12,12');
+    FlashPanelRect(FlashPanelPrefix()+"BG",   PX,   PY,   flashPanelWidth, height, clrBlack,    C'52,68,92');
+    FlashPanelRect(FlashPanelPrefix()+"HDR",  PX,   PY,   flashPanelWidth, HH, C'18,22,28', C'52,68,92');
+    FlashPanelRect(FlashPanelPrefix()+"HAIR", PX,   PY+HH, flashPanelWidth, 1, C'52,68,92', C'52,68,92');
     FlashPanelLbl(FlashPanelPrefix()+"TTL",   PX+8, PY+8, "Flash Trigger ORB", 9, C'190,210,236');
     string button=FlashPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
@@ -210,7 +237,7 @@ void FlashPanelShell()
         ObjectSetInteger(gtVisualChart,button,OBJPROP_HIDDEN,true);
         ObjectSetString(gtVisualChart,button,OBJPROP_FONT,"Segoe UI Semibold");
     }
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+PW-29);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+flashPanelWidth-29);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_ZORDER,10002);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_YDISTANCE,PY+5);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_XSIZE,22);
@@ -223,28 +250,42 @@ void FlashPanelShell()
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,flashPanelCollapsed ? "+" : "-");
     if(flashPanelCollapsed)
     {
-        string rows[]={"SRV","HI","LO","SZ","BUY","SEL","CST","COV","SL"};
-        for(int i=0;i<ArraySize(rows);i++) ObjectDelete(gtVisualChart,FlashPanelPrefix()+rows[i]);
+        ArrayResize(flashPanelEmitted,0);
+        FlashPanelDropRows();
     }
 }
 
-void FlashPanelRows(datetime clock,string state,double adx,double nub)
+void FlashPanelRows(datetime clock,string state)
 {
    if(flashPanelRestack){flashPanelRestack=false;ObjectsDeleteAll(gtVisualChart,FlashPanelPrefix());}
+   ArrayResize(flashPanelEmitted,0);
+   flashPanelContentWidth=0;
+   if(!flashPanelCollapsed)
+   {
+      string window=flashTargetReady
+         ? TimeToString(FlashClockUTC(flashTargetCandleServer),TIME_MINUTES)+"-"+
+           TimeToString(FlashClockUTC(flashTargetCandleServer+15*60),TIME_MINUTES)+" UTC"
+         : "14:30-14:45 UTC";
+      int y=PY+40;
+      y=FlashPanelRow("SRV",clockReady ? "NY: "+TimeToString(FlashNewYork(clock),TIME_SECONDS)+" UTC: "+TimeToString(FlashClockUTC(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
+      y=FlashPanelRow("TRG",flashTargetReady ? "Trigger high "+DoubleToString(flashTargetHigh,2) : "Trigger high: pending",8,C'120,210,150',y);
+      y=FlashPanelRow("LOW",flashTargetReady ? "Trigger low "+DoubleToString(flashTargetLow,2)+" = stop" : "Trigger low: pending",8,C'210,100,100',y);
+      y=FlashPanelRow("STG","Window "+window,8,C'126,186,236',y);
+      y=FlashPanelRow("ENT",StringFormat("Entries %d/%d | one per UTC date",entries,FlashMaxAttempts),8,C'120,210,150',y);
+      y=FlashPanelRow("POS",OwnPosition()?"Position: open":"Position: flat",8,C'210,100,100',y);
+      y=FlashPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",FlashCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
+      y=FlashPanelRow("TRL",StringFormat("Trail %s | peak %.2f | stop %.2f",flashTrailActive?"active":"armed",
+         flashPeakM1High,flashTrailStop),8,C'190,180,120',y);
+      y=FlashPanelRow("SIZ",FlashSizingLabel(),8,C'190,180,120',y);
+      y=FlashPanelRow("SL",state,8,C'200,70,70',y);
+      ObjectSetString(gtVisualChart,FlashPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,FlashSizingLabel()+" | "+state);
+      flashPanelHeight=y-PY+2;
+   }
+   int title=FlashPanelWidth("Flash Trigger ORB",9)+44;
+   flashPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,flashPanelCollapsed ? title
+      : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,flashPanelContentWidth+2*PANEL_PAD)));
    FlashPanelShell();
-   if(flashPanelCollapsed)return;
-   string p=FlashPanelPrefix();
-   FlashPanelLbl(p+"SRV",PX+8,PY+40,clockReady ? "NY: "+TimeToString(FlashNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(FlashCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185');
-   FlashPanelLbl(p+"HI",PX+8,PY+59,"Range high: "+(bias!=0 && orHigh>0?DoubleToString(orHigh,2):"--"),8,C'120,210,150');
-   FlashPanelLbl(p+"LO",PX+8,PY+76,"Range low: "+(bias!=0 && orLow>0?DoubleToString(orLow,2):"--"),8,C'210,100,100');
-   FlashPanelLbl(p+"SZ",PX+8,PY+93,StringFormat("ADX: %.3f / 20 | Bias: %s",adx,bias>0?"Long":bias<0?"Short":"Neutral"),8,C'140,158,185');
-   FlashPanelLbl(p+"BUY",PX+8,PY+112,"Trades "+IntegerToString(entries)+"/1",8,C'120,210,150');
-   FlashPanelLbl(p+"SEL",PX+112,PY+112,OwnPosition()?"Position: open":"Position: flat",8,C'210,100,100');
-   FlashPanelLbl(p+"CST",PX+8,PY+132,StringFormat("Comm/lot: $%.2f | Slip: %dp",FlashCommissionEstimate(),SlippagePoints),8,C'140,200,240');
-   FlashPanelLbl(p+"COV",PX+8,PY+149,"BE / Trail: costs covered",8,C'190,180,120');
-   string display=FlashSizingLabel()+" | "+state;
-   FlashPanelLbl(p+"SL",PX+8,PY+166,StringSubstr(display,0,31),8,C'200,70,70');
-   ObjectSetString(gtVisualChart,p+"SL",OBJPROP_TOOLTIP,display);
+   FlashPanelDropRows();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
@@ -368,19 +409,16 @@ void FlashDrawFill(int side,datetime time,double price,string label)
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
 }
-void FlashLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID,datetime left=0,datetime right=0)
+void FlashLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID,datetime left=0,datetime right=0,int width=1)
 {
    if(!FlashVisualDataEnabled())return;
    string id=FlashVisualPrefix()+key;
    if(left==0)
    {
       left=FlashSessionTime(day);
-      if(StringFind(key,"Opening range")==0) left+=510*60;
-      else if(StringFind(key,"Overnight")==0 || StringFind(key,"Bias")==0)
-         left-=(OvernightStart==23 ? 3600 : 0);
-      else if(StringFind(key,"Synthetic")==0) left=virtualStart;
-      else if(key=="Entry" || key=="Stop" || key=="Target")
-         left=ownedEntryTime>0 ? ownedEntryTime : (datetime)PositionGetInteger(POSITION_TIME);
+      if(StringFind(key,"Synthetic")==0) left=virtualStart;
+      else if(key=="Entry" || key=="Stop" || key=="Target" || StringFind(key,"Trail")==0 || StringFind(key,"Trigger")==0)
+         left=flashTargetReady ? flashTargetCandleServer : ownedEntryTime;
       else if(StringFind(key,"Last ")==0) left=gtLastBracketTime;
    }
    if(right==0) right=FlashSessionTime(day)+FlashSessionCutoff(FlashSessionTime(day),(int)Model)*60;
@@ -391,6 +429,7 @@ void FlashLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOL
    ObjectMove(gtVisualChart,id,0,left,price);ObjectMove(gtVisualChart,id,1,right,price);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,ink);ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,style);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,width);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
@@ -398,72 +437,50 @@ void FlashLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOL
    ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
       +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
 }
-
-void FlashHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
+void FlashBox(string key,datetime left,datetime right,double top,double bottom,color ink)
 {
-   if(!FlashVisualDataEnabled() || right<=left || a<=0 || b<=0)return;
-   string id=FlashVisualPrefix()+"HISTORY_"+key;
-   if(ObjectFind(gtVisualChart,id)<0)ObjectCreate(gtVisualChart,id,OBJ_TREND,0,left,a,right,b);
-   ObjectMove(gtVisualChart,id,0,left,a);ObjectMove(gtVisualChart,id,1,right,b);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,ink);ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,1);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);
-   ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   if(!FlashVisualDataEnabled() || right<=left || top<=bottom)return;
+   string id=FlashVisualPrefix()+key;
+   if(ObjectFind(gtVisualChart,id)<0)ObjectCreate(gtVisualChart,id,OBJ_RECTANGLE,0,left,top,right,bottom);
+   ObjectMove(gtVisualChart,id,0,left,top);ObjectMove(gtVisualChart,id,1,right,bottom);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,ink);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_FILL,false);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,1);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
+   ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,StringFormat("%s | %s | %.2f - %.2f",FlashDisplayName,key,top,bottom));
 }
-void FlashHistoricalSessions(datetime now)
+// The traded mechanic: the 14:30-14:45 UTC M15 candle is the day's reference. Its high is the breakout
+// level, its low the invalidation and initial stop; the trail ratchets from the best completed M1 high.
+void FlashTargetVisual()
 {
-   if(!FlashVisualDataEnabled() || MQLInfoInteger(MQL_TESTER))return;
-   datetime today=FlashVisualDay(now);static datetime retry=0;
-   if(FlashHistoryRendered==today || now<retry)return;
-   retry=now+60;
-   MqlRates b[];ArraySetAsSeries(b,false);
-   int count=CopyRates(_Symbol,PERIOD_M1,now-14*86400,now-60,b);
-   if(count<=0 || !SeriesInfoInteger(_Symbol,PERIOD_M1,SERIES_SYNCHRONIZED))return;
-   datetime dates[3];int found=0;datetime last=0;
-   for(int i=count-1;i>=0 && found<3;i--){
-      datetime key=FlashVisualDay(b[i].time);
-      datetime ny=FlashNewYork(FlashSessionTime(key));MqlDateTime d;TimeToStruct(ny,d);
-      if(d.day_of_week==0 || d.day_of_week==6)continue;
-      if(key==last)continue;last=key;dates[found++]=key;
+   if(!FlashVisualDataEnabled())return;
+   if(!flashTargetReady || flashTargetHigh<=0 || flashTargetLow<=0 || flashTargetCandleServer<=0)return;
+   datetime left=flashTargetCandleServer,right=left+15*60;
+   datetime now=MQLInfoInteger(MQL_TESTER) ? TimeCurrent() : TimeTradeServer();
+   if(now<=right) now=right+60;
+   FlashBox("Trigger candle",left,right,flashTargetHigh,flashTargetLow,C'126,186,236');
+   FlashLine("Trigger high",flashTargetHigh,C'120,210,150',STYLE_SOLID,left,now,2);
+   FlashLine("Trigger low",flashTargetLow,C'214,104,104',STYLE_SOLID,left,now,2);
+   string tip=StringFormat("%s | trigger %s-%s UTC | high %.2f = breakout | low %.2f = invalidation",
+      FlashDisplayName,TimeToString(FlashClockUTC(left),TIME_MINUTES),TimeToString(FlashClockUTC(right),TIME_MINUTES),
+      flashTargetHigh,flashTargetLow);
+   ObjectSetString(gtVisualChart,FlashVisualPrefix()+"Trigger high",OBJPROP_TOOLTIP,tip);
+   ObjectSetString(gtVisualChart,FlashVisualPrefix()+"Trigger low",OBJPROP_TOOLTIP,tip);
+   if(OwnPosition())
+   {
+      double entry=PositionGetDouble(POSITION_PRICE_OPEN);
+      FlashLine("Trail activation",entry+FlashTrailActivatePoints,C'214,186,112',STYLE_DASH,left,now);
+      if(flashPeakM1High>0) FlashLine("Trail peak",flashPeakM1High,C'142,160,186',STYLE_DOT,left,now);
+      if(flashTrailStop>0) FlashLine("Trail stop",flashTrailStop,C'214,104,104',STYLE_SOLID,left,now,2);
    }
-   if(found==0)return;
-   bool complete=found==3;
-   FlashHistoryFloor=FlashSessionTime(dates[found-1]);
-   ObjectsDeleteAll(gtVisualChart,FlashVisualPrefix()+"HISTORY_");
-   for(int n=found-1;n>=0;n--){
-      datetime sd=dates[n],anchor=FlashSessionTime(sd);
-      if(sd==today)continue;
-      datetime right=anchor+FlashSessionCutoff(anchor,(int)Model)*60;
-      string tag=IntegerToString((long)sd)+"_";
-      double pv=0,vol=0,prior=0,hi=-DBL_MAX,lo=DBL_MAX,op=0,nh=-DBL_MAX,nl=DBL_MAX;
-      datetime priorTime=0,segment=0,segmentLeft=0;double segmentValue=0;int opened=0;
-      int seconds=MathMax(60,PeriodSeconds((ENUM_TIMEFRAMES)ChartPeriod(gtVisualChart)));
-      int start=510,openingLength=15;
-      for(int i=0;i<count;i++){
-         datetime t=b[i].time;
-         if(t>=anchor-3600 && t<anchor+510*60){nh=MathMax(nh,b[i].high);nl=MathMin(nl,b[i].low);}
-         if(t<anchor+start*60 || t>=right)continue;
-         if(t<anchor+(start+openingLength)*60){if(t==anchor+start*60)op=b[i].open;opened++;hi=MathMax(hi,b[i].high);lo=MathMin(lo,b[i].low);}
-         double q=(double)(b[i].real_volume>0?b[i].real_volume:b[i].tick_volume);
-         pv+=(b[i].high+b[i].low+b[i].close)/3*q;vol+=q;double value=vol>0?pv/vol:0;
-         // Flash has no session VWAP.
-         priorTime=t;prior=value;
-      }
-      if(nh>nl){
-         FlashHistoryLine(tag+"Overnight high",anchor-3600,nh,right,nh,clrDeepSkyBlue);
-         FlashHistoryLine(tag+"Overnight low",anchor-3600,nl,right,nl,clrDeepSkyBlue);
-         FlashHistoryLine(tag+"Bias upper third",anchor-3600,nl+2*(nh-nl)/3,right,nl+2*(nh-nl)/3,clrSlateGray);
-         FlashHistoryLine(tag+"Bias lower third",anchor-3600,nl+(nh-nl)/3,right,nl+(nh-nl)/3,clrSlateGray);
-      }
-      if(opened!=openingLength || op<=0)complete=false;
-      if(opened==openingLength && op>0 && nh>nl && FlashBias(op,nl,nh)!=0){
-         FlashHistoryLine(tag+"Opening range high",anchor+510*60,hi,right,hi,clrOrange);
-         FlashHistoryLine(tag+"Opening range low",anchor+510*60,lo,right,lo,clrOrange);
-      }
+   else
+   {
+      ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Trail activation");
+      ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Trail peak");
+      ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Trail stop");
    }
-   if(complete)FlashHistoryRendered=today;
-   flashBrokerVisualDirty=true;
 }
 void FlashDraw()
 {
@@ -473,31 +490,18 @@ void FlashDraw()
    if(fault!="")
    {
       datetime now=MQLInfoInteger(MQL_TESTER)?TimeCurrent():TimeTradeServer();
-      FlashPanelRows(now,fault,0,0);
+      FlashPanelRows(now,fault);
       ChartRedraw(gtVisualChart);return;
    }
-   FlashHistoricalSessions(TimeCurrent());
+   FlashTargetVisual();
    if(!FlashVisualEnabled()) return;
    string p=FlashVisualPrefix();
-   if(dayValid && day==FlashVisualDay(TimeCurrent()))
-   {
-      if(rangeReady && bias!=0)
-      {
-         FlashLine("Opening range high",orHigh,clrOrange,STYLE_DOT);
-         FlashLine("Opening range low",orLow,clrOrange,STYLE_DOT);
-      }
-      else
-      {
-         ObjectDelete(gtVisualChart,p+"Opening range high");
-         ObjectDelete(gtVisualChart,p+"Opening range low");
-      }
-      FlashLine("Overnight high",overnightHigh,clrDeepSkyBlue,STYLE_DOT);
-      FlashLine("Overnight low",overnightLow,clrDeepSkyBlue,STYLE_DOT);
-      FlashLine("Bias upper third",overnightLow+2*(overnightHigh-overnightLow)/3,clrSlateGray,STYLE_DOT);
-      FlashLine("Bias lower third",overnightLow+(overnightHigh-overnightLow)/3,clrSlateGray,STYLE_DOT);
-   }
-   string state=virtualActive ? "Synthetic first trade: waiting for TP / SL" : "Waiting for a fresh closed-bar signal";
-   if(dayValid && bias==0) state="Neutral opening: no trade";
+   string state="Waiting for the 14:30 UTC trigger candle to complete";
+   if(flashTargetReady) state=StringFormat("Trigger %.2f / %.2f | waiting for the first completed M15 close above %.2f",
+      flashTargetLow,flashTargetHigh,flashTargetHigh);
+   if(flashTargetReady && !OwnPosition() && entries>0) state="Done for this UTC date | one attempt only";
+   if(flashTargetReady && OwnPosition())
+      state=flashTrailActive ? "Position: M1 high trail active" : "Position: waiting for trail activation";
    if(virtualActive) {FlashLine("Synthetic SL",virtualStop,clrTomato,STYLE_DASH);FlashLine("Synthetic TP",virtualTarget,clrLimeGreen,STYLE_DASH);}
    else {ObjectDelete(gtVisualChart,p+"Synthetic SL");ObjectDelete(gtVisualChart,p+"Synthetic TP");}
    if(OwnPosition())
@@ -519,11 +523,7 @@ void FlashDraw()
    {
       ObjectDelete(gtVisualChart,p+"Last entry (reference)");ObjectDelete(gtVisualChart,p+"Last stop (reference)");ObjectDelete(gtVisualChart,p+"Last target (reference)");
    }
-   double a[];ArraySetAsSeries(a,true);double adx=0;
-   // Match the pane's current M15 value; entry confirmation still uses closed bars.
-   if(CopyBuffer(adxHandle,0,0,1,a)==1) adx=a[0];
-   if(!dayValid) state="Waiting for session history / indicators";
-   if(day!=FlashVisualDay(TimeCurrent()) || (!dayValid && FlashMinute(TimeCurrent())<510)) state="Session forming | waiting for completed source data";
+   if(!dayValid) state="Waiting for the UTC date / clock anchor";
    if(!MQLInfoInteger(MQL_TESTER) && !runtimeHistoryReady) state="Loading history | new entries blocked | protection active";
    if(!EnableTrading) state="New trades disabled | existing trades remain protected";
    datetime clock=MQLInfoInteger(MQL_TESTER) ? TimeCurrent() : TimeTradeServer();
@@ -531,85 +531,27 @@ void FlashDraw()
    if(runtimeRecoveryHold) state="Recovery needs attention | broker SL/TP retained";
    if(runtimeCloseAttention) state="Close unconfirmed | no duplicate request";
    if(runtimeCloseRejected) state="Close rejected | retry paused";
-   double nub=0;
    FlashPaintBrokerTrades(clock);
-   FlashPanelRows(clock,state,adx,nub);
+   FlashPanelRows(clock,state);
    static datetime fittedBar=0;
-   static double fittedStop=0,fittedTarget=0;
+   static double fittedStop=0,fittedTarget=0,fittedTarget2=0;
    datetime currentBar=iTime(_Symbol,sourceTF,0);
    double fitStop=virtualActive ? virtualStop : gtLastStop,fitTarget=virtualActive ? virtualTarget : gtLastTarget;
-   if(currentBar>0 && (currentBar!=fittedBar || fitStop!=fittedStop || fitTarget!=fittedTarget))
+   if(currentBar>0 && (currentBar!=fittedBar || fitStop!=fittedStop || fitTarget!=fittedTarget || flashTargetHigh!=fittedTarget2))
    {
-      FlashVisualFit();fittedBar=currentBar;fittedStop=fitStop;fittedTarget=fitTarget;
+      FlashVisualFit();fittedBar=currentBar;fittedStop=fitStop;fittedTarget=fitTarget;fittedTarget2=flashTargetHigh;
    }
    ChartRedraw(gtVisualChart);
 }
 void FlashRefreshLiveVisuals(datetime now)
 {
+   // Nothing is projected before the trigger candle exists; the panel says which stage the model is in.
    if(MQLInfoInteger(MQL_TESTER) || !FlashVisualEnabled() || !FlashRuntimeHistoryReady()) return;
-   datetime visualDay=FlashVisualDay(now);
-   if(dayValid && day==visualDay && rangeReady) return;
-   static datetime refreshed=0,previousDay=0;
+   static datetime refreshed=0;
    datetime minute=(datetime)((long)now/60*60);
    if(minute==refreshed) return;
-   datetime anchor=FlashSessionTime(visualDay);
-   if(minute<=anchor-3600) return; // No completed M1 bar in this session yet.
-   datetime right=anchor+FlashSessionCutoff(anchor,(int)Model)*60;
-   // Date-keyed session history and broker executions survive session rollover.
-   MqlRates bars[];ArraySetAsSeries(bars,false);
-   if(!M1HistoryAvailable(anchor-3600)) return;
-   int count=CopyRates(_Symbol,PERIOD_M1,anchor-3600,minute-60,bars);
-   if(count<=0 || !NativeBarsValid(bars,anchor-3600,minute)) return;
-   previousDay=visualDay;refreshed=minute;
-   double nightHigh=-DBL_MAX,nightLow=DBL_MAX,openingHigh=-DBL_MAX,openingLow=DBL_MAX;
-   double biasOpen=0;bool hasBiasOpen=false;
-   datetime opening=anchor+510*60,locked=opening+15*60;
-   for(int i=0;i<count;i++)
-   {
-      if(bars[i].time<opening)
-      {
-         nightHigh=MathMax(nightHigh,bars[i].high);nightLow=MathMin(nightLow,bars[i].low);
-      }
-      if(bars[i].time>=opening && bars[i].time<locked){openingHigh=MathMax(openingHigh,bars[i].high);openingLow=MathMin(openingLow,bars[i].low);}
-   }
-   if(nightHigh>nightLow)
-   {
-      FlashLine("Overnight high",nightHigh,clrDeepSkyBlue,STYLE_DOT,anchor-3600,right);
-      FlashLine("Overnight low",nightLow,clrDeepSkyBlue,STYLE_DOT,anchor-3600,right);
-      FlashLine("Bias upper third",nightLow+2*(nightHigh-nightLow)/3,clrSlateGray,STYLE_DOT,anchor-3600,right);
-      FlashLine("Bias lower third",nightLow+(nightHigh-nightLow)/3,clrSlateGray,STYLE_DOT,anchor-3600,right);
-   }
-   hasBiasOpen=minute>=opening && OpeningPrice(opening,15,biasOpen);
-   bool eligibleBias=hasBiasOpen
-      && nightHigh>nightLow && FlashBias(biasOpen,nightLow,nightHigh)!=0;
-   if(eligibleBias && openingHigh>openingLow)
-   {
-      FlashLine("Opening range high",openingHigh,clrOrange,STYLE_DOT,opening,right);
-      FlashLine("Opening range low",openingLow,clrOrange,STYLE_DOT,opening,right);
-   }
-   else
-   {
-      ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Opening range high");
-      ObjectDelete(gtVisualChart,FlashVisualPrefix()+"Opening range low");
-   }
-   // Display projection never changes trading day, bias, attempts, readiness, or indicator accumulators.
-   static bool reported=false;
-   if(!reported)
-   {
-      int levels=0,curve=0;
-      string prefix=FlashVisualPrefix();
-      for(int index=ObjectsTotal(gtVisualChart,0,-1)-1;index>=0;index--)
-      {
-         string name=ObjectName(gtVisualChart,index,0,-1);
-         if(StringFind(name,prefix)!=0 || ObjectGetInteger(gtVisualChart,name,OBJPROP_TYPE)!=OBJ_TREND) continue;
-         if(StringFind(name,prefix+"VWAP_")==0) curve++;else levels++;
-      }
-      if(levels>0 || curve>0)
-      {
-         PrintFormat("FLASH_LIVE_DISPLAY_READY levels=%d curveSegments=%d viewed=%s source=M1 session=%s",levels,curve,EnumToString((ENUM_TIMEFRAMES)Period()),TimeToString(visualDay,TIME_DATE));
-         reported=true;
-      }
-   }
+   refreshed=minute;
+   FlashTargetVisual();
    FlashVisualFit();
 }
 

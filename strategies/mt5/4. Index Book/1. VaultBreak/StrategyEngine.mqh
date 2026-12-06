@@ -1173,6 +1173,9 @@ bool VBEnsureIndicators()   // created on demand: a symbol whose history is not 
 }
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=(Model==VaultBreak ? PERIOD_M30 : Model==VWAPPullback ? PERIOD_M1 : PERIOD_M15)) ChartSetSymbolPeriod(0,_Symbol,(Model==VaultBreak ? PERIOD_M30 : Model==VWAPPullback ? PERIOD_M1 : PERIOD_M15));
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());   // resolve before any self-test, panel or session read
 #ifdef VB_VISUAL_PROBE

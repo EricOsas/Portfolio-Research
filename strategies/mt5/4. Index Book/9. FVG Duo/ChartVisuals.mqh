@@ -71,6 +71,10 @@ string FormatMoney(double amount)
 //+------------------------------------------------------------------+
 const int PX = 10, PY = 20, PH = 210, HH = 32;
 const int FVG_PANEL_BASE_WIDTH = 250;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int FVG_MIN_WIDTH = 170, FVG_MAX_WIDTH = 252, FVG_PAD = 9;
+int    fvgPanelH = PH, fvgPanelContentW = 0;
+string fvgPanelEmitted[];
 int fvgPanelWidth = FVG_PANEL_BASE_WIDTH;
 bool fvgPanelMeasureOk = true;
 bool fvgPanelCollapsed = false, fvgPanelRestack = false;
@@ -92,48 +96,98 @@ bool   fvgPanelLayoutDirty = true;   // chart changed (open / timeframe / resize
 
 string FvgPanelPrefix() { return "FVG_PANEL_"; }
 
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
 int FvgPanelTextWidth(string text, int fontSize)
 {
    if(!fvgPanelMeasureOk) return -1;
    uint width = 0, height = 0;
-   if(!TextSetFont("Segoe UI Semibold", -fontSize * 10) ||
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold", fontSize) ||
       !TextGetSize(text, width, height) || width == 0)
    {
       fvgPanelMeasureOk = false;
       return -1;
    }
-   return (int)width;
+   return PanelDpi((int)width);
 }
 
-string FvgPanelFitText(string text, int fontSize)
+int FvgPanelWidth(string text, int fontSize)
 {
-   int available = fvgPanelWidth - 16;
-   if(available < 1) return "";
-   int measuredWidth = FvgPanelTextWidth(text, fontSize);
-   if(measuredWidth < 0 || measuredWidth <= available) return text;
-
-   string fitted = text;
-   while(StringLen(fitted) > 0)
-   {
-      fitted = StringSubstr(fitted, 0, StringLen(fitted) - 1);
-      string candidate = fitted + "...";
-      measuredWidth = FvgPanelTextWidth(candidate, fontSize);
-      if(measuredWidth < 0) return "...";
-      if(measuredWidth <= available) return candidate;
-   }
-   return "...";
+   int measured = FvgPanelTextWidth(text, fontSize);
+   int estimate = PanelDpi(StringLen(text) * fontSize * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(measured > 0 ? measured : 0, estimate);
 }
 
-int FvgPanelDesiredWidth(const string &text[], const int &fontSizes[])
+void FvgPanelPush(string &lines[], string text)
 {
-   int widest = FVG_PANEL_BASE_WIDTH;
-   for(int i = 0; i < ArraySize(text); i++)
+   int size = ArraySize(lines);
+   ArrayResize(lines, size + 1);
+   lines[size] = text;
+}
+
+int FvgPanelWrap(string text, int fontSize, string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines, 0);
+   int limit = FVG_MAX_WIDTH - 2 * FVG_PAD;
+   string words[];
+   int n = StringSplit(text, (ushort)' ', words);
+   if(n <= 0) { FvgPanelPush(lines, text); return 1; }
+   string line = "";
+   for(int i = 0; i < n; i++)
    {
-      int measuredWidth = FvgPanelTextWidth(text[i], fontSizes[i]);
-      if(measuredWidth < 0) return FVG_PANEL_BASE_WIDTH;
-      widest = (int)MathMax(widest, measuredWidth + 16);
+      string candidate = (line == "") ? words[i] : line + " " + words[i];
+      if(FvgPanelWidth(candidate, fontSize) <= limit) { line = candidate; continue; }
+      if(line != "") { FvgPanelPush(lines, line); line = ""; }
+      string rest = words[i];
+      while(StringLen(rest) > 0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut = StringLen(rest);
+         while(cut > 1 && FvgPanelWidth(StringSubstr(rest, 0, cut), fontSize) > limit) cut--;
+         FvgPanelPush(lines, StringSubstr(rest, 0, cut));
+         rest = StringSubstr(rest, cut);
+      }
    }
-   return widest;
+   if(line != "") FvgPanelPush(lines, line);
+   if(ArraySize(lines) == 0) FvgPanelPush(lines, "");
+   return ArraySize(lines);
+}
+
+int FvgPanelRow(string key, int x, int y, string text, int fontSize, color clr)
+{
+   string lines[];
+   int count = FvgPanelWrap(text, fontSize, lines);
+   for(int i = 0; i < count; i++)
+   {
+      string name = FvgPanelPrefix() + key + "_" + IntegerToString(i);
+      FvgPanelLbl(name, x + FVG_PAD, y, lines[i], fontSize, clr);
+      fvgPanelContentW = (int)MathMax(fvgPanelContentW, FvgPanelWidth(lines[i], fontSize));
+      FvgPanelPush(fvgPanelEmitted, name);
+      y += PanelDpi(fontSize * 2 + 1);
+   }
+   string first = FvgPanelPrefix() + key + "_0";
+   if(ObjectFind(0, first) >= 0) ObjectSetString(0, first, OBJPROP_TOOLTIP, text);
+   return y + 2;
+}
+
+void FvgPanelDropRows()
+{
+   string prefix = FvgPanelPrefix();
+   for(int i = ObjectsTotal(0, -1, -1) - 1; i >= 0; i--)
+   {
+      string name = ObjectName(0, i, -1, -1);
+      if(StringFind(name, prefix) != 0) continue;
+      string tail = StringSubstr(name, StringLen(prefix));
+      if(tail == "SHD2" || tail == "SHD1" || tail == "BG" || tail == "HDR" || tail == "HAIR" || tail == "TTL" || tail == "BTN") continue;
+      bool keep = false;
+      for(int j = 0; j < ArraySize(fvgPanelEmitted); j++) if(fvgPanelEmitted[j] == name) { keep = true; break; }
+      if(!keep) ObjectDelete(0, name);
+   }
 }
 
 void ConfigurePanelLayering()
@@ -210,7 +264,7 @@ void FvgPanelShell()
 {
    if(!DashboardAllowed()) return;
    ConfigurePanelLayering();
-   int height = fvgPanelCollapsed ? HH : PH;
+   int height = fvgPanelCollapsed ? HH : fvgPanelH;
    string p = FvgPanelPrefix();
    FvgPanelRect(p+"SHD2", PX+5, PY+5, fvgPanelWidth, height, C'6,6,6',    C'6,6,6');
    FvgPanelRect(p+"SHD1", PX+2, PY+2, fvgPanelWidth, height, C'12,12,12', C'12,12,12');
@@ -242,8 +296,8 @@ void FvgPanelShell()
    if(ObjectGetString(0, button, OBJPROP_TEXT) != btnText) ObjectSetString(0, button, OBJPROP_TEXT, btnText);
    if(fvgPanelCollapsed)
    {
-      string rows[] = {"CLK","OD","TRD","STAT","BAL","RIS","POS","PNL"};
-      for(int i = 0; i < ArraySize(rows); i++) ObjectDelete(0, p+rows[i]);
+      ArrayResize(fvgPanelEmitted, 0);
+      FvgPanelDropRows();
    }
 }
 
@@ -255,7 +309,7 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    fvgPanelPosition = posStr;
    fvgPanelNet = todayNet;
    long chartWidth = ChartGetInteger(0, CHART_WIDTH_IN_PIXELS);
-   int availableWidth = (int)MathMax(1, chartWidth - PX - 8);
+   int availableWidth = (int)MathMax(FVG_MIN_WIDTH, chartWidth - PX - 8);
    fvgPanelMeasureOk = true;
    string rows[] = {
       "NY "+nyClockStr+" | "+_Symbol,
@@ -267,13 +321,30 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
       "Pos: "+(posStr == "FLAT" ? "flat" : posStr),
       StringFormat("Session PnL: %s", FormatMoney(todayNet))
    };
-   int fontSizes[] = {8, 8, 8, 8, 8, 8, 8, 8};
-   int desiredWidth = FvgPanelDesiredWidth(rows, fontSizes);
-   fvgPanelWidth = (int)MathMax(1, MathMin(desiredWidth, availableWidth));
+
+   // Size the frame from the wrapped rows before drawing, so the cache compare sees the real width.
+   int savedMeasureW = fvgPanelContentW;
+   fvgPanelContentW = 0;
+   string wrapped[];
+   for(int i = 0; i < ArraySize(rows); i++)
+   {
+      string parts[];
+      int n = FvgPanelWrap(rows[i], 8, parts);
+      for(int k = 0; k < n; k++)
+      {
+         int at = ArraySize(wrapped);
+         ArrayResize(wrapped, at + 1);
+         wrapped[at] = parts[k];
+         fvgPanelContentW = (int)MathMax(fvgPanelContentW, FvgPanelWidth(parts[k], 8));
+      }
+   }
+   int titleW = FvgPanelWidth("FVG Duo", 9) + 44;
+   fvgPanelWidth = (int)MathMax(FVG_MIN_WIDTH, (int)MathMin((int)MathMin(FVG_MAX_WIDTH, availableWidth),
+      (int)MathMax(titleW, fvgPanelContentW + 2 * FVG_PAD)));
 
    bool panelPresent = ObjectFind(0, FvgPanelPrefix()+"BG") >= 0 &&
                        ObjectFind(0, FvgPanelPrefix()+"BTN") >= 0 &&
-                       (fvgPanelCollapsed || ObjectFind(0, FvgPanelPrefix()+"PNL") >= 0);
+                       (fvgPanelCollapsed || ObjectFind(0, FvgPanelPrefix()+"PNL_0") >= 0);
    bool unchanged = panelPresent && fvgPanelDrawn && !fvgPanelRestack && !fvgPanelLayoutDirty
                     && status == fvgPanelLastStatus && nyClockStr == fvgPanelLastClock
                     && posStr == fvgPanelLastPos && todayNet == fvgPanelLastNet
@@ -283,12 +354,13 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
                     && g_dashLots == fvgPanelLastLots
                     && g_fixedBalanceBase == fvgPanelLastBase
                     && g_dashSizingText == fvgPanelLastSizing;
-   if(unchanged) return;
+   if(unchanged) { fvgPanelContentW = savedMeasureW; return; }
 
    if(fvgPanelRestack) { fvgPanelRestack = false; ObjectsDeleteAll(0, FvgPanelPrefix()); fvgPanelDrawn = false; }
    FvgPanelShell();
    if(fvgPanelCollapsed)
    {
+      fvgPanelH = HH;
       fvgPanelDrawn = true; fvgPanelLayoutDirty = false;
       fvgPanelLastStatus = status; fvgPanelLastClock = nyClockStr;
       fvgPanelLastPos = posStr; fvgPanelLastNet = todayNet;
@@ -301,18 +373,22 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
 
    bool live = (status == "OD TRIGGERED" || status == "TREND ACTIVE" ||
                 StringFind(status, "ENTERED") >= 0);
-   string p = FvgPanelPrefix();
-   FvgPanelLbl(p+"CLK", PX+8, PY+38, FvgPanelFitText("NY "+nyClockStr+" | "+_Symbol, 8), 8, C'140,158,185');
-   FvgPanelLbl(p+"OD",  PX+8, PY+56, FvgPanelFitText("Open Drive: 10m FVG | Stop 1.25%", 8), 8, C'140,200,240');
-   FvgPanelLbl(p+"TRD", PX+8, PY+74, FvgPanelFitText("Trend FVG: 15m FVG | EMA 50/100 | 3.0R", 8), 8, C'140,200,240');
-   FvgPanelLbl(p+"STAT",PX+8, PY+96, FvgPanelFitText("Status: "+status, 8), 8, live ? C'120,210,150' : C'190,210,236');
-   ObjectSetString(0, p+"STAT", OBJPROP_TOOLTIP, "Status: "+status);
+   ArrayResize(fvgPanelEmitted, 0);
+   fvgPanelContentW = 0;
+   int y = PY + 38;
+   y = FvgPanelRow("CLK",  PX, y, rows[0], 8, C'140,158,185');
+   y = FvgPanelRow("OD",   PX, y, rows[1], 8, C'140,200,240');
+   y = FvgPanelRow("TRD",  PX, y, rows[2], 8, C'140,200,240');
+   y = FvgPanelRow("STAT", PX, y, rows[3], 8, live ? C'120,210,150' : C'190,210,236');
+   y = FvgPanelRow("BAL",  PX, y, rows[4], 8, C'140,158,185');
+   y = FvgPanelRow("RIS",  PX, y, rows[5], 8, C'140,158,185');
+   y = FvgPanelRow("POS",  PX, y, rows[6], 8, (posStr != "FLAT") ? C'120,210,150' : C'140,158,185');
+   y = FvgPanelRow("PNL",  PX, y, rows[7], 8, (todayNet >= 0.0) ? C'120,210,150' : C'220,110,110');
+   fvgPanelH = y - PY + 2;
 
-   FvgPanelLbl(p+"BAL", PX+8, PY+118, FvgPanelFitText(StringFormat("Base Balance: %s (%s)", FormatMoney(g_fixedBalanceBase), g_dashSizingText), 8), 8, C'140,158,185');
-   FvgPanelLbl(p+"RIS", PX+8, PY+136, FvgPanelFitText(StringFormat("Risk Budget: %s | %.2f lots", FormatMoney(g_dashRiskBudget), g_dashLots), 8), 8, C'140,158,185');
-   FvgPanelLbl(p+"POS", PX+8, PY+154, FvgPanelFitText("Pos: "+(posStr == "FLAT" ? "flat" : posStr), 8), 8, (posStr != "FLAT") ? C'120,210,150' : C'140,158,185');
-   ObjectSetString(0, p+"POS", OBJPROP_TOOLTIP, "Position: "+posStr);
-   FvgPanelLbl(p+"PNL", PX+8, PY+172, FvgPanelFitText(StringFormat("Session PnL: %s", FormatMoney(todayNet)), 8), 8, (todayNet >= 0.0) ? C'120,210,150' : C'220,110,110');
+   // Frame last: the rects must carry the size the wrapped text just asked for.
+   FvgPanelShell();
+   FvgPanelDropRows();
 
    fvgPanelDrawn = true; fvgPanelLayoutDirty = false;
    fvgPanelLastStatus = status; fvgPanelLastClock = nyClockStr;

@@ -2009,6 +2009,9 @@ void VBRuntimeFilled(int side,double stop,double friction)
 void OnTimer()
 {
    if(MQLInfoInteger(MQL_TESTER)) return;
+   // Objects created before the chart window is live never paint; recreate the panel once.
+   static bool panelFirstPaint=false;
+   if(!panelFirstPaint){panelFirstPaint=true;ObjectsDeleteAll(0,VBPanelPrefix());}
    if(!VBRuntimeAccountContextValid()){VBDraw();return;}
    NewsGuardPoll();
    RecoveryCloseReconcile(VBStateKey());

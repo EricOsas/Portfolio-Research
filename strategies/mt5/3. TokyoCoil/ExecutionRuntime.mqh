@@ -1310,11 +1310,50 @@ void Adopt(Sleeve &s, datetime session)
    s.entry_srv = (datetime)PositionGetInteger(POSITION_TIME);
    s.lots = PositionGetDouble(POSITION_VOLUME);
 }
+// A refusal that retrying cannot fix (locked, disabled, invalid stops, ...) must not be resent:
+// the Exness run on 2026.12.01 answered 10028 for 61 minutes, one line per tick.
+bool   tcSendDead[2]={false,false};
+bool   tcGtcMode=false;   // broker would not take the exact expiry: GTC + the 03:00 NY sweep is the same order
+bool   tcSymLimitsPrinted=false;   // one line per session: the symbol limits a refusal is about
+bool   tcFillSeenPrinted=false;   // one line per run: the deal a fill claim rests on
+uint   tcSendFailCode[2]={0,0};
+int    tcSendTries[2]={0,0};   // a broker lock gets a few tries, then the side is dead
+datetime tcSendRetryAt[2]={0,0};
+uint   tcLastSendFail=0;
+bool TcRetryableRetcode(uint rc)
+{
+   return rc==TRADE_RETCODE_REQUOTE || rc==TRADE_RETCODE_PRICE_CHANGED || rc==TRADE_RETCODE_PRICE_OFF ||
+          rc==TRADE_RETCODE_TIMEOUT || rc==TRADE_RETCODE_CONNECTION || rc==TRADE_RETCODE_TOO_MANY_REQUESTS ||
+          rc==TRADE_RETCODE_TIMEOUT || rc==TRADE_RETCODE_CONNECTION || rc==TRADE_RETCODE_TOO_MANY_REQUESTS;
+}
+void TcNoteEntryFail(int side,uint code)
+{
+   tcLastSendFail=code;
+   if(TcRetryableRetcode(code)){tcSendRetryAt[side]=TimeCurrent()+30;return;}
+   if(code==TRADE_RETCODE_LOCKED)
+   {
+      tcSendTries[side]++;
+      if(tcSendTries[side]<5){tcSendRetryAt[side]=TimeCurrent()+60;return;} // a lock can clear in minutes
+      PrintFormat("TC_PENDING_GAVE_UP %s tries=%d rc=%u",side==0?"BUY":"SELL",tcSendTries[side],code);
+   }
+   tcSendDead[side]=true;
+}
 void TcReportEntry(bool accepted,string side)
 {
    if(MQLInfoInteger(MQL_TESTER))return;
+   uint code=trade.ResultRetcode();
    PrintFormat("TC_ENTRY_%s side=%s order=%I64u retcode=%u detail=%s NY=%s",accepted?"REQUEST":"FAILED",side,
-               trade.ResultOrder(),trade.ResultRetcode(),trade.ResultRetcodeDescription(),TimeToString(NYNow(),TIME_DATE|TIME_SECONDS));
+               trade.ResultOrder(),code,trade.ResultRetcodeDescription(),TimeToString(NYNow(),TIME_DATE|TIME_SECONDS));
+   if(!accepted) TcNoteEntryFail(StringFind(side,"BUY")==0?0:1,code);
+   if(!accepted && !tcSymLimitsPrinted)
+   {
+      tcSymLimitsPrinted=true;
+      PrintFormat("TC_SYMBOL_LIMITS ord=%d exp=%d fill=%d stops=%d vol=%.2f..%.2f mode=%d",
+                  SymbolInfoInteger(_Symbol,SYMBOL_ORDER_MODE),SymbolInfoInteger(_Symbol,SYMBOL_EXPIRATION_MODE),
+                  SymbolInfoInteger(_Symbol,SYMBOL_FILLING_MODE),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),
+                  SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN),SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX),
+                  SymbolInfoInteger(_Symbol,SYMBOL_TRADE_MODE));
+   }
 }
 void TcArmC1(double high,double low,double spread)
 {
@@ -1343,8 +1382,30 @@ void TcArmC1(double high,double low,double spread)
       if((SymbolInfoInteger(_Symbol,SYMBOL_EXPIRATION_MODE)&SYMBOL_EXPIRATION_SPECIFIED)==0)
       {Print("TC_ENTRY_BLOCKED broker does not support exact pending expiry");return;}
       datetime expiry=ServerFromNewYork(SessionOf(NYNow())+86400+3*3600);
-      if(lb > 0) TcReportEntry(trade.BuyStop(lb, buy_px, _Symbol, low, 0, ORDER_TIME_SPECIFIED, expiry, "TokyoCoil C1"),"BUY stop");
-      if(ls > 0) TcReportEntry(trade.SellStop(ls, sell_px, _Symbol, high, 0, ORDER_TIME_SPECIFIED, expiry, "TokyoCoil C1"),"SELL stop");
+      if(lb > 0)
+      {
+         bool ok=trade.BuyStop(lb, buy_px, _Symbol, low, 0, ORDER_TIME_SPECIFIED, expiry, "TokyoCoil C1");
+         uint rc=trade.ResultRetcode();
+         if(!ok)
+         {
+            ok=trade.BuyStop(lb, buy_px, _Symbol, low, 0, ORDER_TIME_GTC, 0, "TokyoCoil C1");
+            if(ok) tcGtcMode=true;
+            PrintFormat("TC_GTC_FALLBACK BUY first_rc=%u ok=%d last_rc=%u",rc,(int)ok,trade.ResultRetcode());
+         }
+         TcReportEntry(ok,"BUY stop");
+      }
+      if(ls > 0)
+      {
+         bool ok=trade.SellStop(ls, sell_px, _Symbol, high, 0, ORDER_TIME_SPECIFIED, expiry, "TokyoCoil C1");
+         uint rc=trade.ResultRetcode();
+         if(!ok)
+         {
+            ok=trade.SellStop(ls, sell_px, _Symbol, high, 0, ORDER_TIME_GTC, 0, "TokyoCoil C1");
+            if(ok) tcGtcMode=true;
+            PrintFormat("TC_GTC_FALLBACK SELL first_rc=%u ok=%d last_rc=%u",rc,(int)ok,trade.ResultRetcode());
+         }
+         TcReportEntry(ok,"SELL stop");
+      }
    }
 }
 

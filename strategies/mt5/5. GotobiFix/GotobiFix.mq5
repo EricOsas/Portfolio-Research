@@ -91,6 +91,9 @@ input bool   ShowPanel       = true;  // Show the info panel
 
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M15) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M15);
    int r=GfRuntimeInit();
    if(r!=INIT_SUCCEEDED) { GfLeaseRelease(); return r; }
    ResetLastError();

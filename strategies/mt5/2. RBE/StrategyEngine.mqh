@@ -4410,6 +4410,9 @@ void RBEReplay(datetime now)
 #include "ExecutionRuntime.mqh"
 int OnInit()
 {
+   // The chart opens on the timeframe the model is defined on. It is set once, never again:
+   // while it differs the terminal reloads the EA, so the second pass falls through.
+   if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M1) ChartSetSymbolPeriod(0,_Symbol,PERIOD_M1);
    { int clockInit=ClkInit(); if(clockInit!=INIT_SUCCEEDED) return clockInit; }
    ClkRefresh(ClkNowServer());
    NewsGuardConfigure((int)News_Impact, (int)News_Window, "USD");

@@ -145,12 +145,20 @@ void CreatePanelLabel(string name, int x, int y, string text, int fontSize, colo
     ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
 }
 
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
 int PanelTextWidth(string text, int fontSize) {
-    if (!TextSetFont("Segoe UI", -fontSize * 10)) return StringLen(text) * fontSize * 2;
     uint width = 0;
     uint height = 0;
-    if (!TextGetSize(text, width, height)) return StringLen(text) * fontSize * 2;
-    return (int)width;
+    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+    if (!TextSetFont("Segoe UI", fontSize) || !TextGetSize(text, width, height) || width == 0)
+        return PanelDpi(StringLen(text) * fontSize);
+    return PanelDpi((int)width);
 }
 
 void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
@@ -236,15 +244,19 @@ void RenderInfoPanel() {
     int x = 15, y = 15;
     int bodyFont = (chartWidth < 500) ? 8 : 9;
     int titleFont = (chartWidth < 500) ? 9 : 10;
-    int rowHeight = 20;
+    int rowHeight = PanelDpi(20);
 
-    string headerText = (chartWidth < 500) ? "GOLD X9 v6.3 | PORTFOLIO" : "GOLD X9 v6.3 | INSTITUTIONAL PORTFOLIO";
-    int panelWidth = PanelTextWidth(headerText, titleFont) + 58;
+    // Collapsed the frame is exactly the name plus the toggle; expanded it grows to the widest
+    // body line and no further, so it never sits wider than its own contents.
+    string titleText = "GOLD X9 v6.3";
+    int titleWidth = PanelTextWidth(titleText, titleFont) + 10 + 30;
+    string headerText = titleText + " | PORTFOLIO";
+    int panelWidth = titleWidth;
 
     if (g_panelCollapsed) {
-        CreatePanelRect("GoldX9_PanelBg", x, y, panelWidth, 32, CLR_PANEL_BG, CLR_PANEL_BORDER);
-        CreatePanelLabel("GoldX9_Header", x + 10, y + 6, headerText, titleFont, CLR_TEXT_TITLE);
-        CreatePanelButton("GoldX9_PanelToggle", x + panelWidth - 36, y + 4, 28, 24, "+");
+        CreatePanelRect("GoldX9_PanelBg", x, y, titleWidth, 32, CLR_PANEL_BG, CLR_PANEL_BORDER);
+        CreatePanelLabel("GoldX9_Header", x + 10, y + 6, titleText, titleFont, CLR_TEXT_TITLE);
+        CreatePanelButton("GoldX9_PanelToggle", x + titleWidth - 38, y + 4, 28, 24, "+");
         ObjectsDeleteAll(0, "GoldX9_Row_");
         ChartRedraw(0);
         return;
@@ -317,8 +329,10 @@ void RenderInfoPanel() {
     rawColors[0] = statusClr;
     rawColors[1] = CLR_TEXT_BODY;
     rawColors[2] = (openPL < 0.0 || totalRealizedPL < 0.0) ? CLR_TEXT_BODY : CLR_TEXT_POS;
-    string lines[6];
-    color lineColors[6];
+    string lines[];
+    color lineColors[];
+    ArrayResize(lines,6);
+    ArrayResize(lineColors,6);
     int lineCount = 0;
     for (int i = 0; i < 3; i++) {
         int separator = StringFind(rawLines[i], "  |  ");
@@ -359,6 +373,11 @@ void RenderInfoPanel() {
         }
     }
 
+    panelWidth = MathMax(panelWidth, PanelTextWidth(headerText, titleFont) + 44);
+    if (panelWidth > chartWidth - 2 * x) panelWidth = chartWidth - 2 * x;
+    if (panelWidth < PanelTextWidth(titleText, titleFont) + 40) panelWidth = PanelTextWidth(titleText, titleFont) + 40;
+    if (PanelTextWidth(titleText + " | INSTITUTIONAL PORTFOLIO", titleFont) + 44 <= panelWidth)
+        headerText = titleText + " | INSTITUTIONAL PORTFOLIO";
     int panelHeight = 32 + lineCount * rowHeight + 6 + (compactTable ? 18 : 10) * rowHeight + 10;
     CreatePanelRect("GoldX9_PanelBg", x, y, panelWidth, panelHeight, CLR_PANEL_BG, CLR_PANEL_BORDER);
     CreatePanelLabel("GoldX9_Header", x + 10, y + 6, headerText, titleFont, CLR_TEXT_TITLE);

@@ -3,7 +3,11 @@
 string TTPrefix(){return "TT_"+IntegerToString((long)Magic)+"_";}
 bool TTVisualEnabled(){return ShowVisuals && (!MQLInfoInteger(MQL_TESTER)||MQLInfoInteger(MQL_VISUAL_MODE));}
 const int TT_PX=10,TT_PY=20,TT_PW=210,TT_PH=198,TT_HH=32;
-bool ttPanelCollapsed=false;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int PANEL_MIN_WIDTH=170,PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+bool ttPanelCollapsed=false,ttPanelMeasureOk=true;
+int ttPanelWidth=TT_PW,ttPanelHeight=TT_PH,ttContentWidth=0;
+string ttEmitted[];
 void TTPanelRect(string key,int x,int y,int w,int h,color bg,color border)
 {
    string id=TTPrefix()+key;
@@ -16,34 +20,117 @@ void TTPanelRect(string key,int x,int y,int w,int h,color bg,color border)
    ObjectSetInteger(0,id,OBJPROP_XSIZE,w);ObjectSetInteger(0,id,OBJPROP_YSIZE,h);ObjectSetInteger(0,id,OBJPROP_BGCOLOR,bg);
    ObjectSetInteger(0,id,OBJPROP_COLOR,border);ObjectSetInteger(0,id,OBJPROP_BORDER_TYPE,BORDER_FLAT);
 }
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int TTTextWidth(string text,int fs)
+{
+   if(!ttPanelMeasureOk)return -1;
+   uint w=0,h=0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold",fs)||!TextGetSize(text,w,h)||w==0){ttPanelMeasureOk=false;return -1;}
+   return PanelDpi((int)w);
+}
+int TTWidth(string text,int fs)
+{
+   int w=TTTextWidth(text,fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void TTPush(string &lines[],string text)
+{
+   int size=ArraySize(lines);ArrayResize(lines,size+1);lines[size]=text;
+}
+int TTWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines,0);
+   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   string words[];
+   int n=StringSplit(text,(ushort)' ',words);
+   if(n<=0){TTPush(lines,text);return 1;}
+   string line="";
+   for(int i=0;i<n;i++)
+   {
+      string candidate=line==""?words[i]:line+" "+words[i];
+      if(TTWidth(candidate,fs)<=limit){line=candidate;continue;}
+      if(line!=""){TTPush(lines,line);line="";}
+      string rest=words[i];
+      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut=StringLen(rest);
+         while(cut>1 && TTWidth(StringSubstr(rest,0,cut),fs)>limit)cut--;
+         TTPush(lines,StringSubstr(rest,0,cut));
+         rest=StringSubstr(rest,cut);
+      }
+   }
+   if(line!="")TTPush(lines,line);
+   if(ArraySize(lines)==0)TTPush(lines,"");
+   return ArraySize(lines);
+}
+bool TTChrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail=="P_SHD1"||tail=="P_SHD2"||tail=="P_BG"||tail=="P_HDR"||tail=="P_HAIR"||tail=="P_BTN"||tail=="P_TTL";
+}
+int TTLabel(string key,int y,string text,color ink=clrWhite,int fs=8)
+{
+   if(!TTVisualEnabled())return y;
+   string lines[];
+   int count=TTWrap(text,fs,lines);
+   for(int i=0;i<count;i++)
+   {
+      string id=TTPrefix()+key+"_"+IntegerToString(i);
+      if(ObjectFind(0,id)<0)
+      {
+         ObjectCreate(0,id,OBJ_LABEL,0,0,0);ObjectSetInteger(0,id,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+         ObjectSetInteger(0,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(0,id,OBJPROP_HIDDEN,true);
+         ObjectSetString(0,id,OBJPROP_FONT,"Segoe UI Semibold");
+      }
+      ObjectSetInteger(0,id,OBJPROP_BACK,false);ObjectSetInteger(0,id,OBJPROP_ZORDER,10001);
+      ObjectSetInteger(0,id,OBJPROP_XDISTANCE,TT_PX+PANEL_PAD);ObjectSetInteger(0,id,OBJPROP_YDISTANCE,y);
+      ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_FONTSIZE,fs);
+      ObjectSetString(0,id,OBJPROP_TEXT,lines[i]);ObjectSetString(0,id,OBJPROP_TOOLTIP,text);
+      ttContentWidth=(int)MathMax(ttContentWidth,TTWidth(lines[i],fs));
+      TTPush(ttEmitted,id);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   return y+2;
+}
+void TTDropRows()
+{
+   string prefix=TTPrefix();
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string name=ObjectName(0,i,-1,-1);
+      if(StringFind(name,prefix)!=0||TTChrome(StringSubstr(name,StringLen(prefix))))continue;
+      bool keep=false;
+      for(int j=0;j<ArraySize(ttEmitted);j++)if(ttEmitted[j]==name){keep=true;break;}
+      if(!keep)ObjectDelete(0,name);
+   }
+}
 void TTDrawPanel()
 {
    if(!TTVisualEnabled())return;
-   int height=ttPanelCollapsed?TT_HH:TT_PH;
-   TTPanelRect("P_SHD2",TT_PX+5,TT_PY+5,TT_PW,height,C'6,6,6',C'6,6,6');
-   TTPanelRect("P_SHD1",TT_PX+2,TT_PY+2,TT_PW,height,C'12,12,12',C'12,12,12');
-   TTPanelRect("P_BG",TT_PX,TT_PY,TT_PW,height,clrBlack,C'52,68,92');
-   TTPanelRect("P_HDR",TT_PX,TT_PY,TT_PW,TT_HH,C'18,22,28',C'52,68,92');
-   TTPanelRect("P_HAIR",TT_PX,TT_PY+TT_HH,TT_PW,1,C'52,68,92',C'52,68,92');
+   int height=ttPanelCollapsed?TT_HH:ttPanelHeight;
+   TTPanelRect("P_SHD2",TT_PX+5,TT_PY+5,ttPanelWidth,height,C'6,6,6',C'6,6,6');
+   TTPanelRect("P_SHD1",TT_PX+2,TT_PY+2,ttPanelWidth,height,C'12,12,12',C'12,12,12');
+   TTPanelRect("P_BG",TT_PX,TT_PY,ttPanelWidth,height,clrBlack,C'52,68,92');
+   TTPanelRect("P_HDR",TT_PX,TT_PY,ttPanelWidth,TT_HH,C'18,22,28',C'52,68,92');
+   TTPanelRect("P_HAIR",TT_PX,TT_PY+TT_HH,ttPanelWidth,1,C'52,68,92',C'52,68,92');
+   string ttl=TTPrefix()+"P_TTL";
+   if(ObjectFind(0,ttl)<0){ObjectCreate(0,ttl,OBJ_LABEL,0,0,0);ObjectSetInteger(0,ttl,OBJPROP_CORNER,CORNER_LEFT_UPPER);ObjectSetInteger(0,ttl,OBJPROP_SELECTABLE,false);ObjectSetInteger(0,ttl,OBJPROP_HIDDEN,true);ObjectSetString(0,ttl,OBJPROP_FONT,"Segoe UI Semibold");}
+   ObjectSetInteger(0,ttl,OBJPROP_XDISTANCE,TT_PX+PANEL_PAD);ObjectSetInteger(0,ttl,OBJPROP_YDISTANCE,TT_PY+8);
+   ObjectSetInteger(0,ttl,OBJPROP_FONTSIZE,9);ObjectSetInteger(0,ttl,OBJPROP_COLOR,C'190,210,236');
+   ObjectSetInteger(0,ttl,OBJPROP_BACK,false);ObjectSetInteger(0,ttl,OBJPROP_ZORDER,10001);
+   ObjectSetString(0,ttl,OBJPROP_TEXT,"Tuesday Turnaround | "+_Symbol);
    string button=TTPrefix()+"P_BTN";
    if(ObjectFind(0,button)<0){ObjectCreate(0,button,OBJ_BUTTON,0,0,0);ObjectSetInteger(0,button,OBJPROP_CORNER,CORNER_LEFT_UPPER);ObjectSetInteger(0,button,OBJPROP_HIDDEN,true);ObjectSetString(0,button,OBJPROP_FONT,"Segoe UI Semibold");}
-   ObjectSetInteger(0,button,OBJPROP_XDISTANCE,TT_PX+TT_PW-29);ObjectSetInteger(0,button,OBJPROP_YDISTANCE,TT_PY+5);
+   ObjectSetInteger(0,button,OBJPROP_XDISTANCE,TT_PX+ttPanelWidth-29);ObjectSetInteger(0,button,OBJPROP_YDISTANCE,TT_PY+5);
    ObjectSetInteger(0,button,OBJPROP_XSIZE,22);ObjectSetInteger(0,button,OBJPROP_YSIZE,22);ObjectSetInteger(0,button,OBJPROP_FONTSIZE,12);
    ObjectSetInteger(0,button,OBJPROP_BACK,false);ObjectSetInteger(0,button,OBJPROP_ZORDER,10002);ObjectSetInteger(0,button,OBJPROP_COLOR,C'190,210,236');ObjectSetInteger(0,button,OBJPROP_BGCOLOR,C'18,22,28');ObjectSetInteger(0,button,OBJPROP_BORDER_COLOR,C'52,68,92');ObjectSetInteger(0,button,OBJPROP_STATE,false);ObjectSetString(0,button,OBJPROP_TEXT,ttPanelCollapsed?"+":"-");
-   if(ttPanelCollapsed){string rows[]={"Clock","State","Risk","Position","StopInfo","News","Status","Preview"};for(int i=0;i<ArraySize(rows);i++)ObjectDelete(0,TTPrefix()+rows[i]);}
-}
-void TTLabel(string key,int row,string text,color ink=clrWhite)
-{
-   if(!TTVisualEnabled())return;string id=TTPrefix()+key;
-   if(ObjectFind(0,id)<0){ObjectCreate(0,id,OBJ_LABEL,0,0,0);ObjectSetInteger(0,id,OBJPROP_CORNER,CORNER_LEFT_UPPER);ObjectSetInteger(0,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(0,id,OBJPROP_HIDDEN,true);ObjectSetInteger(0,id,OBJPROP_BACK,false);ObjectSetString(0,id,OBJPROP_FONT,"Segoe UI Semibold");}
-   int y=row==0?TT_PY+8:TT_PY+40+(row-1)*19;
-   ObjectSetInteger(0,id,OBJPROP_BACK,false);ObjectSetInteger(0,id,OBJPROP_ZORDER,10001);ObjectSetInteger(0,id,OBJPROP_XDISTANCE,TT_PX+8);ObjectSetInteger(0,id,OBJPROP_YDISTANCE,y);
-   ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_FONTSIZE,row==0?9:8);ObjectSetString(0,id,OBJPROP_TEXT,text);
-}
-string TTPanelFit(string text,int width)
-{
-   if(StringLen(text)<=width)return text;
-   return StringSubstr(text,0,width-3)+"...";
 }
 void TTLine(string key,datetime left,datetime right,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID)
 {
@@ -61,8 +148,9 @@ datetime TTProjectedExit(datetime monday)
 }
 void TTInitVisuals()
 {
-   if(!TTVisualEnabled())return;ChartSetInteger(0,CHART_SHOW_GRID,false);ChartSetInteger(0,CHART_MODE,CHART_CANDLES);TTDrawPanel();
+   if(!TTVisualEnabled())return;TTDrawPanel();
 }
+string ttPreviewText="";
 void TTUpdateVisuals(datetime now)
 {
    if(!TTVisualEnabled())return;
@@ -78,7 +166,7 @@ void TTUpdateVisuals(datetime now)
          TTLine("Monday low",current.day,right,current.low,clrDeepSkyBlue,STYLE_DOT);
          TTLine("Monday close live",current.day,right,current.close,clrGold,STYLE_DOT);
          double ibs=TTIBS(current);
-         if(!ttPanelCollapsed)TTLabel("Preview",News_Impact!=NEWS_DISABLED?8:7,TTPanelFit(StringFormat("Mon H %.*f L %.*f IBS %.3f",_Digits,current.high,_Digits,current.low,ibs),31),clrGold);
+         ttPreviewText=StringFormat("Mon H %.*f L %.*f IBS %.3f",_Digits,current.high,_Digits,current.low,ibs);
       }
    }
    datetime right=ttMondayDay>0?TTProjectedExit(ttMondayDay):now+86400;
@@ -96,27 +184,46 @@ void TTUpdateVisuals(datetime now)
    }
    else {ObjectDelete(0,TTPrefix()+"Entry");ObjectDelete(0,TTPrefix()+"Stop");}
    if(ObjectFind(0,TTPrefix()+"P_BG")<0)TTDrawPanel();
-   if(ttPanelCollapsed){TTLabel("Title",0,TTName+" | "+TTRoot(),C'190,210,236');ChartRedraw();return;}
-   datetime ny=TTNewYork(now);string clock=ny>0?"NY: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]":"Waiting for clock history";
-   TTLabel("Title",0,TTName+" | "+TTRoot(),C'190,210,236');
-   TTLabel("Clock",1,clock,C'140,158,185');
-   TTLabel("State",2,TTModelLabel(),C'120,210,150');
-   TTLabel("Risk",3,"Risk: "+TTSizingLabel(),C'140,200,240');
-   string position="Position: FLAT",stop="SL: --";
-   if(TTOwnPosition()&&PositionSelectByTicket(TTOwnPositionTicket()))
-   {position=StringFormat("Position: LONG %.2f @ %.*f",PositionGetDouble(POSITION_VOLUME),_Digits,PositionGetDouble(POSITION_PRICE_OPEN));stop="SL: "+DoubleToString(PositionGetDouble(POSITION_SL),_Digits);}
-   TTLabel("Position",4,position,C'120,210,150');
-   TTLabel("StopInfo",5,stop,C'210,100,100');
-   int statusRow=6;
-   if(News_Impact!=NEWS_DISABLED)
+   ArrayResize(ttEmitted,0);
+   ttContentWidth=0;
+   if(ttPanelCollapsed)
    {
-      bool activeEvent=ttNewsBlocked&&ttNewsActive!="";
-      string newsText=activeEvent?"News: BLACKOUT":ttNewsBlocked?"News: unavailable (blocked)":"News: clear | "+ttNewsProvider;
-      color newsColor=activeEvent?C'210,100,100':ttNewsBlocked?C'220,170,70':C'120,210,150';
-      TTLabel("News",6,TTPanelFit(newsText,31),newsColor);statusRow=7;
+      TTLabel("Title",TT_PY+8,TTName+" | "+TTRoot(),C'190,210,236',9);
+      int titleWidth=TTWidth(TTName+" | "+TTRoot(),9)+44;
+      ttPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,titleWidth);
    }
-   else ObjectDelete(0,TTPrefix()+"News");
-   TTLabel("Status",statusRow,TTPanelFit(ttStatus,31),C'190,180,120');
+   else
+   {
+      datetime ny=TTNewYork(now);
+      string clock=ny>0?"NY: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]":"Waiting for clock history";
+      string position="Position: flat",stop="Stop: --";
+      if(TTOwnPosition()&&PositionSelectByTicket(TTOwnPositionTicket()))
+      {
+         position=StringFormat("Position: long %.2f @ %.*f",PositionGetDouble(POSITION_VOLUME),_Digits,PositionGetDouble(POSITION_PRICE_OPEN));
+         stop="Stop: "+DoubleToString(PositionGetDouble(POSITION_SL),_Digits);
+      }
+      int y=TT_PY+40;
+      y=TTLabel("Clock",y,clock,C'140,158,185');
+      y=TTLabel("State",y,TTModelLabel(),C'120,210,150');
+      y=TTLabel("Risk",y,"Risk: "+TTSizingLabel(),C'140,200,240');
+      y=TTLabel("Position",y,position,C'120,210,150');
+      y=TTLabel("StopInfo",y,stop,C'210,100,100');
+      if(News_Impact!=NEWS_DISABLED)
+      {
+         bool activeEvent=ttNewsBlocked&&ttNewsActive!="";
+         string newsText=activeEvent?"News: blackout":ttNewsBlocked?"News: unavailable (blocked)":"News: clear | "+ttNewsProvider;
+         color newsColor=activeEvent?C'210,100,100':ttNewsBlocked?C'220,170,70':C'120,210,150';
+         y=TTLabel("News",y,newsText,newsColor);
+      }
+      else ObjectDelete(0,TTPrefix()+"News_0");
+      if(ttPreviewText!="")y=TTLabel("Preview",y,ttPreviewText,clrGold);
+      y=TTLabel("Status",y,ttStatus,C'190,180,120');
+      ttPanelHeight=y-TT_PY+2;
+      int title=TTWidth(TTName+" | "+TTRoot(),9)+44;
+      ttPanelWidth=(int)MathMax(PANEL_MIN_WIDTH,(int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,ttContentWidth+2*PANEL_PAD)));
+   }
+   TTDrawPanel();
+   TTDropRows();
    ChartRedraw();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)

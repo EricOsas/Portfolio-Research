@@ -7,6 +7,11 @@
 
 const string ODPFX = "ODP_";
 const int    OD_PX = 10, OD_PY = 20, OD_PW = 210, OD_PH = 220, OD_HH = 32;
+// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
+const int    PANEL_MIN_WIDTH = 170, PANEL_MAX_WIDTH = 252, PANEL_PAD = 9;
+int    g_panelW = OD_PW, g_panelH = OD_PH, g_panelContentW = 0;
+bool   g_panelMeasureOk = true;
+string g_panelEmitted[];
 
 bool g_panelCollapsed     = false;
 bool g_panelRestack       = false;
@@ -63,19 +68,107 @@ void OD_Lbl(string name, int x, int y, string text, int fs, color clr)
 //+------------------------------------------------------------------+
 //| Render HUD Panel Shell & Collapse Toggle                         |
 //+------------------------------------------------------------------+
+
+bool OD_Chrome(string tail)   // objects that exist whether or not rows are drawn
+{
+   return tail=="SHD2" || tail=="SHD1" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
+}
+int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+{
+   static int dpi = 0;
+   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
+   return (int)((long)px * dpi / 96);
+}
+
+int OD_TextWidth(string text, int fs)
+{
+   if(!g_panelMeasureOk) return -1;
+   uint w = 0, h = 0;
+   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
+   if(!TextSetFont("Segoe UI Semibold", fs) || !TextGetSize(text, w, h) || w == 0)
+   {
+      g_panelMeasureOk = false;
+      return -1;
+   }
+   return PanelDpi((int)w);
+}
+int OD_Width(string text, int fs)
+{
+   int w = OD_TextWidth(text, fs);
+   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
+   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+}
+void OD_Push(string &lines[], string text)
+{
+   int size = ArraySize(lines);
+   ArrayResize(lines, size + 1);
+   lines[size] = text;
+}
+int OD_Wrap(string text, int fs, string &lines[])   // rows wrap instead of running past the frame
+{
+   ArrayResize(lines, 0);
+   int limit = PANEL_MAX_WIDTH - 2 * PANEL_PAD;
+   string words[];
+   int n = StringSplit(text, (ushort)' ', words);
+   if(n <= 0) { OD_Push(lines, text); return 1; }
+   string line = "";
+   for(int i = 0; i < n; i++)
+   {
+      string candidate = line == "" ? words[i] : line + " " + words[i];
+      if(OD_Width(candidate, fs) <= limit) { line = candidate; continue; }
+      if(line != "") { OD_Push(lines, line); line = ""; }
+      string rest = words[i];
+      while(StringLen(rest) > 0)   // a single token wider than the frame is split, never clipped
+      {
+         int cut = StringLen(rest);
+         while(cut > 1 && OD_Width(StringSubstr(rest, 0, cut), fs) > limit) cut--;
+         OD_Push(lines, StringSubstr(rest, 0, cut));
+         rest = StringSubstr(rest, cut);
+      }
+   }
+   if(line != "") OD_Push(lines, line);
+   if(ArraySize(lines) == 0) OD_Push(lines, "");
+   return ArraySize(lines);
+}
+int OD_Row(string key, string text, int fs, color clr, int y)
+{
+   string lines[];
+   int count = OD_Wrap(text, fs, lines);
+   for(int i = 0; i < count; i++)
+   {
+      string name = ODPFX + key + "_" + IntegerToString(i);
+      OD_Lbl(name, OD_PX + PANEL_PAD, y, lines[i], fs, clr);
+      g_panelContentW = (int)MathMax(g_panelContentW, OD_Width(lines[i], fs));
+      OD_Push(g_panelEmitted, name);
+      y += PanelDpi(fs * 2 + 1);
+   }
+   ObjectSetString(0, ODPFX + key + "_0", OBJPROP_TOOLTIP, text);
+   return y + 2;
+}
+void OD_DropRows()
+{
+   for(int i = ObjectsTotal(0, -1, -1) - 1; i >= 0; i--)
+   {
+      string name = ObjectName(0, i, -1, -1);
+      if(StringFind(name, ODPFX) != 0 || OD_Chrome(StringSubstr(name, StringLen(ODPFX)))) continue;
+      bool keep = false;
+      for(int j = 0; j < ArraySize(g_panelEmitted); j++) if(g_panelEmitted[j] == name) { keep = true; break; }
+      if(!keep) ObjectDelete(0, name);
+   }
+}
 void RenderHUDShell()
 {
    if(!ShowPanel) return;
    if(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE)) return;
 
-   int height = g_panelCollapsed ? OD_HH : OD_PH;
+   int height = g_panelCollapsed ? OD_HH : g_panelH;
 
    // Layered drop shadows and dark glass background
-   OD_Rect(ODPFX+"SHD2", OD_PX+5, OD_PY+5, OD_PW, height, C'6,6,6',    C'6,6,6');
-   OD_Rect(ODPFX+"SHD1", OD_PX+2, OD_PY+2, OD_PW, height, C'12,12,12', C'12,12,12');
-   OD_Rect(ODPFX+"BG",   OD_PX,   OD_PY,   OD_PW, height, clrBlack,    C'52,68,92');
-   OD_Rect(ODPFX+"HDR",  OD_PX,   OD_PY,   OD_PW, OD_HH,  C'18,22,28', C'52,68,92');
-   OD_Rect(ODPFX+"HAIR", OD_PX,   OD_PY+OD_HH, OD_PW, 1,  C'52,68,92', C'52,68,92');
+   OD_Rect(ODPFX+"SHD2", OD_PX+5, OD_PY+5, g_panelW, height, C'6,6,6',    C'6,6,6');
+   OD_Rect(ODPFX+"SHD1", OD_PX+2, OD_PY+2, g_panelW, height, C'12,12,12', C'12,12,12');
+   OD_Rect(ODPFX+"BG",   OD_PX,   OD_PY,   g_panelW, height, clrBlack,    C'52,68,92');
+   OD_Rect(ODPFX+"HDR",  OD_PX,   OD_PY,   g_panelW, OD_HH,  C'18,22,28', C'52,68,92');
+   OD_Rect(ODPFX+"HAIR", OD_PX,   OD_PY+OD_HH, g_panelW, 1,  C'52,68,92', C'52,68,92');
 
    // Brand Title
    OD_Lbl(ODPFX+"TTL",   OD_PX+8, OD_PY+8, "OpenDrive — NQ 9:30", 9, C'190,210,236');
@@ -89,7 +182,7 @@ void RenderHUDShell()
       ObjectSetInteger(0, btnName, OBJPROP_HIDDEN, true);
       ObjectSetString(0,  btnName, OBJPROP_FONT,   "Segoe UI Semibold");
    }
-   ObjectSetInteger(0, btnName, OBJPROP_XDISTANCE, OD_PX + OD_PW - 29);
+   ObjectSetInteger(0, btnName, OBJPROP_XDISTANCE, OD_PX + g_panelW - 29);
    ObjectSetInteger(0, btnName, OBJPROP_YDISTANCE, OD_PY + 5);
    ObjectSetInteger(0, btnName, OBJPROP_XSIZE,     22);
    ObjectSetInteger(0, btnName, OBJPROP_YSIZE,     22);
@@ -103,8 +196,8 @@ void RenderHUDShell()
 
    if(g_panelCollapsed)
    {
-      string rows[] = {"SRV", "EMA", "STR", "ATR", "TRD", "STAT", "TRL", "SL", "NEWS"};
-      for(int i = 0; i < ArraySize(rows); i++) ObjectDelete(0, ODPFX + rows[i]);
+      ArrayResize(g_panelEmitted, 0);
+      OD_DropRows();
    }
 }
 
@@ -116,92 +209,97 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
    if(!ShowPanel) return;
    if(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE)) return;
 
-   if(ObjectFind(0, ODPFX+"BG") < 0) RenderHUDShell();
-   if(g_panelCollapsed) return;
-
-   int x = OD_PX + 8;
-
-   // Row 1: NY Clock
-   string nyClockStr = "NY: " + TimeToString(nyTime, TIME_MINUTES|TIME_SECONDS) + " [" + TimeToString(serverTime, TIME_MINUTES|TIME_SECONDS) + "]";
-   OD_Lbl(ODPFX+"SRV", x, OD_PY+40, nyClockStr, 8, C'140,158,185');
-
-   // Row 2: EMA Level
-   string emaStr = StringFormat("EMA %d: %s", EmaPeriod, emaValue > 0.0 ? DoubleToString(emaValue, _Digits) : "--");
-   OD_Lbl(ODPFX+"EMA", x, OD_PY+59, emaStr, 8, C'120,210,150');
-
-   // Row 3: Signal Conviction / Risk Tier
-   string strTier;
-   if(g_lastSigDist >= 0.0)
+   ArrayResize(g_panelEmitted, 0);
+   g_panelContentW = 0;
+   if(!g_panelCollapsed)
    {
-      string modeName = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Dyn" : "Fix";
-      strTier = StringFormat("Conviction: %.2f ATR -> %.2f%% (%s)", g_lastSigDist, g_lastRiskPct, modeName);
-   }
-   else
-   {
-      strTier = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Sizing: Dynamic (Prop Firm)" : "Sizing: Static (Live)";
-   }
-   OD_Lbl(ODPFX+"STR", x, OD_PY+76, strTier, 8, C'210,100,100');
+      int y = OD_PY + 40;
 
-   // Row 4: ATR and Stop Size
-   string atrStr = StringFormat("ATR(%d): %s (SL x%.1f)", AtrPeriod, currentATR > 0.0 ? DoubleToString(currentATR, _Digits) : "--", StopATR);
-   OD_Lbl(ODPFX+"ATR", x, OD_PY+93, atrStr, 8, C'140,158,185');
+      // Row 1: NY Clock
+      string nyClockStr = "NY: " + TimeToString(nyTime, TIME_MINUTES|TIME_SECONDS) + " [" + TimeToString(serverTime, TIME_MINUTES|TIME_SECONDS) + " srv]";
+      y = OD_Row("SRV", nyClockStr, 8, C'140,158,185', y);
 
-   // Row 5: Daily Trades
-   OD_Lbl(ODPFX+"TRD", x, OD_PY+112, StringFormat("Trades Today: Long %d | Short %d", g_dayBuyCount, g_daySellCount), 8, C'140,200,240');
+      // Row 2: EMA Level
+      string emaStr = StringFormat("EMA %d: %s", EmaPeriod, emaValue > 0.0 ? DoubleToString(emaValue, _Digits) : "--");
+      y = OD_Row("EMA", emaStr, 8, C'120,210,150', y);
 
-   // Row 6: Position & R-Multiple
-   string posText;
-   ulong tk = 0;
-   ENUM_POSITION_TYPE pType;
-   double sl = 0.0;
-   if(OwnPosition(tk, pType, sl))
-   {
-      double curPrice = (pType == POSITION_TYPE_BUY) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-      double rMult = (g_openRisk > 0.0) ? ((curPrice - g_openPrice) * g_openDir / g_openRisk) : 0.0;
-      posText = StringFormat("Open: %s @ %s (%+.2fR)", g_openDir == 1 ? "LONG" : "SHORT", DoubleToString(g_openPrice, _Digits), rMult);
-   }
-   else
-   {
-      posText = "Status: " + (g_recoveryReason!=""?g_recoveryReason:g_lastStatusText);
-   }
-   OD_Lbl(ODPFX+"STAT", x, OD_PY+132, StringSubstr(posText, 0, 32), 8, C'140,200,240');
+      // Row 3: Signal Conviction / Risk Tier
+      string strTier;
+      if(g_lastSigDist >= 0.0)
+      {
+         string modeName = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Dyn" : "Fix";
+         strTier = StringFormat("Conviction: %.2f ATR -> %.2f%% (%s)", g_lastSigDist, g_lastRiskPct, modeName);
+      }
+      else
+      {
+         strTier = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Sizing: Dynamic (Prop Firm)" : "Sizing: Static (Live)";
+      }
+      y = OD_Row("STR", strTier, 8, C'210,100,100', y);
 
-   // Row 7: Trailing Stop Status
-   string trailStr;
-   if(g_openTicket > 0)
-   {
-      trailStr = g_trailActive ? "Trail: ACTIVE (Chandelier 3.0 ATR)" : StringFormat("Trail: Arm at +%.2f ATR", ActivateATR);
-   }
-   else
-   {
-      trailStr = StringFormat("Trail: 3.0 ATR after +%.2f ATR", ActivateATR);
-   }
-   OD_Lbl(ODPFX+"TRL", x, OD_PY+149, trailStr, 8, C'190,180,120');
+      // Row 4: ATR and Stop Size
+      string atrStr = StringFormat("ATR(%d): %s (SL x%.1f)", AtrPeriod, currentATR > 0.0 ? DoubleToString(currentATR, _Digits) : "--", StopATR);
+      y = OD_Row("ATR", atrStr, 8, C'140,158,185', y);
 
-   // Row 8: Current Stop Loss distance in points / %
-   string slStr = "--";
-   if(g_openTicket > 0 && g_openSL > 0.0)
-   {
-      double pts = MathAbs(g_openPrice - g_openSL) / _Point;
-      double pct = (g_openPrice > 0.0) ? (MathAbs(g_openPrice - g_openSL) / g_openPrice * 100.0) : 0.0;
-      slStr = StringFormat("SL: -%.0f pts (-%.2f%%)", pts, pct);
-   }
-   else if(currentATR > 0.0)
-   {
-      double pts = (StopATR * currentATR) / _Point;
-      slStr = StringFormat("Planned SL: -%.0f pts", pts);
-   }
-   OD_Lbl(ODPFX+"SL", x, OD_PY+166, slStr, 8, C'200,70,70');
+      // Row 5: Daily Trades
+      y = OD_Row("TRD", StringFormat("Trades Today: Long %d | Short %d", g_dayBuyCount, g_daySellCount), 8, C'140,158,185', y);
 
-   // Row 9: canonical news status (no legacy BE or per-EA feed state).
-   string newsStr = "News: " + NewsGuardStatus();
-   color newsColor = NewsGuardEntryBlocked() ? C'255,100,100' : C'140,158,185';
-   OD_Lbl(ODPFX+"NEWS", x, OD_PY+185, newsStr, 8, newsColor);
+      // Row 6: Position & R-Multiple
+      string posText;
+      ulong tk = 0;
+      ENUM_POSITION_TYPE pType;
+      double sl = 0.0;
+      if(OwnPosition(tk, pType, sl))
+      {
+         double curPrice = (pType == POSITION_TYPE_BUY) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+         double rMult = (g_openRisk > 0.0) ? ((curPrice - g_openPrice) * g_openDir / g_openRisk) : 0.0;
+         posText = StringFormat("Open: %s @ %s (%+.2fR)", g_openDir == 1 ? "LONG" : "SHORT", DoubleToString(g_openPrice, _Digits), rMult);
+      }
+      else
+      {
+         posText = "Status: " + (g_recoveryReason != "" ? g_recoveryReason : g_lastStatusText);
+      }
+      y = OD_Row("STAT", posText, 8, C'140,200,240', y);
+
+      // Row 7: Trailing Stop Status
+      string trailStr;
+      if(g_openTicket > 0)
+      {
+         trailStr = g_trailActive ? "Trail: ACTIVE (Chandelier 3.0 ATR)" : StringFormat("Trail: Arm at +%.2f ATR", ActivateATR);
+      }
+      else
+      {
+         trailStr = StringFormat("Trail: 3.0 ATR after +%.2f ATR", ActivateATR);
+      }
+      y = OD_Row("TRL", trailStr, 8, C'190,180,120', y);
+
+      // Row 8: Current Stop Loss distance in points / %
+      string slStr = "--";
+      if(g_openTicket > 0 && g_openSL > 0.0)
+      {
+         double pts = MathAbs(g_openPrice - g_openSL) / _Point;
+         double pct = (g_openPrice > 0.0) ? (MathAbs(g_openPrice - g_openSL) / g_openPrice * 100.0) : 0.0;
+         slStr = StringFormat("SL: -%.0f pts (-%.2f%%)", pts, pct);
+      }
+      else if(currentATR > 0.0)
+      {
+         double pts = (StopATR * currentATR) / _Point;
+         slStr = StringFormat("Planned SL: -%.0f pts", pts);
+      }
+      y = OD_Row("SL", slStr, 8, C'200,70,70', y);
+
+      // Row 9: canonical news status (no legacy BE or per-EA feed state).
+      string newsStr = "News: " + NewsGuardStatus();
+      color newsColor = NewsGuardEntryBlocked() ? C'255,100,100' : C'140,158,185';
+      y = OD_Row("NEWS", newsStr, 8, newsColor, y);
+
+      g_panelH = y - OD_PY + 2;
+   }
+   int titleW = OD_Width("OpenDrive NQ 9:30", 9) + 44;
+   g_panelW = (int)MathMax(PANEL_MIN_WIDTH, g_panelCollapsed ? titleW
+      : (int)MathMin(PANEL_MAX_WIDTH, (int)MathMax(titleW, g_panelContentW + 2 * PANEL_PAD)));
+   RenderHUDShell();
+   OD_DropRows();
 }
-
-//+------------------------------------------------------------------+
-//| Prune Chart Objects                                              |
-//+------------------------------------------------------------------+
 void PruneVisualObjects(const string prefix, int keepDays)
 {
    datetime cutoff = TimeCurrent() - keepDays * 86400;
