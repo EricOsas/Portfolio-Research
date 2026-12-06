@@ -2,6 +2,41 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-06 — The5ers week 1: live vs backtest parity (26899008)
+
+**Verified.** Six Phase-1 sleeves replayed in MT5 6380 (`Model=0`, same `.set`, 2026.11.30-12.04,
+deposit 5000). 25 live trades, 27 test trades, **25/25 live trades reproduced on the same entry
+minute and direction**, 23/25 match through the exit, 24/25 match in P&L sign. Live gross +$2.41,
+commission -$5.60, net -$3.19. Per sleeve: X9 6/6, Gotobi EUR 4/4, Gotobi USD 4/4, Flash 4/4,
+Open Drive 5/5, Tokyo 2/4 (two backtest signals never armed live). All remaining P&L differences
+are lot drift (plan 0.12/0.32 vs set 0.14/0.39) plus broker price.
+
+**Two open gaps.**
+1. Tokyo Coil: no `TokyoCoil C1` order before 12.01 06:00 (not armed on 11.30); on 12.02 both legs
+   armed at 06:00:00 and canceled in the same second, while the backtest filled that exact sell stop
+   (160.651) at 06:52:18. The `TC_WINDOW_ARMED` / `TC_WINDOW_SKIP` logging in `915b8c8` will name it.
+2. Open Drive 11.30 is the only sign flip: live +$26.83 (trail to 27071), test -$35.51 (stopped
+   17:00:14 @26893.83), and Exness live reproduces the tester (trail 26819.98 -> 26911.71, stopped
+   16:00:11). Two independent runs agree, so the live 5ers stop-modify return is the missing evidence.
+
+**Log bundle.** `Documents/Portfolio/Trades/MT5/Five Percent/acc 1/Logs` holds no FivePercent
+session — only Exness-MT5Real21 (161809005) and MonetaFunded-Live (803945). It cannot close either
+gap for 26899008, but it does show the mixed book's mechanism: six expert reloads on 11.30 and three
+logins inside 25 minutes on 12.02 with `automated trading is disabled because the account has been
+changed`.
+
+**Set files.** `analysis/build_set_files.py` now writes
+`; Book 1R at plan lots = USD <sum> (target USD <t> at <p>%/sleeve); this sleeve USD <x> (... ) = 1R per trade, not a max loss`
+(book figure sums the rounded per-sleeve values, so header, manifest and README agree), and the
+The5ers README gained "What risk_usd means" and a VPS load checklist (one folder per stage, magic
+ranges 7601xx-7604xx, comment prefixes, per-stage lot table, re-check after restart). Regenerated
+and synced to both `set-files/` and `Documents/Portfolio/Set-Files`; only the header line changed,
+no lot moved. Audit and parity report live in
+`reports/prop-firms/The5ers-20K-Bootcamp/live/`.
+
+**Not changed.** No sleeve sizing, no `RiskMoney` on Open Drive (fixed 0.39 is the validated
+configuration), holdout 2024-01-01..2026-08-31 still frozen, `1. X9` untouched.
+
 ## 2026-11-24 (latest) — Repository layout flattened; EA runtime re-uploaded
 
 **Layout.** The root now holds seven directories: `analysis/`, `data/`, `reports/`, `set-files/`,

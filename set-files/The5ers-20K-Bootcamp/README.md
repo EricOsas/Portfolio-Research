@@ -101,3 +101,55 @@ input under the floor silently becomes 0.01 lot anyway.
   per payout cycle. At 0.15%/sleeve the odds rise to 96% but the median wait is 109 days.
 - The magic numbers differ per stage so an export can attribute a pass to the stage that
   earned it.
+
+## What `risk_usd` means
+
+`risk_usd` is **1R per trade** — the mean losing trade of that sleeve at those
+lots, measured on the repo exports — **not** a cap, not a stop and not the
+maximum loss the sleeve can take in a day. The set files size positions; they do
+not bound them.
+
+Consequences, observed on live account 26899008 (2026.11.30-12.04):
+
+- Open Drive traded 0.39 lots and lost **USD 107.17** on 2026.12.04, against a
+  stated 1R of USD 14.80 (7.2x). Its structural stop is 274.5 points, and the
+  preset ships `RiskMoney=0.0`, `DailyLossLimitPct=0.0`, so nothing truncates it.
+- The book's 1R is the sum of the column: **USD 96.03** in Phase-1, not the
+  USD 105 that 7 x USD 15 would imply. Phase-2 USD 206.29, Phase-3 USD 305.68,
+  Funded USD 116.86.
+- Worst historical day of the Phase-1 book at these lots is **-USD 239.1**, i.e.
+  95.6 % of the USD 250 Step-1 daily allowance. The tail lives in the sleeves'
+  full structural stops, not in the 1R figures.
+
+Keep the fixed lots. The 0.39 / 0.22 / 0.14 lot book is exactly what the
+Monte Carlo and the exported trade lists were fitted on. Adding `RiskMoney` or a
+daily guard to a sleeve makes the live book a **different** configuration and
+voids its 23.6 % breach / 68-day frontier row until it is re-simulated.
+
+## VPS load checklist (one folder per stage)
+
+The week-1 account ran two books because a partial load went unnoticed: the
+plan lots (Gotobi 0.12, OpenDrive 0.32) on 11.30-12.02, then the Phase-1 set lots
+(0.14 / 0.39) from 12.01-12.03. Load a stage as a unit and verify before
+enabling trading.
+
+1. **One stage at a time.** Load every `.set` from a single stage folder
+   (`Phase-1`, `Phase-2`, `Phase-3`, `Funded`). Never mix folders on one account.
+2. **Match the magic range to the stage.** 760101-760107, 760201-760207,
+   760301-760307, 760401-760404. A magic outside the stage range means a stale
+   set is still attached.
+3. **Check the comment prefix.** Entries must read `The5ers-Phase-1-x`,
+   `The5ers-Phase-2-x`, `The5ers-Phase-3-x` or `The5ers-Funded-x`. A missing or
+   foreign prefix = wrong set.
+4. **Read the lot in the EA panel** against the table above before enabling
+   trading. Every sleeve: X9 0.01/0.03/0.04, Gotobi EUR 0.14/0.28/0.43,
+   Gotobi USD 0.14/0.29/0.43, Flash 0.22/0.45/0.68, Tokyo risk-sized
+   (RiskMoney 13.34/28.34/43.35), OpenDrive 0.39/0.79/1.18, OB 0.24/0.49/0.73.
+   Tokyo Coil sizes by money, so its lot varies with the stop - that is expected;
+   the others are fixed lots and must match exactly.
+5. **Snapshot the Expert Advisor panel** (right-click > Save, or screenshot)
+   after loading and keep it with the stage. That is the only record of what was
+   actually attached when a trade was taken.
+6. **Re-check after any restart.** Terminal restart, VPS reboot and recompile all
+   re-read inputs. Compare the panel again; do not assume the previous session's
+   inputs survived.
