@@ -2,6 +2,31 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-06 (night) — X9 drift mirrored and pushed (8b610f3)
+
+**Drift.** `sync_experts.py --check` reported `0 new, 2 changed, 0 removed` - both in
+`1. X9`: `Gold_X9_v6_3.mq5` and its rebuild `Gold_X9_v6_3.ex5` (234638 -> 234548 bytes).
+Between two checks in the same session the count went 1 -> 2 changed, so the terminal
+compiled again mid-turn; the mirror captured the newer pair.
+
+**Change, source side.** One line inside `OnInit()`: `ChartSetInteger(0,CHART_SHOW_GRID,false)`
+now runs unconditionally instead of being skipped under `MQL_TESTER`. Chart visual only;
+no order, sizing, stop, guard or pending-send code touched.
+
+**Pushed.** `python analysis/sync_experts.py` -> `mirrored 113 files`; commit `8b610f3` on
+`main`, pushed `36b8a79..8b610f3`. Post-mirror `--check` prints `in sync: 113 files`, exit 0.
+`git rev-list --left-right --count origin/main...HEAD` prints `0 0`.
+
+**Build captured.** `Gold_X9_v6_3.ex5` mtime 2026-12-06 22:19:17 (source 22:18:21); oldest
+`.ex5` in the mirrored tree 2026-11-28 15:41, so this is a single-file rebuild on top of the
+20:47-20:53 tree, not a full recompile.
+
+**Not done.** No `.ex5` on the VPS changed - nothing was deployed. `1. X9` is owned by
+another session: mirrored, not edited. Holdout 2024-01-01..2026-08-31 still frozen.
+
+**Next action.** Owner decides whether the X9 grid-visual build ships to the VPS; otherwise
+next repo task is the Tokyo Coil 2026.11.30-12.04 tester replay (no live evidence yet).
+
 ## 2026-12-06 (evening) — dedicated repo session; Experts re-synced; VPS access documented
 
 **Repo session.** `REPO-SESSION.md` at the repo root is the brief for a dedicated OpenCode session
