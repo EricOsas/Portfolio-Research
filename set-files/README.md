@@ -12,7 +12,7 @@ of each EA's inputs stay at their shipped defaults.
 
 Each stage folder also contains `manifest.csv` (EA, symbol, lots, dollar risk,
 magic number) and the firm README repeats it as a table. The5ers sizes every
-stage off that stage's own balance (0.30% per sleeve in Phase 1-3, 0.15% once
+stage off that stage's own balance (0.15% per sleeve in Phase 1-3 and once
 funded), so the lot table changes between steps; Moneta runs one fixed book per
 stage.
 

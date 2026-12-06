@@ -2,6 +2,41 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-06 (later) — Experts tree mirrored; risk dial moved to 0.15%/sleeve
+
+**Repo now mirrors the compiled tree.** `strategies/mt5` is a byte-exact copy of
+`%APPDATA%\MetaQuotes\Terminal\D0E8209F...\MQL5\Experts` as of the 2026-12-06 18:02-19:38
+rebuild: 113 files, 18 `.mq5` / 46 `.mqh` / 24 `.md` / 4 `.set` / 2 `.docx` / 1 `.pdf` and the 18
+`.ex5` of that build (force-added against the sources-only rule because the VPS is deployed from
+this tree). `mt5_mcp_config.txt` stays untracked - it carries the terminal MCP token. Removed the
+stale `9. FVG_Duo` spelling and the un-retired `6. SigmaBreakout/ADXPane.mq5`.
+
+**Risk dial: 0.15%/sleeve.** `analysis/build_set_files.py` now sets `T5_EVAL_PCT = 0.15`
+(warning: was 0.30), so every stage sizes off 0.15% of its own starting balance. Regenerated and
+synced to `set-files/` and `Documents/Portfolio/Set-Files`.
+
+| stage | target/sleeve | plan lots (X9, GE, GU, Flash, Tokyo, OD, OB) | realised book 1R |
+|---|---:|---|---:|
+| Phase-1 | USD 7.50 | 0.01, 0.07, 0.07, 0.11, 0.04, 0.19, 0.12 | USD 52.78 |
+| Phase-2 | USD 15.00 | 0.01, 0.14, 0.14, 0.22, 0.08, 0.39, 0.24 | USD 96.03 |
+| Phase-3 | USD 22.50 | 0.02, 0.21, 0.21, 0.34, 0.13, 0.59, 0.36 | USD 151.49 |
+| Funded | USD 30.00 | Flash 0.45, GE 0.28, Tokyo 0.17, OB 0.49 | USD 116.86 |
+
+Frontier row: 97.0% reach funded, 3.0% evaluation breach, 96.1% payout, 109-day median
+(`reports/prop-firms/The5ers-20K-Bootcamp/reports/cadence_plan.csv`). The retired 0.30% pack was
+76.4 / 23.6 / 75.9 / 68. Realised book 1R exceeds or misses target only because Gold X9 sits on
+the 0.01-lot floor. In-sample worst day of the Phase-1 book at these lots: **-USD 111.2 = 44.5%**
+of the USD 250 static step floor (the retired 0.30% pack: -USD 224.6 = 89.8%). No sleeve sizing,
+stop or guard was changed beyond the lot count.
+
+**Deploy sheet.** `build_set_files.py` now also writes `<firm>/DEPLOY-VPS.md` - upload table
+(source -> `MQL5\Experts` path for each `.ex5`), per-stage load table (file, symbol, lots, magic,
+comment), verify-before-enabling list, daily five-minute check, restart check. It is generated
+from the same allocation as the `.set` files, so it cannot drift from them.
+
+**Not done.** No live deployment, no VPS change. Holdout 2024-01-01..2026-08-31 still frozen.
+`1. X9` was copied into the repo as part of the mirror and not otherwise touched.
+
 ## 2026-12-06 — The5ers week 1: live vs backtest parity (26899008)
 
 **Verified.** Six Phase-1 sleeves replayed in MT5 6380 (`Model=0`, same `.set`, 2026.11.30-12.04,

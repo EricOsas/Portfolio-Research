@@ -1,8 +1,8 @@
 stage,file,ea,source,symbol,lots,risk_usd,magic,trade_comment
-Phase-3,Phase-3/01. Gold X9 Low.set,Gold X9 (Low),strategies/mt5/1. X9/Gold_X9_v6_3,XAUUSD,0.04,39.60,760301,The5ers-Phase-3-1
-Phase-3,Phase-3/02. GotobiFix EURJPY.set,GotobiFix EURJPY,strategies/mt5/5. GotobiFix/GotobiFix,EURJPY,0.43,44.77,760302,The5ers-Phase-3-2
-Phase-3,Phase-3/03. GotobiFix USDJPY.set,GotobiFix USDJPY,strategies/mt5/5. GotobiFix/GotobiFix,USDJPY,0.43,44.12,760303,The5ers-Phase-3-3
-Phase-3,Phase-3/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,USTEC,0.68,44.44,760304,The5ers-Phase-3-4
-Phase-3,Phase-3/05. Tokyo Coil.set,Tokyo Coil,strategies/mt5/3. TokyoCoil/TokyoCoil,USDJPY,0.26,43.35,760305,The5ers-Phase-3-5
-Phase-3,Phase-3/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,USTEC,1.18,44.77,760306,The5ers-Phase-3-6
-Phase-3,Phase-3/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,USTEC,0.73,44.63,760307,The5ers-Phase-3-7
+Phase-3,Phase-3/01. Gold X9 Low.set,Gold X9 (Low),strategies/mt5/1. X9/Gold_X9_v6_3,XAUUSD,0.02,19.80,760301,The5ers-Phase-3-1
+Phase-3,Phase-3/02. GotobiFix EURJPY.set,GotobiFix EURJPY,strategies/mt5/5. GotobiFix/GotobiFix,EURJPY,0.21,21.86,760302,The5ers-Phase-3-2
+Phase-3,Phase-3/03. GotobiFix USDJPY.set,GotobiFix USDJPY,strategies/mt5/5. GotobiFix/GotobiFix,USDJPY,0.21,21.55,760303,The5ers-Phase-3-3
+Phase-3,Phase-3/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,USTEC,0.34,22.22,760304,The5ers-Phase-3-4
+Phase-3,Phase-3/05. Tokyo Coil.set,Tokyo Coil,strategies/mt5/3. TokyoCoil/TokyoCoil,USDJPY,0.13,21.67,760305,The5ers-Phase-3-5
+Phase-3,Phase-3/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,USTEC,0.59,22.38,760306,The5ers-Phase-3-6
+Phase-3,Phase-3/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,USTEC,0.36,22.01,760307,The5ers-Phase-3-7

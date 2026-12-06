@@ -8,57 +8,57 @@ it deliberately in the terminal once the calendar source is confirmed.
 
 ## Phase-1
 
-USD 5,000 step balance at 0.30% per sleeve, USD 15.00 per sleeve
+USD 5,000 step balance at 0.15% per sleeve, USD 7.50 per sleeve
 
-Book target USD 105 per trade (actual USD 96.02, 91% of target).
+Book target USD 52.50 per trade (actual USD 52.77, 101% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
 | 1 | Gold X9 Low | XAUUSD | 0.01 | 9.90 | 760101 |
-| 2 | GotobiFix EURJPY | EURJPY | 0.14 | 14.58 | 760102 |
-| 3 | GotobiFix USDJPY | USDJPY | 0.14 | 14.36 | 760103 |
-| 4 | Flash ORB | USTEC | 0.22 | 14.38 | 760104 |
-| 5 | Tokyo Coil | USDJPY | 0.08 | 13.34 | 760105 |
-| 6 | Open Drive | USTEC | 0.39 | 14.80 | 760106 |
-| 7 | Overnight Bias ORB | USTEC | 0.24 | 14.67 | 760107 |
+| 2 | GotobiFix EURJPY | EURJPY | 0.07 | 7.29 | 760102 |
+| 3 | GotobiFix USDJPY | USDJPY | 0.07 | 7.18 | 760103 |
+| 4 | Flash ORB | USTEC | 0.11 | 7.19 | 760104 |
+| 5 | Tokyo Coil | USDJPY | 0.04 | 6.67 | 760105 |
+| 6 | Open Drive | USTEC | 0.19 | 7.21 | 760106 |
+| 7 | Overnight Bias ORB | USTEC | 0.12 | 7.34 | 760107 |
 
 ## Phase-2
 
-USD 10,000 step balance at 0.30% per sleeve, USD 30.00 per sleeve
+USD 10,000 step balance at 0.15% per sleeve, USD 15.00 per sleeve
 
-Book target USD 210 per trade (actual USD 206.29, 98% of target).
+Book target USD 105.00 per trade (actual USD 96.02, 91% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
-| 1 | Gold X9 Low | XAUUSD | 0.03 | 29.70 | 760201 |
-| 2 | GotobiFix EURJPY | EURJPY | 0.28 | 29.15 | 760202 |
-| 3 | GotobiFix USDJPY | USDJPY | 0.29 | 29.76 | 760203 |
-| 4 | Flash ORB | USTEC | 0.45 | 29.41 | 760204 |
-| 5 | Tokyo Coil | USDJPY | 0.17 | 28.34 | 760205 |
-| 6 | Open Drive | USTEC | 0.79 | 29.97 | 760206 |
-| 7 | Overnight Bias ORB | USTEC | 0.49 | 29.96 | 760207 |
+| 1 | Gold X9 Low | XAUUSD | 0.01 | 9.90 | 760201 |
+| 2 | GotobiFix EURJPY | EURJPY | 0.14 | 14.58 | 760202 |
+| 3 | GotobiFix USDJPY | USDJPY | 0.14 | 14.36 | 760203 |
+| 4 | Flash ORB | USTEC | 0.22 | 14.38 | 760204 |
+| 5 | Tokyo Coil | USDJPY | 0.08 | 13.34 | 760205 |
+| 6 | Open Drive | USTEC | 0.39 | 14.80 | 760206 |
+| 7 | Overnight Bias ORB | USTEC | 0.24 | 14.67 | 760207 |
 
 ## Phase-3
 
-USD 15,000 step balance at 0.30% per sleeve, USD 45.00 per sleeve
+USD 15,000 step balance at 0.15% per sleeve, USD 22.50 per sleeve
 
-Book target USD 315 per trade (actual USD 305.67, 97% of target).
+Book target USD 157.50 per trade (actual USD 151.50, 96% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
-| 1 | Gold X9 Low | XAUUSD | 0.04 | 39.60 | 760301 |
-| 2 | GotobiFix EURJPY | EURJPY | 0.43 | 44.77 | 760302 |
-| 3 | GotobiFix USDJPY | USDJPY | 0.43 | 44.12 | 760303 |
-| 4 | Flash ORB | USTEC | 0.68 | 44.44 | 760304 |
-| 5 | Tokyo Coil | USDJPY | 0.26 | 43.35 | 760305 |
-| 6 | Open Drive | USTEC | 1.18 | 44.77 | 760306 |
-| 7 | Overnight Bias ORB | USTEC | 0.73 | 44.63 | 760307 |
+| 1 | Gold X9 Low | XAUUSD | 0.02 | 19.80 | 760301 |
+| 2 | GotobiFix EURJPY | EURJPY | 0.21 | 21.86 | 760302 |
+| 3 | GotobiFix USDJPY | USDJPY | 0.21 | 21.55 | 760303 |
+| 4 | Flash ORB | USTEC | 0.34 | 22.22 | 760304 |
+| 5 | Tokyo Coil | USDJPY | 0.13 | 21.67 | 760305 |
+| 6 | Open Drive | USTEC | 0.59 | 22.38 | 760306 |
+| 7 | Overnight Bias ORB | USTEC | 0.36 | 22.01 | 760307 |
 
 ## Funded
 
 USD 20,000 funded balance at 0.15% per sleeve, USD 30.00 per sleeve
 
-Book target USD 120 per trade (actual USD 116.86, 97% of target).
+Book target USD 120.00 per trade (actual USD 116.86, 97% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
@@ -87,18 +87,21 @@ input under the floor silently becomes 0.01 lot anyway.
 
 ### Stage notes
 
-- The risk is a share of the balance each step is actually traded on: 0.30% per sleeve in
-  Phase 1-3 (USD 15 / 30 / 45), 0.15% per sleeve once funded (USD 30). Lot counts therefore
-  rise with the stage balance; do not carry Phase 1 lots into Phase 2.
+- Risk is a share of the balance each step is actually traded on: 0.15% per sleeve on all three steps (USD 7.50 / 15.00 / 22.50) and 0.15% once funded (USD 30.00). Lot counts rise with the stage balance; do not carry Phase-1 lots into Phase 2.
+- Gold X9 (Low) is floored by the 0.01-lot minimum, which already risks about USD 9.90 at
+  Step 1. That is 0.20% of USD 5,000, above the 0.15% target, so the realised book 1R is a
+  little over target in Phase 1 and lands on it from Phase 3 onward.
 - The seven-sleeve evaluation book is Gold X9 (Low) + GotobiFix EURJPY + GotobiFix USDJPY +
   Flash ORB + Tokyo Coil + Open Drive + Overnight Bias ORB. Each step needs 6% inside a
   static 5% floor, so the book is diversified rather than concentrated.
 - The funded stage drops Gold X9 and Open Drive and runs Flash ORB + GotobiFix EURJPY +
   Tokyo Coil + Overnight Bias ORB at 0.15%. Keeping gold in the funded book produced the
   ~41% funded breach in the earlier model.
-- Modelled outcome at 0.30%/sleeve: 76% reach the funded stage, 24% breach during a step,
-  76% of those funded take a payout, median first payout about 68 trading days, ~USD 186
-  per payout cycle. At 0.15%/sleeve the odds rise to 96% but the median wait is 109 days.
+- Modelled outcome at this setting (seven-sleeve book, cadence_plan.csv): 97.0% reach the
+  funded stage, 3.0% breach during a step, 96.1% of those funded take a payout, median
+  109 trading days to the first payout, ~USD 236 per payout cycle.
+- The 0.30%/sleeve pack this replaces was 76.4% / 23.6% / 75.9% at a 68-day median. That is
+  ~23 days faster and 1 account in 4 lost during evaluation; the owner chose the 97% dial.
 - The magic numbers differ per stage so an export can attribute a pass to the stage that
   earned it.
 
@@ -109,23 +112,26 @@ lots, measured on the repo exports — **not** a cap, not a stop and not the
 maximum loss the sleeve can take in a day. The set files size positions; they do
 not bound them.
 
-Consequences, observed on live account 26899008 (2026.11.30-12.04):
+Consequences, observed on live account 26899008 (2026.11.30-12.04, at the
+0.30%/sleeve pack this one replaces):
 
 - Open Drive traded 0.39 lots and lost **USD 107.17** on 2026.12.04, against a
   stated 1R of USD 14.80 (7.2x). Its structural stop is 274.5 points, and the
   preset ships `RiskMoney=0.0`, `DailyLossLimitPct=0.0`, so nothing truncates it.
-- The book's 1R is the sum of the column: **USD 96.03** in Phase-1, not the
-  USD 105 that 7 x USD 15 would imply. Phase-2 USD 206.29, Phase-3 USD 305.68,
-  Funded USD 116.86.
-- Worst historical day of the Phase-1 book at these lots is **-USD 239.1**, i.e.
-  95.6 % of the USD 250 static Step-1 max loss (the evaluation has **no daily
-  loss limit**, so -USD 239 in one day is legal and untruncated). The tail lives
-  in the sleeves' full structural stops, not in the 1R figures.
+- Worst in-sample day of the Phase-1 book at **these** lots is **-USD 111.2**, i.e.
+  44.5 % of the USD 250 static Step-1 max loss (the evaluation has **no daily loss
+  limit**, so a day like that is legal and untruncated). The same measurement on
+  the retired 0.30 % pack was -USD 224.6, 89.8 % of the floor. The tail lives in
+  the sleeves' full structural stops, not in the 1R figures.
+- The book's 1R is the sum of the column, and it is not exactly the target because
+  Gold X9 sits on the 0.01-lot floor: Phase-1 **USD 52.78** vs USD 52.50 target,
+  Phase-2 USD 96.03 vs 105.00, Phase-3 USD 151.49 vs 157.50, Funded USD 116.86 vs
+  120.00.
 
-Keep the fixed lots. The 0.39 / 0.22 / 0.14 lot book is exactly what the
-Monte Carlo and the exported trade lists were fitted on. Adding `RiskMoney` or a
-daily guard to a sleeve makes the live book a **different** configuration and
-voids its 23.6 % breach / 68-day frontier row until it is re-simulated.
+Keep the fixed lots. Each stage's lot set is exactly what its cadence-frontier row
+and the exported trade lists were fitted on. Adding `RiskMoney` or a daily guard to
+a sleeve makes the live book a **different** configuration and voids its
+97.0 % reach-funded / 3.0 % breach frontier row until it is re-simulated.
 
 ## VPS load checklist (one folder per stage)
 
@@ -143,11 +149,13 @@ enabling trading.
    `The5ers-Phase-2-x`, `The5ers-Phase-3-x` or `The5ers-Funded-x`. A missing or
    foreign prefix = wrong set.
 4. **Read the lot in the EA panel** against the table above before enabling
-   trading. Every sleeve: X9 0.01/0.03/0.04, Gotobi EUR 0.14/0.28/0.43,
-   Gotobi USD 0.14/0.29/0.43, Flash 0.22/0.45/0.68, Tokyo risk-sized
-   (RiskMoney 13.34/28.34/43.35), OpenDrive 0.39/0.79/1.18, OB 0.24/0.49/0.73.
-   Tokyo Coil sizes by money, so its lot varies with the stop - that is expected;
-   the others are fixed lots and must match exactly.
+   trading.**
+   Phase-1: Gold X9 Low 0.01, GotobiFix EURJPY 0.07, GotobiFix USDJPY 0.07, Flash ORB 0.11, Tokyo Coil 0.04, Open Drive 0.19, Overnight Bias ORB 0.12.
+   Phase-2: Gold X9 Low 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24.
+   Phase-3: Gold X9 Low 0.02, GotobiFix EURJPY 0.21, GotobiFix USDJPY 0.21, Flash ORB 0.34, Tokyo Coil 0.13, Open Drive 0.59, Overnight Bias ORB 0.36.
+   Funded: Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49.
+   Tokyo Coil sizes by `RiskMoney`, so its lot moves with the stop and can differ from
+   the plan lot - that is expected. The others are fixed lots and must match exactly.
 5. **Snapshot the Expert Advisor panel** (right-click > Save, or screenshot)
    after loading and keep it with the stage. That is the only record of what was
    actually attached when a trade was taken.

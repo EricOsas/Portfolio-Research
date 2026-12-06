@@ -16,7 +16,8 @@ be 7x the "$14.80" the set file advertises.
 ## 2. What the model actually recommends
 
 `reports/strategy_suitability.md:47` — The5ers Bootcamp recommended book:
-7 sleeves, **0.30 %/sleeve** = $15/$30/$45 on Steps 1–3.
+7 sleeves. That file quotes **0.30 %/sleeve** = $15/$30/$45 on Steps 1–3; the
+shipped pack is now **0.15 %/sleeve** = $7.50/$15/$22.50 (see §7).
 Result: **76.4 % reach funded, 23.6 % evaluation breach, 75.9 % first payout,
 median 68 trading days, ~5 payouts/yr.**
 
@@ -24,7 +25,8 @@ median 68 trading days, ~5 payouts/yr.**
 4 sleeves (Gold X9 Low + GotobiFix EURJPY + GotobiFix USDJPY + Open Drive) at
 **$46.83 (0.94 %)** → **89.6 % reach funded, 5.9 % breach, 174 days.**
 
-Both are in the repo. The set files ship the first (7 sleeves, 0.30 %).
+Both are in the repo. The set files ship the seven-sleeve book at 0.15 %
+(97.0 % reach funded, 109-day median); 0.30 % is the retired pack.
 
 ### Cadence frontier (`reports/…/cadence_plan.csv`, seven-sleeve book)
 
@@ -37,8 +39,9 @@ Both are in the repo. The set files ship the first (7 sleeves, 0.30 %).
 | 0.35 % | 68.9 % | 31.1 % | 68.5 % | 61 |
 | 0.50 % | 54.1 % | 45.9 % | 53.9 % | 49 |
 
-The shipped `0.30 %` buys 23 days against `0.20 %` and pays 15.4 points of
-breach probability for them. That is the whole decision; nothing else changes.
+`0.30 %` buys 23 days against `0.20 %` and pays 15.4 points of breach
+probability for them. Going the other way, `0.15 %` costs ~41 days against
+`0.30 %` and buys back 20.6 points of breach. The account is now run at 0.15 %.
 
 ## 3. X9 (Low) — 9 strategies, 5 sleeves, risk dial
 
@@ -61,7 +64,7 @@ breach probability for them. That is the whole decision; nothing else changes.
 |---|---|---|
 | `06. Open Drive.set` | `RiskMoney=0.0`, `DailyLossLimitPct=0.0` | no money-risk sizing and no daily guard; only `FixedLots=0.39` caps size. `ExecutionRuntime.mqh:1704` only uses `RiskMoney` when > 0, `:1629` only locks the day when `DailyLossLimitPct` > 0. |
 | `04. Flash ORB.set` | `UseFixedSize=true` + `RiskMoney=14.38` | `RiskMoney` is dead under fixed size. Harmless but misleading. |
-| all Phase-1..3 | header "Target book risk USD 105" | **fixed 2026-12-06** in `analysis/build_set_files.py`: now reads `Book 1R at plan lots = USD 96.03 (target USD 105 at 0.30%/sleeve) ... = 1R per trade, not a max loss`. Manifest rows sum to $96.03; Gold is floored at $9.90, not $15. |
+| all Phase-1..3 | header "Target book risk USD 105" | **fixed 2026-12-06** in `analysis/build_set_files.py`: it now prints the realised book 1R next to the target and says `= 1R per trade, not a max loss`. At the shipped 0.15 % the values are USD 52.78 / 96.03 / 151.49 / 116.86 against targets of 52.50 / 105 / 157.50 / 120; Gold is floored at $9.90. |
 | `Funded/*.set` | 0.45/0.28/0.17/0.49 = $116.86 | **retracted**: the $97.68 (0.38/0.24/0.14/0.40) table is the Moneta 2-Step funded book, not The5ers. The5ers funded is 0.15 % of $20,000 = $30/sleeve, and the sets, manifest and README all agree on $116.86. |
 
 ## 5. Live week 1 vs the model
@@ -153,15 +156,19 @@ EA init logs are.
 
 ## 7. What to change
 
-1. **Freeze one book.** Either 0.30 %/sleeve (accept 23.6 % failure) or
-   0.20 %/sleeve (8.2 %, 91 days). The live book must be regenerated to the same
-   numbers as the shipped pack, or the pack regenerated to the live numbers.
-2. **`06. Open Drive.set`: set `RiskMoney=14.80` and `DailyLossLimitPct≈1.0`.**
-   That converts the −$107 tail into a sized position and gives a day stop.
-3. **Load or retire the Overnight Bias sleeve** so the shipped 7-sleeve manifest
-   and the traded book match.
-4. **Fix the set-file headers**: "$14.80 = 1R per trade, not max loss"; publish
-   the sleeve's worst observed day next to it. Manifest sums to $96.03, not $105.
+1. **One book, 0.15 %/sleeve — done.** The pack was regenerated on 2026-12-06
+   (`T5_EVAL_PCT = 0.15`), which is 97.0 % reach funded / 3.0 % breach / 109-day
+   median. The live book must run those lots exactly; the week-1 account ran the
+   old 0.30 % book and the plan book, i.e. two configurations, neither of them
+   this one.
+2. **Open Drive keeps a fixed lot — retracted the money cap.** Adding
+   `RiskMoney`/`DailyLossLimitPct` would make the live sleeve a configuration the
+   frontier row was never fitted on. The −$107 day is the sleeve's structural
+   stop doing its job; at the shipped 0.19 lot it is −$52.
+3. **Attach the Overnight Bias sleeve.** It took no trades in week 1, so the
+   shipped 7-sleeve manifest and the traded book did not match.
+4. **Set-file headers — done** (2026-12-06): realised book 1R next to the target,
+   `= 1R per trade, not a max loss`, and the in-sample worst day published.
 5. **Reconcile 26899008 vs 26899211** before any live-vs-backtest parity run.
 6. Do not touch `1. X9` (other interface owns it); the X9 findings above are
    read-only observations.

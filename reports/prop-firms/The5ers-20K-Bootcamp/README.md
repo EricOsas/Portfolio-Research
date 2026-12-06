@@ -16,12 +16,18 @@ The model uses normalized daily R-multiples and a 5-trading-day block bootstrap 
 
 The deployable answer is in [stage sizing](reports/stage_sizing.md): risk is a percentage of the
 *stage balance*, so each 6% step takes the same number of days instead of three times longer on
-every step. The recommended book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
-Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.30% per sleeve, which is USD 15 per
-sleeve on Step 1, USD 30 on Step 2, USD 45 on Step 3, then the no-gold funded book at 0.15% of
-USD 20,000 (USD 30 per sleeve). Simulated result: 76.4% reach funded, 23.6% evaluation breach,
-3.1% funded breach, 75.9% first payout, median 68 trading days (~3.1 months) to the first
-withdrawal, and about 5 withdrawals a year once funded.
+every step. The book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY, Flash ORB,
+Tokyo Coil, Open Drive, Overnight Bias ORB), then the no-gold funded book at 0.15% of USD 20,000
+(USD 30 per sleeve).
+
+**The shipped pack is 0.15% per sleeve** (USD 7.50 on Step 1, USD 15 on Step 2, USD 22.50 on
+Step 3): 97.0% reach funded, 3.0% evaluation breach, 2.0% funded breach, 96.1% first payout,
+median 109 trading days (~5.0 months) to the first withdrawal, ~USD 236 per payout cycle. The
+realised book 1R is USD 52.78 / 96.03 / 151.49 / 116.86 because Gold X9 sits on the 0.01-lot
+floor. The 0.30% pack this replaced (USD 15 / 30 / 45) was 76.4% / 23.6% / 3.1% / 75.9% at a
+68-day median: ~23 days faster and one evaluation account in four lost. That frontier is
+[cadence_plan.csv](reports/cadence_plan.csv); every row is a choice, and 0.15 is the one the
+account is run at.
 
 The two-month cadence is priced in the same table: 0.70%/sleeve gives a 40-trading-day median first
 payout, but the evaluation breach rises to 52% and only 48% of paths ever pay. The three-step

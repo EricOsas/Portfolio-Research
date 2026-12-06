@@ -8,7 +8,7 @@ it deliberately in the terminal once the calendar source is confirmed.
 
 ## Phase-1
 
-Book target USD 50 per trade (actual USD 44.26, 89% of target).
+Book target USD 50.00 per trade (actual USD 44.26, 89% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
@@ -17,7 +17,7 @@ Book target USD 50 per trade (actual USD 44.26, 89% of target).
 
 ## Phase-2
 
-Book target USD 50 per trade (actual USD 44.26, 89% of target).
+Book target USD 50.00 per trade (actual USD 44.26, 89% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
@@ -26,7 +26,7 @@ Book target USD 50 per trade (actual USD 44.26, 89% of target).
 
 ## Funded
 
-Book target USD 100 per trade (actual USD 97.62, 98% of target).
+Book target USD 100.00 per trade (actual USD 97.62, 98% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
