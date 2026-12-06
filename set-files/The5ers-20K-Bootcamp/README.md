@@ -118,8 +118,9 @@ Consequences, observed on live account 26899008 (2026.11.30-12.04):
   USD 105 that 7 x USD 15 would imply. Phase-2 USD 206.29, Phase-3 USD 305.68,
   Funded USD 116.86.
 - Worst historical day of the Phase-1 book at these lots is **-USD 239.1**, i.e.
-  95.6 % of the USD 250 Step-1 daily allowance. The tail lives in the sleeves'
-  full structural stops, not in the 1R figures.
+  95.6 % of the USD 250 static Step-1 max loss (the evaluation has **no daily
+  loss limit**, so -USD 239 in one day is legal and untruncated). The tail lives
+  in the sleeves' full structural stops, not in the 1R figures.
 
 Keep the fixed lots. The 0.39 / 0.22 / 0.14 lot book is exactly what the
 Monte Carlo and the exported trade lists were fitted on. Adding `RiskMoney` or a
