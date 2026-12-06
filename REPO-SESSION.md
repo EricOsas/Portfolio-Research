@@ -65,37 +65,70 @@ Facts about the mirror:
 ## 3. `.set` files are generated, never hand-edited
 
 ```powershell
-python analysis/build_set_files.py <outdir>
+python analysis/sync_set_files.py           # regenerate + publish to both destinations
+python analysis/sync_set_files.py --check   # drift only, exit 1
 ```
 
-Writes, per firm and per stage, `NN. <EA>.set`, `manifest.csv`, the firm
-`README.md`, and now `<firm>/DEPLOY-VPS.md`.
+`sync_set_files.py` runs `analysis/build_set_files.py` into a temp directory, then
+mirrors the result into **both** destinations and rebuilds the VPS zip:
+
+| destination | why it exists |
+|---|---|
+| `set-files/` in the repo | what GitHub and the deploy sheet read |
+| `C:/Users/Administrator/Documents/Portfolio/Set-Files` | what the terminals load from |
+| `…/Set-Files/The5ers-20K-Bootcamp-VPS.zip` | 6 `.ex5` + the whole The5ers stage folder, for a VPS copy |
+
+It deletes only the files the generator owns (`*.set`, `manifest.csv`,
+`README.md`, `DEPLOY-VPS.md`) — anything else in those folders, such as the zip,
+survives a sync. 46 files per destination today.
+
+What `build_set_files.py` writes, per firm and per stage: `NN. <EA>.set`,
+`manifest.csv`, the firm `README.md`, and `<firm>/DEPLOY-VPS.md`.
 
 - The generator reads the mirrored `.mq5`/`.mqh` to decide which inputs an EA
   actually declares, so a set can never carry an unknown input.
-- Default output is `C:/Users/Administrator/Documents/Portfolio/Set-Files`. The
-  repo copy lives in `set-files/`. Both are kept hash-identical; write to a temp
-  dir, then copy into both.
-- **Current risk dial: `T5_EVAL_PCT = 0.15` / `T5_FUNDED_PCT = 0.15 %` per
-  sleeve.** Changing either is a research decision, not a formatting one: it
-  needs a matching row in
+- **Current risk dial: `T5_EVAL_PCT = 0.15` and `T5_FUNDED_PCT = 0.15`.** Those
+  are percent numbers, not fractions — 0.15 means 0.15 %, i.e. USD 7.50 per
+  sleeve on a USD 5,000 step. Changing either is a research decision, not a
+  formatting one: it needs a matching row in
   `reports/prop-firms/The5ers-20K-Bootcamp/reports/cadence_plan.csv` and a line
   in `AI-HANDOFF.md` saying who decided it.
-- Never add `RiskMoney`/`DailyLossLimitPct` to a fixed-lot sleeve to "cap" it.
-  It makes the live book a configuration the frontier row was not fitted on.
-- Idempotence check before every commit: regenerate to a fresh temp dir and
-  confirm byte-identical output.
+- Never add `RiskMoney`/`DailyLossLimitPct` to a sleeve to "cap" it. It makes the
+  live book a configuration the frontier row was not fitted on.
 
-The current The5ers table, for reference:
+The current The5ers table, for reference. Lot order is the manifest order; the
+funded book is a **different, four-sleeve book**, not a reordering.
 
-| stage | target/sleeve | plan lots (X9, GE, GU, Flash, Tokyo, OD, OB) | realised book 1R |
+Evaluation book, 7 sleeves, in order (Gold X9 Low, GotobiFix EURJPY, GotobiFix USDJPY,
+Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB):
+
+| stage | target/sleeve | lots | realised book 1R |
 |---|---:|---|---:|
-| Phase-1 | USD 7.50 | 0.01, 0.07, 0.07, 0.11, 0.04, 0.19, 0.12 | USD 52.78 |
-| Phase-2 | USD 15.00 | 0.01, 0.14, 0.14, 0.22, 0.08, 0.39, 0.24 | USD 96.03 |
-| Phase-3 | USD 22.50 | 0.02, 0.21, 0.21, 0.34, 0.13, 0.59, 0.36 | USD 151.49 |
-| Funded | USD 30.00 | Flash 0.45, GE 0.28, Tokyo 0.17, OB 0.49 | USD 116.86 |
+| Phase-1 (USD 5,000) | USD 7.50 | 0.01, 0.07, 0.07, 0.11, 0.04, 0.19, 0.12 | USD 52.78 |
+| Phase-2 (USD 10,000) | USD 15.00 | 0.01, 0.14, 0.14, 0.22, 0.08, 0.39, 0.24 | USD 96.03 |
+| Phase-3 (USD 15,000) | USD 22.50 | 0.02, 0.21, 0.21, 0.34, 0.13, 0.59, 0.36 | USD 151.49 |
+
+Funded book, 4 sleeves, in order (Flash ORB, GotobiFix EURJPY, Tokyo Coil,
+Overnight Bias ORB). Gold X9 and Open Drive are dropped deliberately: keeping
+gold in the funded book produced a ~41 % funded breach in the model.
+
+| stage | target/sleeve | lots | realised book 1R |
+|---|---:|---|---:|
+| Funded (USD 20,000) | USD 30.00 | 0.45, 0.28, 0.17, 0.49 | USD 116.86 |
+
+Realised book 1R misses target only because Gold X9 sits on the 0.01-lot floor
+(USD 9.90 = 0.20 % of Step 1). Nothing else is rounded down.
+
+**Open Drive is a fixed lot per stage** — 0.19 / 0.39 / 0.59 — never
+money-sized, and it has no daily guard. Older notes that say "fixed 0.39" are
+describing the retired 0.30 % pack, where Phase-1 happened to be 0.39.
 
 ## 4. Commit and push discipline
+
+Before anything else in a turn: `python analysis/sync_experts.py --check`,
+`python analysis/sync_set_files.py --check`, `git fetch`, `git status --porcelain`.
+Drift and push state are facts, not memories — a clean tree last turn says
+nothing about this one, and another session compiles in the terminal tree.
 
 1. `git -C <repo> fetch origin main` — the CI bot commits on its own
    (`chore: refresh platform equity reports [skip ci]`). Expect a rebase.
@@ -117,7 +150,16 @@ A known trap, already fixed — keep it fixed: the CI workflow regenerates
 on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
 `live/*.md` it finds. Add new live notes as files in `live/`, never as links.
 
-## 5. Environment facts
+## 5. Scripts that exist, and what each one is for
+
+| script | job | safe flags |
+|---|---|---|
+| `analysis/sync_experts.py` | mirror `MQL5\Experts` -> `strategies/mt5` | `--check` |
+| `analysis/sync_set_files.py` | regenerate sets, publish to both folders, rebuild VPS zip | `--check` |
+| `analysis/build_set_files.py` | the only writer of `.set` content (called by the above) | takes an out dir |
+| `analysis/build_live_and_prop_reports.py` | prop-firm reports + firm READMEs; the CI bot runs this | — |
+
+## 6. Environment facts
 
 - Python 3.14.6 at `C:\Users\Administrator\AppData\Local\Programs\Python\Python314`.
   Dependencies: `analysis/requirements.txt`.
@@ -131,7 +173,7 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
 - Do not touch `C:\Users\Administrator\Documents\Portfolio\Trades\**` as if it
   were source; it is scratch for statement exports.
 
-## 6. What this session must NOT do
+## 7. What this session must NOT do
 
 - Deploy anything to a live or VPS terminal. It commits; the owner deploys.
 - Change sleeve sizing, stops, guards, or the book composition on its own
@@ -142,7 +184,7 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
 - Edit `strategies/mt5/1. X9` logic, or resolve a mirror conflict in the
   terminal's favour by guessing: mirror, do not merge.
 
-## 7. Standing next actions (keep this list current)
+## 8. Standing next actions (keep this list current)
 
 - Week-1 parity left two gaps: Tokyo Coil 11.30 / 12.02 arming, and the Open Drive
   11.30 stop-modify. Both need the live terminal's Experts log; the reports under

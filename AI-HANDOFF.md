@@ -17,6 +17,13 @@ yet. Local runbook with the enable script, key, firewall rule and the log-readin
 `C:\Users\Administrator\Documents\Portfolio\VPS-ACCESS.md`. The agent key was generated here; the
 private half never leaves the machine. No credential is recorded in this repo.
 
+**`analysis/sync_set_files.py`.** The brief could not be followed without it: the generator writes
+one directory, but `set-files/` and `Documents/Portfolio/Set-Files` both have to stay identical, and
+the VPS zip has to be rebuilt from the same manifest. It regenerates into a temp dir, mirrors both
+destinations, deletes only files the generator owns (`*.set`, `manifest.csv`, `README.md`,
+`DEPLOY-VPS.md`), and rebuilds `The5ers-20K-Bootcamp-VPS.zip` (37 entries, byte-identical on repeat).
+`--check` reports drift. 46 files per destination, both in sync.
+
 **Nothing deployed.** No file was copied to the VPS and no terminal was restarted.
 
 ## 2026-12-06 (later) — Experts tree mirrored; risk dial moved to 0.15%/sleeve
