@@ -2,6 +2,23 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-06 (evening) — dedicated repo session; Experts re-synced; VPS access documented
+
+**Repo session.** `REPO-SESSION.md` at the repo root is the brief for a dedicated OpenCode session
+that owns every commit and push from now on. `analysis/sync_experts.py` is now the only supported way
+to move EA sources terminal -> repo.
+
+**Experts re-synced.** `python analysis/sync_experts.py` reports `in sync: 113 files` after the
+20:47-20:53 rebuild. Working tree clean, `origin/main` at `cb6f31b`, 0 ahead / 0 behind.
+
+**VPS access (owner-side, not in this repo).** Host is `77.90.8.38` / HostBrr, Windows Server, MT5
+under the authenticated user. RDP 3389 is open, SSH 22 still closed, so OpenSSH Server is not enabled
+yet. Local runbook with the enable script, key, firewall rule and the log-reading commands:
+`C:\Users\Administrator\Documents\Portfolio\VPS-ACCESS.md`. The agent key was generated here; the
+private half never leaves the machine. No credential is recorded in this repo.
+
+**Nothing deployed.** No file was copied to the VPS and no terminal was restarted.
+
 ## 2026-12-06 (later) — Experts tree mirrored; risk dial moved to 0.15%/sleeve
 
 **Repo now mirrors the compiled tree.** `strategies/mt5` is a byte-exact copy of
