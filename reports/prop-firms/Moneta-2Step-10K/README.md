@@ -1,5 +1,7 @@
 # Moneta Funded $10,000 2-Step Standard
 
+**Status: not live.** No Moneta account has been purchased yet; a demo terminal runs the book as a rehearsal. Everything below simulates the 2-step rules ahead of that purchase and is rebuilt on every run.
+
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_challenge_payout.csv)
 - [Methodology](../methodology.md)

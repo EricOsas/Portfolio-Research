@@ -1,5 +1,7 @@
 # Tradeify $50,000 Growth futures
 
+**Status: simulation only.** No Tradeify account is held, so this folder models the Growth rules with nothing deployed.
+
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_evaluation_funded_payout.csv)
 - [Methodology](../methodology.md)

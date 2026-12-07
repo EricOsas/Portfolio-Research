@@ -1,5 +1,7 @@
 # The5ers $20,000 Bootcamp
 
+**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are [set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), and the live-versus-model notes for week 1 are under `live/`.
+
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_challenge_payout.csv)
 - [Methodology](../methodology.md)
@@ -19,17 +21,24 @@ The model uses normalized daily R-multiples and a 5-trading-day block bootstrap 
 
 The deployable answer is in [stage sizing](reports/stage_sizing.md): risk is a percentage of the
 *stage balance*, so each 6% step takes the same number of days instead of three times longer on
-every step. The recommended book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
-Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.30% per sleeve, which is USD 15 per
-sleeve on Step 1, USD 30 on Step 2, USD 45 on Step 3, then the no-gold funded book at 0.15% of
-USD 20,000 (USD 30 per sleeve). Simulated result: 76.4% reach funded, 23.6% evaluation breach,
-3.1% funded breach, 75.9% first payout, median 68 trading days (~3.1 months) to the first
-withdrawal, and about 5 withdrawals a year once funded.
+every step. The deployed book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
+Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.15% per sleeve through Steps 1-3, then
+the no-gold funded book at 0.15% of USD 20,000 (USD 30 per sleeve). Simulated result: 97.0% reach
+funded, 3.0% evaluation breach, 2.0% funded breach, 96.1% first payout, median 109 trading days
+(~5.0 months) to the first withdrawal.
 
-The two-month cadence is priced in the same table: 0.70%/sleeve gives a 40-trading-day median first
-payout, but the evaluation breach rises to 52% and only 48% of paths ever pay. The three-step
-6%/5% structure, not the book, sets that floor; a two-month first payout is a ~50/50 account, and
-the 2-step Moneta account is the cheaper route to that cadence.
+That dial is a policy choice, not the fastest acceptable point. The frontier in
+[cadence_plan.csv](reports/cadence_plan.csv) shows 0.20%/sleeve at 91.8% reach funded and a 91-day
+median, 0.25% at 85.4% and 78 days, 0.30% at 76.4% and 68 days, and 0.70% at 47.9% and 40 days.
+Each step down the table buys roughly one day of cadence for about one point of breach
+probability, so the two-month first payout is a ~50/50 account, not a better one. The three-step
+6%/5% structure sets that floor; a 2-step account such as the Moneta $10k is the cheaper route to
+a faster cadence.
+
+At the broker minimum the dial is nearly physical on Step 1: 0.01 lot Gold X9 already risks about
+USD 9.90, which is 0.198% of USD 5,000 by itself, so the percentage cannot be matched from below.
+The shipped Phase-1 pack places 0.01 / 0.07 / 0.07 / 0.11 / 0.04 / 0.19 / 0.12 lots for a book 1R
+of USD 52.78, i.e. about 1.06% of the step, or 0.15% per sleeve on average.
 
 ## Important limits
 
