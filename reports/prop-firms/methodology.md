@@ -46,14 +46,16 @@ candidate shows a 0.1% evaluation breach rate against 16.1% reach-funded, and it
 228 days. Re-running the same book and seed on longer horizons gives 80.4% funded / 51.0% first payout at 378 days and
 98.9% funded / 93.3% payout at 504 days. The deployment answer is to size each sleeve as a percentage of the *current stage balance*: Step 2 then carries
 twice Step 1's dollars and Step 3 three times, so each 6% step takes the same number of trading days instead of
-12R, 24R and 36R. With seven sleeves at 0.30%/sleeve the simulated book reaches funding in 76.4% of paths
-(23.6% evaluation breach), pays in 75.9%, and its median first payout is 68 trading days (~3.1 months); about five
-payouts follow in the 252-day horizon. Use the base ladder to rank books like-for-like, not to judge whether a
-book can pass.
+12R, 24R and 36R. With seven sleeves at 0.15%/sleeve the simulated book reaches funding in 97.0% of paths
+(3.0% evaluation breach), pays in 96.1%, and its median first payout is 109 trading days (~5.0 months). The dial
+is a policy choice rather than the fastest defensible cell: 0.20% gives 91.8% at 91 days and 0.30% gives 76.4%
+at 68 days, each step buying about one day for about one point of breach. Use the base ladder to rank books
+like-for-like, not to judge whether a book can pass.
 
 **A two-month payout is a coin flip on a three-step bootcamp.** [The cadence frontier](The5ers-20K-Bootcamp/reports/cadence_plan.csv)
-prices the trade directly. On the seven-sleeve book, 0.20%/sleeve gives a 109-trading-day (~5.0 month) median first
-payout with an 8.2% evaluation breach; 0.30% gives 68 days (~3.1 months) with 23.6%; 0.50% gives 49 days
+prices the trade directly. On the seven-sleeve book, 0.15%/sleeve gives a 109-trading-day (~5.0 month) median first
+payout at a 3.0% evaluation breach; 0.20% gives 91 days (~4.2 months) with 8.2%; 0.30% gives 68 days
+(~3.1 months) with 23.6%; 0.50% gives 49 days
 (~2.3 months) with 45.9% and only 53.9% of paths ever paying; 0.70% gives 40 days (~1.8 months) with 52.1% and
 47.7%. The floor is structural, not a modelling artefact: each step has to earn 6% before losing 5%, so shortening
 the step trades breach probability for days roughly one-for-one, and the funded cadence (10 trading days, USD 300

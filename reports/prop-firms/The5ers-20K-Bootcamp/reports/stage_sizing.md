@@ -139,19 +139,19 @@ time to cash (252 trading days ~ 12 months).
 | Seven-sleeve diversified book | 0.60% | 51.6% | 48.4% | 51.3% | 3.1% | 44 | 2.0 | $124 |
 | Seven-sleeve diversified book | 0.70% | 47.9% | 52.1% | 47.7% | 2.9% | 40 | 1.8 | $116 |
 
-**Recommended plan:** Seven-sleeve diversified book at 0.30%/sleeve
+**Recommended plan:** Seven-sleeve diversified book at 0.15%/sleeve
 through Steps 1-3, then the no-gold funded book at 0.15%/sleeve.
-Reach funded 76.4%, evaluation breach 23.6%,
-first payout 75.9% of all paths, funded breach 3.1%,
-median 68 trading days (~3.1 months) to cash.
+Reach funded 97.0%, evaluation breach 3.0%,
+first payout 96.1% of all paths, funded breach 2.0%,
+median 109 trading days (~5.0 months) to cash.
 
 Risk per sleeve by stage (whole 0.01 lots, floored at the broker minimum):
 
 | Stage balance | Target per sleeve | Lots placed | Actual book risk |
 |---:|---:|---|---:|
-| $5,000 | $15.00 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24 | $96.02 |
-| $10,000 | $30.00 | Gold X9 (Low) 0.03, GotobiFix EURJPY 0.28, GotobiFix USDJPY 0.29, Flash ORB 0.45, Tokyo Coil 0.17, Open Drive 0.79, Overnight Bias ORB 0.49 | $206.29 |
-| $15,000 | $45.00 | Gold X9 (Low) 0.04, GotobiFix EURJPY 0.43, GotobiFix USDJPY 0.43, Flash ORB 0.68, Tokyo Coil 0.26, Open Drive 1.18, Overnight Bias ORB 0.73 | $305.67 |
+| $5,000 | $7.50 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.07, GotobiFix USDJPY 0.07, Flash ORB 0.11, Tokyo Coil 0.04, Open Drive 0.19, Overnight Bias ORB 0.12 | $52.77 |
+| $10,000 | $15.00 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24 | $96.02 |
+| $15,000 | $22.50 | Gold X9 (Low) 0.02, GotobiFix EURJPY 0.21, GotobiFix USDJPY 0.21, Flash ORB 0.34, Tokyo Coil 0.13, Open Drive 0.59, Overnight Bias ORB 0.36 | $151.50 |
 | $20,000 | $30.00 | Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49 | $116.86 |
 
 The stage rule is mechanical: set each EA to the stage row above and change it
@@ -181,7 +181,7 @@ evaluation is the step-up between stages. When the funded book replaces the
 evaluation book, drop Gold X9 and set the remaining sleeves to 0.15% of $20k ($30).
 
 After funding the payout cycle is every 10 trading days with a $300 gross minimum.
-With this plan the median path banks 5.1 payouts over the
+With this plan the median path banks 5.2 payouts over the
 252-day horizon, a withdrawal roughly every two to three weeks, which is the
 cadence that matters once the account is funded.
 

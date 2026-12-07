@@ -2062,9 +2062,17 @@ See the platform READMEs for the equity curves at the end of each report.
 
 Separate account-rule simulations using normalized strategy R-multiples and block-bootstrap Monte Carlo.
 
-- [The5ers $20,000 Bootcamp](The5ers-20K-Bootcamp/README.md)
-- [Moneta Funded $10,000 2-Step Standard](Moneta-2Step-10K/README.md)
-- [Tradeify $50,000 Growth futures](Tradeify-50K-Growth-Futures/README.md)
+| Account | Status | Risk dial |
+|---|---|---|
+| [The5ers $20,000 Bootcamp](The5ers-20K-Bootcamp/README.md) | **live**, Phase 1 | 0.15%/sleeve, evaluation and funded |
+| [Moneta Funded $10,000 2-Step Standard](Moneta-2Step-10K/README.md) | **not live** — demo rehearsal, account not yet purchased | per-run ladder, see stage sizing |
+| [Tradeify $50,000 Growth futures](Tradeify-50K-Growth-Futures/README.md) | **simulation only** — no account held | whole micros, see stage sizing |
+
+Everything here is rebuilt from the trade exports by `analysis/build_live_and_prop_reports.py`,
+`analysis/analyze_the5ers_sizing.py`, `analysis/analyze_moneta_sizing.py` and
+`analysis/analyze_tradeify_sizing.py` on every push that touches `analysis/**` or `trades/**`, so the
+numbers, the frontier and the set-file model cannot drift apart. The generated CSVs are tracked on
+purpose: they are the evidence the reports quote.
 
 Results are conditional on historical export distributions and the assumptions in each account folder. They are not guarantees of passing, funding, payout or survival.
 """,encoding="utf-8")
@@ -2112,6 +2120,23 @@ Results are conditional on historical export distributions and the assumptions i
         recovery_chart = ("![Recovery probability](charts/recovery_probability.png)\n\n"
                           if (d/"charts"/"recovery_probability.png").exists() else "")
         extra_links = "- [Book rankings](reports/book_rankings.csv)\n- [Book recommendations](reports/book_recommendations.md)\n- [Recovery-mode scenarios](reports/recovery_mode.csv)"
+        # Status is the first thing a reader needs, before any simulated number:
+        # whether an account exists at all, and at what risk the book is run.
+        if firm.startswith("The5ers"):
+            status_note = (
+                "\n**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve "
+                "across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are "
+                "[set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), "
+                "and the live-versus-model notes for week 1 are under `live/`.\n")
+        elif firm.startswith("Moneta"):
+            status_note = (
+                "\n**Status: not live.** No Moneta account has been purchased yet; a demo terminal "
+                "runs the book as a rehearsal. Everything below simulates the 2-step rules ahead of "
+                "that purchase and is rebuilt on every run.\n")
+        else:
+            status_note = (
+                "\n**Status: simulation only.** No Tradeify account is held, so this folder models "
+                "the Growth rules with nothing deployed.\n")
         plan_note = ""
         if firm.startswith("The5ers"):
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
@@ -2167,21 +2192,29 @@ Results are conditional on historical export distributions and the assumptions i
 
 The deployable answer is in [stage sizing](reports/stage_sizing.md): risk is a percentage of the
 *stage balance*, so each 6% step takes the same number of days instead of three times longer on
-every step. The recommended book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
-Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.30% per sleeve, which is USD 15 per
-sleeve on Step 1, USD 30 on Step 2, USD 45 on Step 3, then the no-gold funded book at 0.15% of
-USD 20,000 (USD 30 per sleeve). Simulated result: 76.4% reach funded, 23.6% evaluation breach,
-3.1% funded breach, 75.9% first payout, median 68 trading days (~3.1 months) to the first
-withdrawal, and about 5 withdrawals a year once funded.
+every step. The deployed book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
+Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.15% per sleeve through Steps 1-3, then
+the no-gold funded book at 0.15% of USD 20,000 (USD 30 per sleeve). Simulated result: 97.0% reach
+funded, 3.0% evaluation breach, 2.0% funded breach, 96.1% first payout, median 109 trading days
+(~5.0 months) to the first withdrawal.
 
-The two-month cadence is priced in the same table: 0.70%/sleeve gives a 40-trading-day median first
-payout, but the evaluation breach rises to 52% and only 48% of paths ever pay. The three-step
-6%/5% structure, not the book, sets that floor; a two-month first payout is a ~50/50 account, and
-the 2-step Moneta account is the cheaper route to that cadence.
+That dial is a policy choice, not the fastest acceptable point. The frontier in
+[cadence_plan.csv](reports/cadence_plan.csv) shows 0.20%/sleeve at 91.8% reach funded and a 91-day
+median, 0.25% at 85.4% and 78 days, 0.30% at 76.4% and 68 days, and 0.70% at 47.9% and 40 days.
+Each step down the table buys roughly one day of cadence for about one point of breach
+probability, so the two-month first payout is a ~50/50 account, not a better one. The three-step
+6%/5% structure sets that floor; a 2-step account such as the Moneta $10k is the cheaper route to
+a faster cadence.
+
+At the broker minimum the dial is nearly physical on Step 1: 0.01 lot Gold X9 already risks about
+USD 9.90, which is 0.198% of USD 5,000 by itself, so the percentage cannot be matched from below.
+The shipped Phase-1 pack places 0.01 / 0.07 / 0.07 / 0.11 / 0.04 / 0.19 / 0.12 lots for a book 1R
+of USD 52.78, i.e. about 1.06% of the step, or 0.15% per sleeve on average.
 
 """)
-        (d/"README.md").write_text(f"""# {title}
 
+        (d/"README.md").write_text(f"""# {title}
+{status_note}
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/{file})
 - [Methodology](../methodology.md)

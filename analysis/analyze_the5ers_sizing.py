@@ -289,6 +289,9 @@ def main():
     # approximate calendar months (252 trading days ~ 12 months).
     cad_pcts = [0.0015, 0.002, 0.0025, 0.003, 0.0035, 0.004, 0.005, 0.006, 0.007]
     cad_funded_pct = 0.0015
+    # Label of the deployed book, kept in one place so the recommendation lookup
+    # below cannot silently drift from the row it is supposed to select.
+    REC_BOOK_LABEL = "Seven-sleeve diversified book"
     wide_book = [GOLD_X9, "GotobiFix EURJPY", "GotobiFix USDJPY", "Flash ORB",
                  "Tokyo Coil", "Open Drive", "Overnight Bias ORB"]
     wide_paths = sample_joint(
@@ -297,7 +300,7 @@ def main():
     funded_paths, funded_floor_arr = sampled[tuple(FUNDED_NO_X9)]
     cadence = []
     for book_label, ev_paths, ev_floors in (
-            ("Seven-sleeve diversified book", wide_paths, wide_floors),
+            (REC_BOOK_LABEL, wide_paths, wide_floors),
             ("Four-sleeve gold book", eval_paths, eval_floor_arr)):
         for pct in cad_pcts:
             res = simulate_stages(ev_paths, ev_floors, funded_paths,
@@ -317,13 +320,19 @@ def main():
                 "payout_count_mean": res["payout_count_mean"],
             })
     cad = pd.DataFrame(cadence)
-    # Speed-first acceptable plan: the shortest median payout that still keeps
-    # at least a 75% first-payout probability and a breach budget of one in four.
-    cand = cad[(cad["payout"] >= 0.75) & (cad["eval_breach"] <= 0.25)]
-    if len(cand):
-        rec = cand.sort_values("median_days_to_payout").iloc[0]
-    else:
-        rec = cad.sort_values("expected_first_payout_usd", ascending=False).iloc[0]
+    # The headline plan is pinned to the dial that is actually deployed, not to a
+    # speed-first optimisation. An earlier version picked the shortest median payout
+    # that held 75% payout / 25% breach, which selected 0.30%/sleeve while the live
+    # book ran 0.15%; every README then quoted a plan nobody was trading. The sweep
+    # above still prices every point of the frontier, so the trade-off stays visible.
+    POLICY_EVAL_PCT = 0.15
+    cand = cad[(cad["eval_book"] == REC_BOOK_LABEL)
+               & np.isclose(cad["eval_pct_per_sleeve"], POLICY_EVAL_PCT)]
+    if not len(cand):
+        cand = cad[np.isclose(cad["eval_pct_per_sleeve"], POLICY_EVAL_PCT)]
+    if not len(cand):
+        raise SystemExit(f"policy dial {POLICY_EVAL_PCT}%/sleeve missing from the cadence sweep")
+    rec = cand.iloc[0]
     rec_book = wide_book if rec["eval_book"].startswith("Seven") else EVAL_BOOK
     rec_pct = float(rec["eval_pct_per_sleeve"]) / 100.0
     fast2 = cad[cad["median_days_to_payout"] <= 43].sort_values("eval_breach")
