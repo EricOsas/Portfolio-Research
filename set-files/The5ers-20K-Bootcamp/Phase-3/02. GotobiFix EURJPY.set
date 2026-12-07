@@ -8,3 +8,5 @@ Lots=0.21
 DisasterStopPips=0.0
 MaxFloatingLossMoney=0.0
 MaxEntrySpreadPips=0.0
+Magic=760302
+JournalFile=gotobifix_eurjpy

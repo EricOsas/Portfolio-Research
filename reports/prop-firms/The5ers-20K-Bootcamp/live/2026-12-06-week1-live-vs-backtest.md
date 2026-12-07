@@ -120,10 +120,12 @@ times. Consequences:
 
 > **Resolved 2026-12-07 from the VPS logs.** Both gaps below are closed in
 > [2026-12-07-vps-live-state.md](2026-12-07-vps-live-state.md). Tokyo 11.30 was
-> an `TC_INIT_FAIL` input rejection, 12.02 was a bracket sent with an expiry
-> equal to its own placement time, and Open Drive's trail was never rejected —
-> the 5ers feed simply did not reverse. Read the rest of this file as the
-> parity table, not as open questions.
+> a `TC_INIT_FAIL` input rejection; on 12.02 the EA placed both legs and then
+> deleted them itself inside 0.35 s (the statement's expiration column, equal to
+> the placement time, reads like an expired bracket but is not a cancellation);
+> and Open Drive's trail was never rejected — the 5ers feed simply did not
+> reverse. Read the rest of this file as the parity table, not as open
+> questions.
 
 The EAs reproduce their backtests. 25/25 live trades are explained, 23/25 match
 through the exit, 24/25 match in P&L sign. Two gaps remain, both with a named

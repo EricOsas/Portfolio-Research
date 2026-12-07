@@ -285,15 +285,20 @@ both §8 gaps and finds four operational faults:
   build validated `RiskPct` even when `RiskMoney > 0`. The current source only
   does so when `RiskMoney == 0`, so the shipped set passes.
 - **Tokyo 12.02** — both legs were accepted `retcode=10009` at 05:00:00 and the
-  statement shows them canceled in the same second with an expiration equal to
-  the placement time. The bracket was born expired. The 12-06 `TC_GTC_FALLBACK`
-  rewrite is the fix for exactly this.
+  journal shows the EA cancelling both itself at 05:00:00.168 / .213 and never
+  re-placing. The statement's expiration column, equal to the placement time, is
+  an order expiration, not the cancellation. Mechanism known; which branch the
+  then-live build took is not proven. 12.03 is the same path: the EA cancelled
+  its own 0.12 sell stop and re-placed 0.13 (volume replacement, unlogged).
 - **Open Drive 11.30** — `Chandelier trail ACTIVATED` at +0.54 ATR, zero failed
   modifications in either log, exit at a ratcheted `extreme − 3 ATR`. The 5ers
   tick path did not reverse; the tester's did. Not a logic divergence.
-- **Four terminals on one login** (owner's line, HostBrr VPS, two Hetzner
-  boxes), **no `.set` files on the VPS at all** (seven hand-typed charts), and
-  both GotobiFix charts sharing magic `26111701`.
+- **Several terminals on one login at once** (owner's line, HostBrr VPS, two
+  Hetzner boxes) — MT5 does not evict the older session, so they can trade in
+  parallel. The book *is* deployed from `.set` files
+  (`MQL5\Experts\Set-Files`, 79 files); the generated sets omitted
+  `Magic`/`MagicNumber` for GotobiFix and Open Drive, so those charts kept stale
+  values (`26111701` twice, `93093001`). Generator fixed 2026-12-07.
 
 Details and the remaining deploy checklist:
 `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-07-vps-live-state.md`.

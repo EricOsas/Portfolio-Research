@@ -172,7 +172,7 @@ def rows(ea, lots, risk_usd, magic, comment):
         if ea == "Open Drive":
             out = {**common, "UseFixedLots": "true", "FixedLots": f"{lots:.2f}",
                    "RiskPercent": "0.0", "RiskMoney": "0.0", "DailyLossLimitPct": "0.0",
-                   **news_off(ea)}
+                   "MagicNumber": str(magic), **news_off(ea)}
         if ea == "Opening-Shock":
             out["EnforceFixedSizeRiskCap"] = "false"
         return out
@@ -184,8 +184,14 @@ def rows(ea, lots, risk_usd, magic, comment):
         return {"InpSizingMode": "0", "InpFixedLots": f"{lots:.2f}",
                 "InpCashRisk": f"{risk_usd:.2f}", "InpMagic": str(magic)}
     if ea.startswith("GotobiFix"):
-        return {**common, "Lots": f"{lots:.2f}", "DisasterStopPips": "0.0",
-                "MaxFloatingLossMoney": "0.0", "MaxEntrySpreadPips": "0.0"}
+        # Magic and JournalFile are per-chart: both sleeves share one chart dialog input
+        # otherwise, so they collide on magic 26111701 and on one shared CSV (error 5004).
+        out = {**common, "Lots": f"{lots:.2f}", "DisasterStopPips": "0.0",
+               "MaxFloatingLossMoney": "0.0", "MaxEntrySpreadPips": "0.0",
+               "Magic": str(magic)}
+        if "JournalFile" in declared_inputs(ea):
+            out["JournalFile"] = f"gotobifix_{ea.split()[-1].lower()}"
+        return out
     raise KeyError(f"No set-file mapping for {ea}")
 
 
@@ -228,6 +234,11 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes):
             title = title_for(ea)
             fname = f"{i:02d}. {title}.set"
             payload = rows(ea, lots_i, risk[ea], magic, comment)
+            # A .set only overrides the inputs it names; anything missing keeps whatever the
+            # chart dialog already holds. Refuse to emit a key the EA does not declare.
+            undeclared = set(payload) - declared_inputs(ea)
+            if undeclared:
+                raise KeyError(f"{ea}: set file names inputs the EA does not declare: {sorted(undeclared)}")
             header = [f"{firm_title} | {stage} | {title}"]
             if len(spec) > 2:
                 header.append(spec[2])

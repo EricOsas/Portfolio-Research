@@ -9,6 +9,7 @@ FixedLots=0.39
 RiskPercent=0.0
 RiskMoney=0.0
 DailyLossLimitPct=0.0
+MagicNumber=760206
 News_Impact=0
 News_Window=10
 News_Block_Modification=false
