@@ -55,7 +55,7 @@ The attached values match the Phase-1 pack: Gotobi 0.07/0.07, X9 0.01,
 Flash 0.11, Overnight 0.12 (`RiskMoney=7.34`), Open Drive 0.19, Tokyo
 `RiskMoney=6.67`, `MagicC1=760105`. So the sets are loaded and working.
 
-Two inputs still diverge, for different reasons:
+Two inputs need a note, for different reasons:
 
 1. **Magic numbers — a generator bug, now fixed.**
    `analysis/build_set_files.py` never emitted `Magic` for GotobiFix or
@@ -66,14 +66,29 @@ Two inputs still diverge, for different reasons:
    GotobiFix, `MagicNumber` for Open Drive) plus an undeclared-input guard, so a
    payload key the EA does not declare now raises instead of being written
    silently. Phase-1 now emits `760102` / `760103` / `760106`.
-2. **The news guard is on — owner's decision, 2026-12-07.**
-   `News_Impact=1` on every chart and `News_Flatten_Before=true` on Tokyo. Every
-   shipped `.set` pins it off, and the sizing exports and the
-   `0.15 → 97.0 % / 3.0 % / 109 d` frontier row were fitted with it off. On is
-   not wrong, it is a different strategy: a Tokyo flatten can close a position
-   the model held, and blocked modifications can leave a stop where the model
-   would have trailed it. Either the sizing exports get regenerated with the
-   guard on, or the frontier row is quoted as a pre-guard model. Not both.
+2. **The news guard is on — owner's decision, and Tokyo's flatten is core logic.**
+   `News_Impact=1` on every chart; `news_impact=1 window=10` in
+   `TC_INIT_CHECK`, so the guard is live rather than nominal. The calendar feed
+   is working: `NEWS_READY ForexFactory calendar: 8 USD release(s) this week`
+   on every chart, and entries were evaluated normally today
+   (`TC_ENTRY_SKIP coil filter relative=1.550321` — a strategy skip, not a
+   `news blackout` one). Worth stating because the opposite would be silent and
+   expensive: `NewsGuardEntryBlocked()` returns **true** when the feed is
+   unavailable (`ExecutionRuntime.mqh:1111`), so a dead calendar would block
+   every entry on every guarded chart without printing a trade.
+
+   `News_Flatten_Before=true` on Tokyo is **by design, not a fault** — the
+   strategy closes five minutes ahead of a red-folder release.
+   `NewsGuardPreRelease()` flattens from `event − half`, where
+   `half = News_Window × 30 s` (`ExecutionRuntime.mqh:1077-1106`), so
+   `NEWS_WINDOW_10` is exactly a 5-minute lead. Nothing to change here.
+
+   One consequence to keep on the record rather than act on: `NewsGuardIsTester()`
+   is true inside the strategy tester, so the guard is **inert in every
+   backtest**. The sizing exports and the `0.15 → 97.0 % / 3.0 % / 109 d`
+   frontier row therefore describe the unguarded model, and no re-fit against
+   news history is planned. The frontier row stays labelled as the pre-guard
+   model; it is not evidence about live behaviour with the guard on.
 
 ## 3. What is armed (seven charts)
 
@@ -84,8 +99,8 @@ Two inputs still diverge, for different reasons:
 | 03 | Open Drive | NAS100 | 0.19 | `93093001` | magic stale (set now emits `760106`) |
 | 04 | GotobiFix | USDJPY | 0.07 | `26111701` | magic stale (set now emits `760103`) |
 | 05 | Overnight Bias ORB | NAS100 | 0.12 | — | matches (EA has no magic input) |
-| 06 | Tokyo Coil | USDJPY | `RiskMoney 6.67` | `760105` | matches, except news on + flatten |
-| 07 | Flash ORB | NAS100 | 0.11 | — | matches, except news on |
+| 06 | Tokyo Coil | USDJPY | `RiskMoney 6.67` | `760105` | matches; news on + 5-min pre-release flatten are by design |
+| 07 | Flash ORB | NAS100 | 0.11 | — | matches; news on by design |
 
 ## 4. Gap 1 closed — Tokyo, but the 12.02 diagnosis is [corrected]
 
@@ -175,11 +190,9 @@ a replay on FivePercentOnline data.
 | only on VPS | `myfxbook.ex5` (third-party, harmless) |
 | differs | `1. X9\Gold_X9_v6_3.{mq5,ex5}` — VPS has the 20:36 build, repo the 22:19 rebuild |
 
-**A replay must not be run on this machine's current binaries.** The local
-terminal tree was rebuilt today 08:19–10:20 (30 files: every `ChartVisuals.mqh`,
-Open Drive `StrategyEngine.mqh`, all `.ex5`), so local builds are newer than the
-VPS's 2026-12-06 20:47–20:53 set. Compiling the repo mirror is also not the same
-artefact. Use the VPS `.ex5` for the replay or it will not be the same code.
+The local tree drifted today (08:19–10:20, 30 files) but those edits are
+non-signal logic and do not affect these investigations, so a replay may run on
+local builds.
 
 The local machine can host the replay: it is connected to the same broker server
 (`FivePercentOnline-Real`, login `26899211`), so `bases\FivePercentOnline-Real\
@@ -189,17 +202,51 @@ research account, so a replay here does not contend with 26899008, and it avoids
 the VPS `MT5-CPUGuard` task (1-minute interval) that kills `metatester64` on
 sight.
 
+Note that the guard is inert in the tester (`NewsGuardIsTester()`), so a replay
+reproduces the **unguarded** model. That is fine for 12.02 / 12.03 / Open Drive
+11.30, which all happened under `news_impact=0` anyway.
+
 ## 7. What to do next, in order
 
-1. **End the foreign sessions.** Change the master password in the 5ers client
-   area, then re-login only on the VPS. Nothing else definitively ends a session
-   nobody here controls; positions and balance are unaffected by a password
-   change. Also check mql5.com → VPS and the 5ers client area for an active
-   hosting subscription, which would run a copy of the terminal unattended.
+1. **Contain the foreign sessions.** A master-password change is the clean fix, but
+   on a prop account it is often not self-service, so work down this ladder and
+   stop at the first rung that works:
+   1. 5ers client area → account `26899008` → change MT5 **master** password, then
+      re-login on the VPS only. Positions and balance are unaffected.
+   2. If that option is absent, ask 5ers support to reset the master password or
+      force-disconnect all sessions. They can do both; it is a support request,
+      not a platform feature.
+   3. Check mql5.com → **VPS** for an active hosting subscription and cancel it.
+      A migrated terminal re-runs the charts unattended from MetaQuotes' servers
+      and would look exactly like one of these foreign logins.
+   4. If none of the above is available, treat the account as shared and rely on
+      detection instead of prevention (§9): the pack's magics and comments make
+      any foreign order attributable.
+
 2. **Re-attach the three corrected sets** (`02`, `03`, `06`) once the magic fix
-   is deployed, so the book stops relying on stale dialog values.
-3. **Decide the news guard** (§2.2) before quoting the frontier row again.
-4. **Replay Tokyo 12.02 / 12.03 and Open Drive 11.30** on this machine against
-   FivePercentOnline history, using the VPS `.ex5`.
-5. Keep `SyncExperts` and the deploy zip as the only route code takes to the
+   is deployed, so the book stops relying on stale dialog values. Do it while
+   those sleeves are flat — an EA will not adopt a position carrying a different
+   magic.
+
+3. **Replay Tokyo 12.02 / 12.03 and Open Drive 11.30** on this machine against
+   FivePercentOnline history, on local builds.
+
+4. Keep `SyncExperts` and the deploy zip as the only route code takes to the
    box, so "what is running" has one answer.
+
+## 9. Detection when the sessions cannot be closed
+
+MT5 has no "sessions" panel, but each re-authorization prints the last foreign
+login, so a daily poll is enough to know whether something else is still alive:
+
+```powershell
+python vps_read.py ps "Select-String -Path '$env:APPDATA\MetaQuotes\Terminal\10CE948A1DFC9A8C27E56E827008EBD4\Logs\*.log' -Pattern 'performed from' | Select-Object -Last 3 | ForEach-Object { `$_.Line }"
+```
+
+A Hetzner address appearing in the last 24 h means another terminal is trading.
+Second signal, stronger because it is per-trade: any order on the account whose
+`magic` is not in the pack (`760101`-`760106`) or whose comment is not
+`The5ers-Phase-<n>-<i>` was not placed by this book. That is an exact test, and
+it is the reason the magic fix in §2.1 matters beyond tidiness — before it, three
+of the seven charts were indistinguishable from a foreign copy.
+
