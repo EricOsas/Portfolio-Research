@@ -191,20 +191,16 @@ a replay on FivePercentOnline data.
 | differs | `1. X9\Gold_X9_v6_3.{mq5,ex5}` — VPS has the 20:36 build, repo the 22:19 rebuild |
 
 The local tree drifted today (08:19–10:20, 30 files) but those edits are
-non-signal logic and do not affect these investigations, so a replay may run on
-local builds.
+non-signal logic and do not affect these investigations.
 
-The local machine can host the replay: it is connected to the same broker server
-(`FivePercentOnline-Real`, login `26899211`), so `bases\FivePercentOnline-Real\
-history` already carries NAS100 (2022-2026), USDJPY, XAUUSD and EURJPY, and tick
-data can be pulled from the same source as the VPS. Its live book is a separate
-research account, so a replay here does not contend with 26899008, and it avoids
-the VPS `MT5-CPUGuard` task (1-minute interval) that kills `metatester64` on
-sight.
-
-Note that the guard is inert in the tester (`NewsGuardIsTester()`), so a replay
-reproduces the **unguarded** model. That is fine for 12.02 / 12.03 / Open Drive
-11.30, which all happened under `news_impact=0` anyway.
+**No replay is planned, and none is needed for this report.** The one question
+the logs could not settle — which branch deleted the 12.02 bracket — concerns the
+build that was live that night, and neither its source nor its `.set` is on disk
+anywhere. A replay of the *current* build would only demonstrate what
+`StrategyEngine.mqh` already says. Wrong artefact, different question, so the
+trigger stays recorded as unproven rather than re-tested. For completeness, the
+cheap version is also blocked: there is no NAS100 tick directory on this machine
+at all, so an Open Drive tick-path replay has nothing to run on.
 
 ## 7. What to do next, in order
 
@@ -228,10 +224,7 @@ reproduces the **unguarded** model. That is fine for 12.02 / 12.03 / Open Drive
    those sleeves are flat — an EA will not adopt a position carrying a different
    magic.
 
-3. **Replay Tokyo 12.02 / 12.03 and Open Drive 11.30** on this machine against
-   FivePercentOnline history, on local builds.
-
-4. Keep `SyncExperts` and the deploy zip as the only route code takes to the
+3. Keep `SyncExperts` and the deploy zip as the only route code takes to the
    box, so "what is running" has one answer.
 
 ## 9. Detection when the sessions cannot be closed
