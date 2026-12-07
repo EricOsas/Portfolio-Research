@@ -243,3 +243,36 @@ Second signal, stronger because it is per-trade: any order on the account whose
 it is the reason the magic fix in §2.1 matters beyond tidiness — before it, three
 of the seven charts were indistinguishable from a foreign copy.
 
+## 11. [late 12-07] Stale pending orders removed, and how the monitoring proves it
+
+Twelve XAUUSD pending orders were still armed from the previous `chart01..07`
+profile: magics `760102`-`760106`, comments `The5ers-Phase-1-11..15`. After the
+magic renumbering those numbers belong to GotobiFix EURJPY, GotobiFix USDJPY,
+Tokyo Coil and Open Drive, so no current sleeve owned them and no EA would ever
+cancel them. Two of them sat at 4691.40 and 4691.59, roughly 900 points above
+spot, so a gap would have opened one into an unmanaged position.
+
+Owner approved deletion. The only order action the automation has is a command
+file read by `BookAudit.mq5` v1.10 (`MQL5\Files\book_command.txt`); its first
+line must be `PURGE-STALE-PENDING <account login>`, and every ticket is
+re-checked for symbol `XAUUSD`, pending type, and a magic outside
+`PurgeKeepMagics`. Broker evidence:
+
+| attempt (server time) | result |
+|---|---|
+| 23:41, 23:51, 00:02 | 12 × retcode `10018 Market closed` |
+| 00:12 | 12 × retcode `10009 DONE`, `deleted=12 skipped=0 failed=0` |
+
+Gold refuses order deletion outside its session even for resting orders, so the
+first three attempts were typed refusals, not lost work. `purge_stale.py` retried
+on a 10-minute interval to a deadline rather than guessing the session open.
+
+Verified after the purge: `daily_check.py` exit **0** — balance and equity
+4966.81, 0 positions, **0 pending orders**, audit age 0 min, all seven sleeves
+still attached. Parity for the last 24 h still reports the purge rejections
+themselves (`failed cancel [Market closed]`, collapsed to one line with a count)
+because they are genuine broker rejections inside the window; they age out.
+
+The tooling that produced this is local only — `Documents\Portfolio\vps_automation`
+is deliberately not in this repo. Nothing in it can place or modify an order; the
+delete channel is the single exception and it is guarded as above.
