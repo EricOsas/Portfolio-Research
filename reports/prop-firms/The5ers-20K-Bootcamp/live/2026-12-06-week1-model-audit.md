@@ -274,3 +274,26 @@ What it does settle, together with the `Orders` block of `Week1.xlsx`:
 
 Full write-up, with the parity table:
 `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-06-week1-live-vs-backtest.md`.
+
+## 10. VPS logs read directly (2026-12-07)
+
+SSH was enabled on the VPS on 2026-12-06, so the 5ers terminal's own logs
+(`26899008`, terminal `10CE948A…`) were read for 2026.11.29-12.07. That closes
+both §8 gaps and finds four operational faults:
+
+- **Tokyo 11.30** was `TC_INIT_FAIL ... RiskPct=0.000` at 17:17:45 — the old
+  build validated `RiskPct` even when `RiskMoney > 0`. The current source only
+  does so when `RiskMoney == 0`, so the shipped set passes.
+- **Tokyo 12.02** — both legs were accepted `retcode=10009` at 05:00:00 and the
+  statement shows them canceled in the same second with an expiration equal to
+  the placement time. The bracket was born expired. The 12-06 `TC_GTC_FALLBACK`
+  rewrite is the fix for exactly this.
+- **Open Drive 11.30** — `Chandelier trail ACTIVATED` at +0.54 ATR, zero failed
+  modifications in either log, exit at a ratcheted `extreme − 3 ATR`. The 5ers
+  tick path did not reverse; the tester's did. Not a logic divergence.
+- **Four terminals on one login** (owner's line, HostBrr VPS, two Hetzner
+  boxes), **no `.set` files on the VPS at all** (seven hand-typed charts), and
+  both GotobiFix charts sharing magic `26111701`.
+
+Details and the remaining deploy checklist:
+`reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-07-vps-live-state.md`.
