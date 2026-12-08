@@ -243,36 +243,56 @@ Second signal, stronger because it is per-trade: any order on the account whose
 it is the reason the magic fix in §2.1 matters beyond tidiness — before it, three
 of the seven charts were indistinguishable from a foreign copy.
 
-## 11. [late 12-07] Stale pending orders removed, and how the monitoring proves it
+## 10. [late 12-07, corrected 12-08] A wrong premise, a purge, and the guard it forced
 
-Twelve XAUUSD pending orders were still armed from the previous `chart01..07`
-profile: magics `760102`-`760106`, comments `The5ers-Phase-1-11..15`. After the
-magic renumbering those numbers belong to GotobiFix EURJPY, GotobiFix USDJPY,
-Tokyo Coil and Open Drive, so no current sleeve owned them and no EA would ever
-cancel them. Two of them sat at 4691.40 and 4691.59, roughly 900 points above
-spot, so a gap would have opened one into an unmanaged position.
+This section originally concluded that twelve XAUUSD pending orders with magics
+`760102`-`760106` were leftovers nobody owned, and reported their deletion as a
+cleanup. **That conclusion was wrong.** They were Gold X9's own ladder.
 
-Owner approved deletion. The only order action the automation has is a command
-file read by `BookAudit.mq5` v1.10 (`MQL5\Files\book_command.txt`); its first
-line must be `PURGE-STALE-PENDING <account login>`, and every ticket is
-re-checked for symbol `XAUUSD`, pending type, and a magic outside
-`PurgeKeepMagics`. Broker evidence:
+`Gold_X9_v6_3.mq5:159` declares `InpMagic = 760101`, and every slot magic is
+derived, not configured: `ActiveMagic = InpMagic + preset.magicOffset`
+(`StrategyEngine.mqh:611,653`), with `IsStrategyMagic` accepting
+`InpMagic .. InpMagic + 20` (`ExecutionRuntime.mqh:1501`). The shipped set only
+names `InpMagic=760101`, so slots 1-5 are `760102`-`760106` **on XAUUSD**. The
+numbers only *looked* foreign because GotobiFix EURJPY, GotobiFix USDJPY and
+Open Drive happen to hold the same values on their own instruments. Magic is
+scoped by symbol, and the audit tool compared it globally.
 
-| attempt (server time) | result |
+What that cost, in order:
+
+| server time (12-07/08) | event |
 |---|---|
-| 23:41, 23:51, 00:02 | 12 × retcode `10018 Market closed` |
-| 00:12 | 12 × retcode `10009 DONE`, `deleted=12 skipped=0 failed=0` |
+| 00:12 | 12 orders deleted, all `retcode 10009` - X9's gold ladder gone |
+| 00:12 - 01:39 | X9 had no resting bracket; it only re-arms on init/bar cycle |
+| 01:39 | terminal restarted, X9 `OnInit` re-placed the ladder (8 orders, 760102-760106) |
+| 01:54 | restarted again after a `BookAudit` redeploy; ladder intact, 8 orders |
 
-Gold refuses order deletion outside its session even for resting orders, so the
-first three attempts were typed refusals, not lost work. `purge_stale.py` retried
-on a 10-minute interval to a deadline rather than guessing the session open.
+No position was affected (0 positions throughout, gold never reached a level),
+but the sleeve was genuinely unarmed for ~87 minutes and the owner caught it as
+"X9 won't trade". The restart fixed it because `OnInit` re-places.
 
-Verified after the purge: `daily_check.py` exit **0** — balance and equity
-4966.81, 0 positions, **0 pending orders**, audit age 0 min, all seven sleeves
-still attached. Parity for the last 24 h still reports the purge rejections
-themselves (`failed cancel [Market closed]`, collapsed to one line with a count)
-because they are genuine broker rejections inside the window; they age out.
+Fixes made, so this cannot repeat:
+
+- `daily_check.py` owns magics **per symbol**: `760101`-`760121` on `XAUUSD` is
+  X9's; a gold order outside that range is the only gold order worth warning
+  about.
+- `purge_stale.py` refuses anything inside that range, so the delete channel can
+  no longer be pointed at X9's ladder.
+- `BookAudit.mq5` v1.11 accepts a magic *range* (`PurgeKeepMagics=760101-760121`)
+  and checks it before deleting, so the EA-side guard matches the Python-side one.
+
+Broker evidence, for the record: the deletes were refused four times with
+`10018 Market closed` at 23:41, 23:51, 00:02 (gold refuses order deletion outside
+its session even for resting orders) and succeeded at 00:12. That refusal is why
+the mistake was reversible by observation rather than by luck.
+
+Verified state after the 01:54 restart: `daily_check.py` exit **0** — equity
+4966.81, 0 positions, 8 pending (all X9 slots), audit age 0 min, seven sleeves
+attached. Parity for the last 24 h still reports the earlier
+`failed cancel [Market closed]` rejections, collapsed to one line with a count;
+they are real events and age out.
 
 The tooling that produced this is local only — `Documents\Portfolio\vps_automation`
 is deliberately not in this repo. Nothing in it can place or modify an order; the
-delete channel is the single exception and it is guarded as above.
+delete channel is the single exception and it is now guarded by the range check
+above.
