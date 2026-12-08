@@ -296,3 +296,13 @@ The tooling that produced this is local only — `Documents\Portfolio\vps_automa
 is deliberately not in this repo. Nothing in it can place or modify an order; the
 delete channel is the single exception and it is now guarded by the range check
 above.
+
+## 12. Follow-up, 2026-12-08: TokyoCoil missed 12.07 on `10015`
+
+Both 5ers accounts sat out the USDJPY breakout because the buy leg was refused
+`[Invalid price]` (trigger `160.480` sat inside the broker's 10-point
+`STOPS_LEVEL`), the side was marked dead, and the session was then consumed while
+the resting sell leg was deleted with it. Fixed by requoting an illegal stop to
+the nearest legal price, bounding `10015` retries, and per-side send gating.
+Evidence, diff summary and verification: see
+[2026-12-08-tokyocoil-10015-requote.md](2026-12-08-tokyocoil-10015-requote.md).

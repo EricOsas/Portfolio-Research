@@ -107,7 +107,24 @@ void TcPanelLabel(string suffix,int x,int y,string text,int size,color ink)
    TcVisualString(name,OBJPROP_FONT,"Segoe UI Semibold");TcVisualString(name,OBJPROP_TEXT,text);
 }
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int TC_MAX_WIDTH=252,TC_PAD=9;
+const int TC_PAD=9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   return((int)MathMax(240,(int)MathMin(cw-2*(left+pad)-8,520)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,cw-left-12)));
+}
+
 int    tcPanelW=210,tcPanelH=222,tcContentW=0;
 bool   tcMeasureOk=true;
 string tcEmitted[];
@@ -148,7 +165,7 @@ void TcPush(string &lines[],string text)
 int TcWrap(string text,int size,string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=TC_MAX_WIDTH-2*TC_PAD;
+   int limit=PanelWrapLimit(10,TC_PAD);
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){TcPush(lines,text);return 1;}
@@ -293,8 +310,7 @@ void TcPanelRefresh()
       tcPanelH=ry-y+2;
    }
    int titleW=TcWidth("Tokyo Coil | "+_Symbol,9)+44;
-   tcPanelW=(int)(tcPanelCollapsed ? titleW
-      : (int)MathMin(TC_MAX_WIDTH,(int)MathMax(titleW,tcContentW+2*TC_PAD)));
+   tcPanelW=(int)(tcPanelCollapsed ? titleW : PanelFitWidth(10,tcContentW,TC_PAD,titleW));
    TcPanelFrame(x,y,tcPanelW,tcPanelCollapsed?hh:tcPanelH,hh);
    TcDropRows();
    bool redraw=tcPanelDirty || tcVisualWrites!=writesBefore;tcPanelDirty=false;if(redraw)ChartRedraw(0);

@@ -4728,6 +4728,7 @@ datetime tcPendingSession=0;
 bool tcPendingConsumed=false;
 ulong tcPendingSubmitted[2]={0,0};
 ulong tcNativeTriggerTicket=0;
+bool tcWidenPrinted[2]={false,false};
 void TcCancelOppositeTrigger()
 {
    for(int i=OrdersTotal()-1;i>=0;i--)
@@ -4819,6 +4820,7 @@ void TcLivePendingReconcile()
       tcPendingSubmitted[0]=0;tcPendingSubmitted[1]=0;
       tcSendFailCode[0]=0;tcSendFailCode[1]=0;tcSendRetryAt[0]=0;tcSendRetryAt[1]=0;
       tcSendDead[0]=false;tcSendDead[1]=false;tcGtcMode=false;tcSymLimitsPrinted=false;tcSendTries[0]=0;tcSendTries[1]=0;
+      tcWidenPrinted[0]=false;tcWidenPrinted[1]=false;
       tcNativeTriggerTicket=0;
    }
    if(!tcRecoveryReady)return;
@@ -4889,7 +4891,12 @@ void TcLivePendingReconcile()
    }
    double desired[2]={NormalizeDouble(high+spread+_Point,_Digits),NormalizeDouble(low-_Point,_Digits)};
    double stops[2]={low,high},rf=BrakeRF(S1),step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
-   if(quote.ask>=desired[0] || quote.bid<=desired[1] || !TcPendingHistorySafe(session,high,low,desired[0],desired[1],quote.time))
+   // A stop priced inside the broker's own stop distance is refused with 10015 even while the
+   // breakout is still ahead of the market (2026.12.07 lost USDJPY to exactly that race). Such a
+   // leg is re-quoted one legal step beyond the quote; a breakout that ran further is still skipped.
+   int tcStopsPts=(int)SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL);
+   double tcGuard=(tcStopsPts+1)*_Point,tcChase=MathMax(tcGuard,30*_Point);
+   if(quote.ask>=desired[0]+tcChase || quote.bid<=desired[1]-tcChase || !TcPendingHistorySafe(session,high,low,desired[0],desired[1],quote.time))
    {TcConsumePending(session,"level crossed or incomplete replay");return;}
    if((SymbolInfoInteger(_Symbol,SYMBOL_EXPIRATION_MODE)&SYMBOL_EXPIRATION_SPECIFIED)==0)return;
    trade.SetExpertMagicNumber(MagicC1);S1.rf=rf;
@@ -4921,17 +4928,28 @@ void TcLivePendingReconcile()
       if(fillState<0){tcPendingDirty=true;return;}
       if(fillState>0){TcConsumePending(session,"fill during reconciliation");return;}
       if(!SymbolInfoTick(_Symbol,quote) || quote.time>=expiry)return;
-      if(quote.ask>=desired[0] || quote.bid<=desired[1]){TcConsumePending(session,"gap during reconciliation");return;}
-      if(NewsGuardEntryBlocked()) return;
-      if(tcSendDead[side]) return;                 // broker refused this side; one line said why
-      if(tcSendRetryAt[side]>quote.time) return;    // transient refusal: wait before the next try
-      bool sent=side==0?trade.BuyStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_SPECIFIED,expiry,"TokyoCoil C1"):
-                        trade.SellStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_SPECIFIED,expiry,"TokyoCoil C1");
+      if(quote.ask>=desired[0]+tcChase || quote.bid<=desired[1]-tcChase){TcConsumePending(session,"gap during reconciliation");return;}
+      if(NewsGuardEntryBlocked()) continue;
+      if(tcSendDead[side]) continue;               // broker refused this side; one line said why
+      if(tcSendRetryAt[side]>quote.time) continue;  // transient refusal: wait before the next try
+      double sendPx=desired[side];
+      if(tcStopsPts>0)
+         sendPx=side==0?MathMax(sendPx,NormalizeDouble(quote.ask+tcGuard,_Digits))
+                       :MathMin(sendPx,NormalizeDouble(quote.bid-tcGuard,_Digits));
+      double lotsPx=LotsFor(rf,sendPx,stops[side]);
+      if(lotsPx<=0) continue;
+      if(!TcPendingMatches(sendPx,desired[side],_Point) && !tcWidenPrinted[side])
+      {
+         tcWidenPrinted[side]=true;
+         PrintFormat("TC_PENDING_REQUOTE %s model=%.5f send=%.5f stops_pts=%d",side==0?"BUY":"SELL",desired[side],sendPx,tcStopsPts);
+      }
+      bool sent=side==0?trade.BuyStop(lotsPx,sendPx,_Symbol,stops[side],0,ORDER_TIME_SPECIFIED,expiry,"TokyoCoil C1"):
+                        trade.SellStop(lotsPx,sendPx,_Symbol,stops[side],0,ORDER_TIME_SPECIFIED,expiry,"TokyoCoil C1");
       if(!sent && tcSendTries[side]==0)
       {
          uint firstRc=trade.ResultRetcode();
-         sent=side==0?trade.BuyStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_GTC,0,"TokyoCoil C1"):
-                     trade.SellStop(lots,desired[side],_Symbol,stops[side],0,ORDER_TIME_GTC,0,"TokyoCoil C1");
+         sent=side==0?trade.BuyStop(lotsPx,sendPx,_Symbol,stops[side],0,ORDER_TIME_GTC,0,"TokyoCoil C1"):
+                     trade.SellStop(lotsPx,sendPx,_Symbol,stops[side],0,ORDER_TIME_GTC,0,"TokyoCoil C1");
          if(sent) tcGtcMode=true;
          PrintFormat("TC_GTC_FALLBACK %s first_rc=%u ok=%d last_rc=%u",side==0?"BUY":"SELL",firstRc,(int)sent,trade.ResultRetcode());
       }
@@ -4943,10 +4961,10 @@ void TcLivePendingReconcile()
          {
             tcSendFailCode[side]=code;
             PrintFormat("TC_PENDING_SEND_FAIL %s lots=%.2f px=%.5f sl=%.5f rc=%u %s",
-                        side==0?"BUY":"SELL",lots,desired[side],stops[side],code,trade.ResultRetcodeDescription());
+                        side==0?"BUY":"SELL",lotsPx,sendPx,stops[side],code,trade.ResultRetcodeDescription());
          }
          TcNoteEntryFail(side,code);
-         return;
+         continue;
       }
       if(tcSendFailCode[side]!=0)
       {tcSendFailCode[side]=0;PrintFormat("TC_PENDING_SEND_OK %s",side==0?"BUY":"SELL");}
@@ -4991,13 +5009,11 @@ int OnInit()
 {
    // The chart opens on the timeframe the model is defined on. It is set once, never again:
    // while it differs the terminal reloads the EA, so the second pass falls through.
-   // Warm the M5 series first: the reload below spends its whole wait fetching history, so asking
-   // for a bar up front moves that cost into OnInit instead of leaving the chart mid-reload.
+   // Do not warm the M5 series with a synchronous iTime() here: on a cold cache that call blocks
+   // OnInit for the whole history download (~70 s on a slow link) and only then starts the reload.
+   // Let ChartSetSymbolPeriod request the switch and return, so the wait overlaps the chart reload.
    if(!MQLInfoInteger(MQL_TESTER) && Period()!=PERIOD_M5)
-   {
-      iTime(_Symbol,PERIOD_M5,1);
       ChartSetSymbolPeriod(0,_Symbol,PERIOD_M5);
-   }
 #ifdef TC_BE_TEST
    if(!MQLInfoInteger(MQL_TESTER) || CandidateBETriggerR<=0 || CandidateCommissionRT<0) return INIT_PARAMETERS_INCORRECT;
 #endif

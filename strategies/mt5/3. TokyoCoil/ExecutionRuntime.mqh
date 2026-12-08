@@ -1330,10 +1330,11 @@ void TcNoteEntryFail(int side,uint code)
 {
    tcLastSendFail=code;
    if(TcRetryableRetcode(code)){tcSendRetryAt[side]=TimeCurrent()+30;return;}
-   if(code==TRADE_RETCODE_LOCKED)
+   if(code==TRADE_RETCODE_LOCKED || code==TRADE_RETCODE_INVALID_PRICE)
    {
+      // A lock can clear in minutes; an invalid price is a quote race and clears in ticks.
       tcSendTries[side]++;
-      if(tcSendTries[side]<5){tcSendRetryAt[side]=TimeCurrent()+60;return;} // a lock can clear in minutes
+      if(tcSendTries[side]<5){tcSendRetryAt[side]=TimeCurrent()+(code==TRADE_RETCODE_LOCKED?60:5);return;}
       PrintFormat("TC_PENDING_GAVE_UP %s tries=%d rc=%u",side==0?"BUY":"SELL",tcSendTries[side],code);
    }
    tcSendDead[side]=true;
