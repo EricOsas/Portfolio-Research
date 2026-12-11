@@ -76,6 +76,25 @@ Sources and the `.ex5` are mirrored into
 `strategies/mt5/3. TokyoCoil/`. PC research terminal keeps its own theming in
 `ChartVisuals.mqh`; the signal-bearing files are byte-identical to the VPS.
 
+## 4b. First sessions after the change (2026-12-09 → 12-11)
+
+| NY session | legs placed | outcome |
+|---|---|---|
+| 2026.12.08 | BUY `644311135`, SELL `644311173`, both `10009` | BUY filled 0.05 @160.987, timed exit 161.119 at `12:00 NY` |
+| 2026.12.09 | — | `TC_ENTRY_SKIP coil filter relative=1.661670`, no signal |
+| 2026.12.10 | BUY `645888829`, SELL `645888852`, both `10009` | BUY filled 0.06 @161.659, stopped at 161.499 (SL = box low) |
+
+No `TC_PENDING_REQUOTE` line has fired: in these three sessions the model level
+sat outside the broker's stops distance, so the clamp was never needed. The
+requote path is a guard for the refusal case, not a change to the normal arming
+price — the clamp is `MathMax`/`MathMin`, so it can only move a level the broker
+would have refused.
+
+Book after the change: `daily_check.py` exit **0** on 12-11 — balance/equity
+4989.90, 0 positions, 9 pendings (X9 slots only), seven sleeves attached. Parity
+72 h reports 4 divergences, all XAUUSD ladder stop-fill slippage (327/817/576
+pts), the pre-existing gold class, none from TokyoCoil.
+
 ## 5. What this does not claim
 
 - No backtest. The tester cannot produce `10015`, so the requote path has no
