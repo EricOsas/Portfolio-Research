@@ -95,6 +95,14 @@ Book after the change: `daily_check.py` exit **0** on 12-11 — balance/equity
 72 h reports 4 divergences, all XAUUSD ladder stop-fill slippage (327/817/576
 pts), the pre-existing gold class, none from TokyoCoil.
 
+Binary note: the 5ers build is `215832` B (`F576762048`, compiled on its own tree
+`11:23:34` on 12-08). The Moneta tree additionally carries the newer themed
+`ChartVisuals.mqh`, so its `.ex5` is `217342` B (`F9E7BDE616`, `11:22:27`) — same
+`StrategyEngine.mqh` / `ExecutionRuntime.mqh` bytes (`8670611E98` /
+`9FFAB03E5D`), different chart chrome. Do not expect md5 equality between the
+two terminals. Moneta's 12.08 session was refused `10017 trade disabled` on both
+legs (broker-side, that account only), which is not this defect.
+
 ## 5. What this does not claim
 
 - No backtest. The tester cannot produce `10015`, so the requote path has no
