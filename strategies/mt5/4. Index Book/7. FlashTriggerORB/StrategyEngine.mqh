@@ -587,7 +587,7 @@ int FlashSessionCutoff(datetime server,int model)
       "|2025.01.01|2025.01.09|2025.01.20|2025.02.17|2025.04.18|2025.05.26|2025.06.19|2025.07.03|2025.07.04|2025.09.01|2025.11.27|2025.11.28|2025.12.24|2025.12.25|2025.12.31|";
    if(StringFind(dates,"|"+TimeToString(FlashDay(server),TIME_DATE)+"|")>=0) return 715;
    if(FlashDay(server)>=D'2026.01.01' && FlashFutureSpecialDay(FlashDay(server))) return 715;
-   return 1439; // Flash: no model cutoff â€” hold until early next day if needed (CFD overnight ok)
+   return 1439; // Flash: no model cutoff — hold until early next day if needed (CFD overnight ok)
 }
 bool FlashBracket(int side,double entry,double stop,double target)
 {
@@ -605,7 +605,7 @@ bool FlashCanEnter(int minute,int start,int cutoff,int count,int cap)
    return FlashEligible(minute,cutoff) && count<cap;
 }
 // Flash: signal eligibility is UTC-date-based (one entry per UTC date), not CT minute.
-// This self-test is intentionally trivially true for Flash â€” the model manages its own gate.
+// This self-test is intentionally trivially true for Flash — the model manages its own gate.
 bool FlashSignalCloseEligible(int closeMinute) {return true;}
 bool FlashSignalTimeSelfTest() {return true;}
 // Flash: long only. Signal = completed M15 close strictly above 14:30 UTC target HIGH.
@@ -679,7 +679,7 @@ input group " "
 input group "6 - Execution & Logging"
 input bool   WriteTradeLog              = false;  // Write a decision and trade log
 
-// Frozen Flash rules â€” not user-facing options.
+// Frozen Flash rules — not user-facing options.
 const ulong  MagicNumber                = 91008071; // Fixed model identity; preserves owned-position recovery
 const int    FlashTrailActivatePoints   = 70;        // Activate M1-high trail after +70 index points from fill
 const int    FlashTrailDistancePoints   = 25;        // Trail stop = best completed M1 high - 25 points
@@ -696,7 +696,7 @@ const double SlipPrice            = SlippagePoints*_Point;
 const ulong  Magic                = MagicNumber;
 const bool   DetailedLog          = WriteTradeLog;
 const FlashGeometry Geometry        = SourceGeometry;
-// Trail R-step parameters â€” unused by Flash's absolute-point trail but must satisfy engine checks.
+// Trail R-step parameters — unused by Flash's absolute-point trail but must satisfy engine checks.
 const double BarTrailActivateR    = 1.5;
 const double BarTrailDistanceR    = 1.5;
 const double BarTrailStepR        = 0.5;
@@ -710,7 +710,7 @@ const int    VaultAttemptCap=3;
 const bool   SyntheticFirst=false;
 const double TargetR=3.0;
 bool FlashSessionATRMean(datetime sessionDay,double &mean){mean=1.0;return true;} // Stub: always ready
-// Flash has no retry fields in the class body â€” declare stubs for ExecutionRuntime restore
+// Flash has no retry fields in the class body — declare stubs for ExecutionRuntime restore
 int    firstSide=0;
 bool   retryArmed=false;
 datetime retryEligibleAfter=0;
@@ -928,7 +928,7 @@ bool SetRange(datetime now)
    datetime target1430UTC=StructToTime(ud);
    datetime target1445UTC=target1430UTC+15*60;
    if(utcNow<target1445UTC) return false; // 14:45 UTC not yet reached
-   // Step 3: convert 14:30 UTC â†’ server time
+   // Step 3: convert 14:30 UTC → server time
    // server = UTC + (server - UTC offset) = UTC + (serverNow - utcNow)
    int serverUTCDiff=(int)(now-utcNow); // server time ahead of UTC by this many seconds
    datetime targetServer=target1430UTC+serverUTCDiff;
@@ -1123,7 +1123,7 @@ void ManageClosedMinute()
    double flashVol=PositionGetDouble(POSITION_VOLUME);
    if(FlashCostCoveredPriceSwapAware(1,entry,commissionForFloor,flashVol,coveredFloor) && coveredFloor>desired)
       desired=coveredFloor;
-   // If last completed M1 close is at or below the new trail â†’ close
+   // If last completed M1 close is at or below the new trail → close
    MqlRates lastBar[];ArraySetAsSeries(lastBar,false);
    if(CopyRates(_Symbol,PERIOD_M1,completed,completed,lastBar)>0)
    {
@@ -1247,7 +1247,7 @@ void OnTick()
    }
 #endif
    ManageClosedMinute();
-   // Day boundary â€” keyed on CT day (FlashDay), same as sample
+   // Day boundary — keyed on CT day (FlashDay), same as sample
    if(FlashDay(now)!=day)
    {
       ResetDay(now);
@@ -1280,7 +1280,7 @@ void OnTick()
    if(CopyRates(_Symbol,sourceTF,1,cnt,b)!=cnt) return;
    // The completed M15 bar must be strictly after the 14:30 UTC target candle
    if(b[0].time<flashTargetCandleServer+15*60) return;
-   // Signal timestamp guard â€” do not replay
+   // Signal timestamp guard — do not replay
    if(b[0].time<=lastSignal) return;
    lastSignal=b[0].time;
    FlashStateSave();

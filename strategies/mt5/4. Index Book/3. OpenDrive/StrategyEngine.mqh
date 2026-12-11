@@ -630,21 +630,6 @@ int OnInit()
    NewsGuardConfigure((int)News_Impact, (int)News_Window, "USD");
    NewsGuardPoll();
 
-   if(ShowVisuals && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)))
-   {
-      // 1. Attach EMA line to main price chart window (self-dependent visualization)
-      if(hEma != INVALID_HANDLE)
-      {
-         ChartIndicatorAdd(0, 0, hEma);
-      }
-      // 2. Attach ATR indicator to a subwindow
-      if(hAtr != INVALID_HANDLE)
-      {
-         int totalWindows = (int)ChartGetInteger(0, CHART_WINDOWS_TOTAL);
-         ChartIndicatorAdd(0, totalWindows, hAtr);
-      }
-   }
-
    if(ShowPanel && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)))
    {
       g_origForeground   = ChartGetInteger(0, CHART_FOREGROUND);
@@ -671,6 +656,7 @@ void OnDeinit(const int reason)
    if(!g_stateFault && g_stateLease!=INVALID_HANDLE) ODSaveState();
    if(g_stateLease!=INVALID_HANDLE) {FileClose(g_stateLease);g_stateLease=INVALID_HANDLE;}
    CleanupVisuals();
+   ObjectDelete(0, "OD_INDICATORS_ATTACHED");   // the panes are detached below; allow a clean re-attach
 
    // Clean up attached indicators from chart
    int totalWindows = (int)ChartGetInteger(0, CHART_WINDOWS_TOTAL);
@@ -700,8 +686,49 @@ void OnDeinit(const int reason)
 //+------------------------------------------------------------------+
 //| Timer Event (Live HUD Clock & Panel Restack)                     |
 //+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
+//| Attach the EMA line and ATR pane once the chart is live          |
+//+------------------------------------------------------------------+
+// The visual tester runs OnInit twice before ChartIndicatorAdd shows up in
+// ChartIndicatorsTotal, so an init-time existence check misses its own first
+// attach and stacks a second ATR pane. Doing it from the first live tick or
+// timer runs after both init passes; a hidden marker object makes the attach
+// idempotent across a reload that skips OnDeinit.
+void ODEnsureIndicators()
+{
+   if(!ShowVisuals) return;
+   if(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE)) return;
+   static bool done = false;
+   if(done) return;
+   if(ChartGetInteger(0, CHART_WIDTH_IN_PIXELS) <= 0) return;   // chart not live yet
+
+   string mark = "OD_INDICATORS_ATTACHED";
+   bool emaOn = false, atrOn = false;
+   for(int w = 0; w < (int)ChartGetInteger(0, CHART_WINDOWS_TOTAL); w++)
+      for(int i = ChartIndicatorsTotal(0, w) - 1; i >= 0; i--)
+      {
+         string nm = ChartIndicatorName(0, w, i);
+         if(StringFind(nm, "Moving Average") == 0 || StringFind(nm, "EMA") == 0) emaOn = true;
+         if(StringFind(nm, "ATR(") == 0) atrOn = true;
+      }
+
+   if(ObjectFind(0, mark) >= 0 && emaOn && atrOn) { done = true; return; }
+   if(!emaOn && hEma != INVALID_HANDLE) ChartIndicatorAdd(0, 0, hEma);
+   if(!atrOn && hAtr != INVALID_HANDLE)
+      ChartIndicatorAdd(0, (int)ChartGetInteger(0, CHART_WINDOWS_TOTAL), hAtr);
+   if(ObjectFind(0, mark) < 0)
+   {
+      ObjectCreate(0, mark, OBJ_LABEL, 0, 0, 0);
+      ObjectSetInteger(0, mark, OBJPROP_HIDDEN, true);
+      ObjectSetInteger(0, mark, OBJPROP_SELECTABLE, false);
+      ObjectSetInteger(0, mark, OBJPROP_TIMEFRAMES, OBJ_NO_PERIODS);
+   }
+   done = true;
+}
+
 void OnTimer()
 {
+   ODEnsureIndicators();
    NewsGuardPoll();
    ClkRefresh(ClkNowServer());
    if(ClkGaveUp()) {ExpertRemove();return;}
@@ -752,6 +779,7 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 //+------------------------------------------------------------------+
 void OnTick()
 {
+   ODEnsureIndicators();
    ClkRefresh(ClkNowServer());
    if(ClkGaveUp()) {ExpertRemove();return;}
    ODReconcile();

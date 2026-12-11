@@ -1392,7 +1392,10 @@ bool NQStrategyEvent(const uint flags,const bool tradeData)
 }
 void OnTick()
 {
-   if(!MQLInfoInteger(MQL_TESTER) && !NQPRuntimeAccountContextValid())return;
+if(!MQLInfoInteger(MQL_TESTER) && !NQPRuntimeAccountContextValid())return;
+   // Refresh the dashboard on every tick: the panel used to be drawn only at init or when a
+   // signal fired, so the visual tester showed no panel for a whole session.
+   NQPDraw();
    datetime now=TimeCurrent();
    if(!NQPClockRefresh(now)){dataWaitReason="CLOCK_WAIT";dayWaiting=true;return;}
    if(day!=NQPDay(now)){ResetDay(now);nqRestored=false;}

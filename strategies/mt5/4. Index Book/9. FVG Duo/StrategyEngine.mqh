@@ -1135,6 +1135,13 @@ int OnInit()
       PrintFormat("[FVG_DUO] FVG_RISK_HIGH one trade risks %.2f%% of equity (%.2f %s); review InpRiskPercent and InpSizingMode",
                   100.0 * riskBudget / equityNow, riskBudget, AccountInfoString(ACCOUNT_CURRENCY));
    if(VisualsAllowed() || DashboardAllowed())ConfigurePanelLayering();
+   // Draw the panel now: the first tick can be minutes away, and an empty chart looked
+   // like a broken dashboard until then.
+   if(DashboardAllowed())
+   {
+      datetime nyInit = NYTime(TimeCurrent());
+      UpdateDashboard(g_statusText, nyInit > 0 ? TimeToString(nyInit,TIME_SECONDS) : "--:--:--", "FLAT", 0.0);
+   }
    if(!EventSetTimer(1))
       {Print("FVG_RECOVERY_TIMER_FAILED: ",GetLastError());return INIT_FAILED;}
    g_fvgVisualRepair = true;

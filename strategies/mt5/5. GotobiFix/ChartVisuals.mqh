@@ -12,7 +12,70 @@ bool   gfPanelDirty=true, gfPanelCollapsed=false, gfPanelStarted=false, gfOldObj
 datetime gfPanelSecond=0;
 int    gfVisualWrites=0;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int GF_MAX_WIDTH=252,GF_PAD=9;
+const int GF_PAD=9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 int    gfPanelW=300,gfPanelH=230,gfContentW=0;
 bool   gfMeasureOk=true;
 string gfEmitted[];
@@ -53,7 +116,8 @@ void GfPanelLabel(string suffix,int x,int y,string text,int size,color ink)
 }
 bool GfChrome(string tail)   // objects that exist whether or not rows are drawn
 {
-   return tail=="BG" || tail=="HDR" || tail=="TTL" || tail=="BTN";
+   return tail=="BG" || tail=="HDR" || tail=="TTL" || tail=="BTN"
+       || tail=="SHD2" || tail=="SHD1" || tail=="HAIR";
 }
 int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
 {
@@ -67,7 +131,7 @@ int GfTextWidth(string text,int size)
    if(!gfMeasureOk) return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Consolas",size) || !TextGetSize(text,w,h) || w==0)
+   if(!TextSetFont("Consolas", -size * 10) || !TextGetSize(text,w,h) || w==0)
    {
       gfMeasureOk=false;
       return -1;
@@ -77,8 +141,8 @@ int GfTextWidth(string text,int size)
 int GfWidth(string text,int size)
 {
    int w=GfTextWidth(text,size);
-   int estimate = PanelDpi(StringLen(text) * size * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * size * 58 / 100));
 }
 void GfPush(string &lines[],string text)
 {
@@ -87,7 +151,7 @@ void GfPush(string &lines[],string text)
 int GfWrap(string text,int size,string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=GF_MAX_WIDTH-2*GF_PAD;
+   int limit=PanelWrapLimit(10,GF_PAD);
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){GfPush(lines,text);return 1;}
@@ -154,17 +218,21 @@ string GfLegText(int leg)
 }
 void GfPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called again once the rows fix the size
 {
-   GfPanelRect("BG",x,y,w,height,clrBlack,C'52,68,92');
-   GfPanelRect("HDR",x,y,w,hh,C'18,22,28',C'52,68,92');
-   GfPanelLabel("TTL",x+8,y+8,"Gotobi Fix v1.00 | "+_Symbol,9,C'190,210,236');
+    PanelThemeApply();
+   GfPanelRect("SHD2",x+5,y+5,w,height,CLR_SHADOW2,CLR_SHADOW2);
+   GfPanelRect("SHD1",x+2,y+2,w,height,CLR_SHADOW1,CLR_SHADOW1);
+   GfPanelRect("BG",x,y,w,height,CLR_PANEL_CARD,CLR_PANEL_BORDER);
+   GfPanelRect("HDR",x,y,w,hh,CLR_PANEL_BG,CLR_PANEL_BORDER);
+   GfPanelRect("HAIR",x,y+hh,w,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
+   GfPanelLabel("TTL",x+8,y+8,"Gotobi Fix v1.00 | "+_Symbol,9,CLR_TEXT_BODY);
    string button=gfPanelPrefix+"BTN";
    if(ObjectFind(0,button)<0) ObjectCreate(0,button,OBJ_BUTTON,0,0,0);
    GfVisualInt(button,OBJPROP_CORNER,CORNER_LEFT_UPPER);
    GfVisualInt(button,OBJPROP_XDISTANCE,x+w-29); GfVisualInt(button,OBJPROP_YDISTANCE,y+5);
    GfVisualInt(button,OBJPROP_XSIZE,22); GfVisualInt(button,OBJPROP_YSIZE,22);
    GfVisualInt(button,OBJPROP_FONTSIZE,12); GfVisualInt(button,OBJPROP_ZORDER,10002);
-   GfVisualInt(button,OBJPROP_COLOR,C'190,210,236'); GfVisualInt(button,OBJPROP_BGCOLOR,C'18,22,28');
-   GfVisualInt(button,OBJPROP_BORDER_COLOR,C'52,68,92'); GfVisualInt(button,OBJPROP_STATE,false); GfVisualInt(button,OBJPROP_HIDDEN,true);
+   GfVisualInt(button,OBJPROP_COLOR,CLR_TEXT_BODY); GfVisualInt(button,OBJPROP_BGCOLOR,CLR_PANEL_BG);
+   GfVisualInt(button,OBJPROP_BORDER_COLOR,CLR_PANEL_BORDER); GfVisualInt(button,OBJPROP_STATE,false); GfVisualInt(button,OBJPROP_HIDDEN,true);
    GfVisualString(button,OBJPROP_TEXT,gfPanelCollapsed?"+":"-");
 }
 
@@ -185,7 +253,7 @@ void GfPanelRefresh()
    if(gfPanelCollapsed) { GfDropRows(); }
    else
    {
-      color grey=C'140,158,185', green=C'120,210,150', red=C'210,100,100', amber=C'190,180,120';
+      color grey=CLR_TEXT_MUTED, green=CLR_TEXT_POS, red=CLR_TEXT_NEG, amber=CLR_TEXT_WARN;
       datetime utc=ClkNowUtc(now);
       string profile=ClkText();
       int ry=y+40;
@@ -220,8 +288,7 @@ void GfPanelRefresh()
       gfPanelH=ry-y+2;
    }
    int titleW=GfWidth("Gotobi Fix v1.00 | "+_Symbol,9)+44;
-   gfPanelW=(int)(gfPanelCollapsed ? titleW
-      : (int)MathMin(GF_MAX_WIDTH,(int)MathMax(titleW,gfContentW+2*GF_PAD)));
+   gfPanelW=(int)(gfPanelCollapsed ? titleW : PanelFitWidth(10,gfContentW,GF_PAD,titleW));
    GfDropRows();
    GfPanelFrame(x,y,gfPanelW,gfPanelCollapsed?hh:gfPanelH,hh);
    bool redraw=gfPanelDirty || gfVisualWrites!=writes; gfPanelDirty=false;

@@ -1,4 +1,4 @@
-﻿//+------------------------------------------------------------------+
+//+------------------------------------------------------------------+
 //|                                             ChartVisuals.mqh     |
 //| Chart dashboard, FVG zone and trade markers for FVG Duo           |
 //| Developed by Osamwonyi Eric (@You_FoundEric)                     |
@@ -72,7 +72,70 @@ string FormatMoney(double amount)
 const int PX = 10, PY = 20, PH = 210, HH = 32;
 const int FVG_PANEL_BASE_WIDTH = 250;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int FVG_MAX_WIDTH = 252, FVG_PAD = 9;
+const int FVG_PAD = 9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 int    fvgPanelH = PH, fvgPanelContentW = 0;
 string fvgPanelEmitted[];
 int fvgPanelWidth = FVG_PANEL_BASE_WIDTH;
@@ -108,20 +171,20 @@ int FvgPanelTextWidth(string text, int fontSize)
    if(!fvgPanelMeasureOk) return -1;
    uint width = 0, height = 0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold", fontSize) ||
+   if(!TextSetFont("Segoe UI Semibold", -fontSize * 10) ||
       !TextGetSize(text, width, height) || width == 0)
    {
       fvgPanelMeasureOk = false;
       return -1;
    }
-   return PanelDpi((int)width);
+   return PanelDpi((int)width) + 2;   // TextGetSize is exact now; 2 px covers glyph overhang only
 }
 
 int FvgPanelWidth(string text, int fontSize)
 {
    int measured = FvgPanelTextWidth(text, fontSize);
-   int estimate = PanelDpi(StringLen(text) * fontSize * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(measured > 0 ? measured : 0, estimate);
+   if(measured > 0) return(measured + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fontSize * 58 / 100));
 }
 
 void FvgPanelPush(string &lines[], string text)
@@ -134,7 +197,7 @@ void FvgPanelPush(string &lines[], string text)
 int FvgPanelWrap(string text, int fontSize, string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines, 0);
-   int limit = FVG_MAX_WIDTH - 2 * FVG_PAD;
+   int limit = PanelWrapLimit(PX, FVG_PAD);
    string words[];
    int n = StringSplit(text, (ushort)' ', words);
    if(n <= 0) { FvgPanelPush(lines, text); return 1; }
@@ -262,16 +325,17 @@ void FvgPanelLbl(string name, int x, int y, string text, int fs, color clr)
 
 void FvgPanelShell()
 {
+    PanelThemeApply();
    if(!DashboardAllowed()) return;
    ConfigurePanelLayering();
    int height = fvgPanelCollapsed ? HH : fvgPanelH;
    string p = FvgPanelPrefix();
-   FvgPanelRect(p+"SHD2", PX+5, PY+5, fvgPanelWidth, height, C'6,6,6',    C'6,6,6');
-   FvgPanelRect(p+"SHD1", PX+2, PY+2, fvgPanelWidth, height, C'12,12,12', C'12,12,12');
-   FvgPanelRect(p+"BG",   PX,   PY,   fvgPanelWidth, height, clrBlack,    C'52,68,92');
-   FvgPanelRect(p+"HDR",  PX,   PY,   fvgPanelWidth, HH, C'18,22,28', C'52,68,92');
-   FvgPanelRect(p+"HAIR", PX,   PY+HH, fvgPanelWidth, 1, C'52,68,92', C'52,68,92');
-   FvgPanelLbl(p+"TTL",   PX+8, PY+8, "FVG Duo", 9, C'190,210,236');
+   FvgPanelRect(p+"SHD2", PX+5, PY+5, fvgPanelWidth, height, CLR_SHADOW2,    CLR_SHADOW2);
+   FvgPanelRect(p+"SHD1", PX+2, PY+2, fvgPanelWidth, height, CLR_SHADOW1, CLR_SHADOW1);
+   FvgPanelRect(p+"BG",   PX,   PY,   fvgPanelWidth, height, CLR_PANEL_CARD,    CLR_PANEL_BORDER);
+   FvgPanelRect(p+"HDR",  PX,   PY,   fvgPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
+   FvgPanelRect(p+"HAIR", PX,   PY+HH, fvgPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
+   FvgPanelLbl(p+"TTL",   PX+8, PY+8, "FVG Duo", 9, CLR_TEXT_BODY);
    string button = p+"BTN";
    if(ObjectFind(0, button) < 0)
    {
@@ -279,9 +343,9 @@ void FvgPanelShell()
       ObjectSetInteger(0, button, OBJPROP_CORNER, CORNER_LEFT_UPPER);
       ObjectSetInteger(0, button, OBJPROP_HIDDEN, true);
       ObjectSetString(0,  button, OBJPROP_FONT, "Segoe UI Semibold");
-      ObjectSetInteger(0, button, OBJPROP_COLOR,        (long)C'190,210,236');
-      ObjectSetInteger(0, button, OBJPROP_BGCOLOR,      (long)C'18,22,28');
-      ObjectSetInteger(0, button, OBJPROP_BORDER_COLOR, (long)C'52,68,92');
+      ObjectSetInteger(0, button, OBJPROP_COLOR,        (long)CLR_TEXT_BODY);
+      ObjectSetInteger(0, button, OBJPROP_BGCOLOR,      (long)CLR_PANEL_BG);
+      ObjectSetInteger(0, button, OBJPROP_BORDER_COLOR, (long)CLR_PANEL_BORDER);
       ObjectSetInteger(0, button, OBJPROP_BACK,         false);
       ObjectSetInteger(0, button, OBJPROP_ZORDER,       10002);
       ObjectSetInteger(0, button, OBJPROP_XSIZE,        22);
@@ -309,7 +373,9 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    fvgPanelPosition = posStr;
    fvgPanelNet = todayNet;
    long chartWidth = ChartGetInteger(0, CHART_WIDTH_IN_PIXELS);
+   if(chartWidth <= 0) chartWidth = 300 + PX + 8;   // chart not painted yet: use a sane width
    int availableWidth = (int)(chartWidth - PX - 8);
+   if(availableWidth < 200) availableWidth = 200;
    fvgPanelMeasureOk = true;
    string rows[] = {
       "NY "+nyClockStr+" | "+_Symbol,
@@ -338,9 +404,11 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
          fvgPanelContentW = (int)MathMax(fvgPanelContentW, FvgPanelWidth(parts[k], 8));
       }
    }
+   // Collapsed the card is the title plus the toggle: the rows are gone, so their measured
+   // width must not size the header any more.
    int titleW = FvgPanelWidth("FVG Duo", 9) + 44;
-   fvgPanelWidth = (int)((int)MathMin((int)MathMin(FVG_MAX_WIDTH, availableWidth),
-      (int)MathMax(titleW, fvgPanelContentW + 2 * FVG_PAD)));
+   fvgPanelWidth = (int)((int)MathMin(availableWidth,
+      (int)MathMax(titleW, fvgPanelCollapsed ? 0 : fvgPanelContentW + 2 * FVG_PAD)));
 
    bool panelPresent = ObjectFind(0, FvgPanelPrefix()+"BG") >= 0 &&
                        ObjectFind(0, FvgPanelPrefix()+"BTN") >= 0 &&
@@ -376,14 +444,14 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    ArrayResize(fvgPanelEmitted, 0);
    fvgPanelContentW = 0;
    int y = PY + 38;
-   y = FvgPanelRow("CLK",  PX, y, rows[0], 8, C'140,158,185');
-   y = FvgPanelRow("OD",   PX, y, rows[1], 8, C'140,200,240');
-   y = FvgPanelRow("TRD",  PX, y, rows[2], 8, C'140,200,240');
-   y = FvgPanelRow("STAT", PX, y, rows[3], 8, live ? C'120,210,150' : C'190,210,236');
-   y = FvgPanelRow("BAL",  PX, y, rows[4], 8, C'140,158,185');
-   y = FvgPanelRow("RIS",  PX, y, rows[5], 8, C'140,158,185');
-   y = FvgPanelRow("POS",  PX, y, rows[6], 8, (posStr != "FLAT") ? C'120,210,150' : C'140,158,185');
-   y = FvgPanelRow("PNL",  PX, y, rows[7], 8, (todayNet >= 0.0) ? C'120,210,150' : C'220,110,110');
+   y = FvgPanelRow("CLK",  PX, y, rows[0], 8, CLR_TEXT_MUTED);
+   y = FvgPanelRow("OD",   PX, y, rows[1], 8, CLR_TEXT_INFO);
+   y = FvgPanelRow("TRD",  PX, y, rows[2], 8, CLR_TEXT_INFO);
+   y = FvgPanelRow("STAT", PX, y, rows[3], 8, live ? CLR_TEXT_POS : CLR_TEXT_BODY);
+   y = FvgPanelRow("BAL",  PX, y, rows[4], 8, CLR_TEXT_MUTED);
+   y = FvgPanelRow("RIS",  PX, y, rows[5], 8, CLR_TEXT_MUTED);
+   y = FvgPanelRow("POS",  PX, y, rows[6], 8, (posStr != "FLAT") ? CLR_TEXT_POS : CLR_TEXT_MUTED);
+   y = FvgPanelRow("PNL",  PX, y, rows[7], 8, (todayNet >= 0.0) ? CLR_TEXT_POS : CLR_TEXT_NEG);
    fvgPanelH = y - PY + 2;
 
    // Frame last: the rects must carry the size the wrapped text just asked for.

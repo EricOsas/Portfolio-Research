@@ -111,18 +111,64 @@ const int TC_PAD=9;
 
 // Wrap only when a row would leave the visible chart, never at a fixed column:
 // the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
 int PanelWrapLimit(const int left,const int pad)
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
    if(cw<=0) return(300);
-   return((int)MathMax(240,(int)MathMin(cw-2*(left+pad)-8,520)));
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
    int want=(int)MathMax(title,content+2*pad);
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
    if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,cw-left-12)));
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
 }
 
 int    tcPanelW=210,tcPanelH=222,tcContentW=0;
@@ -145,7 +191,7 @@ int TcTextWidth(string text,int size)
    if(!tcMeasureOk) return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold",size) || !TextGetSize(text,w,h) || w==0)
+   if(!TextSetFont("Segoe UI Semibold", -size * 10) || !TextGetSize(text,w,h) || w==0)
    {
       tcMeasureOk=false;
       return -1;
@@ -155,8 +201,8 @@ int TcTextWidth(string text,int size)
 int TcWidth(string text,int size)
 {
    int w=TcTextWidth(text,size);
-   int estimate = PanelDpi(StringLen(text) * size * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * size * 58 / 100));
 }
 void TcPush(string &lines[],string text)
 {
@@ -217,20 +263,21 @@ void TcDropRows()
 
 void TcPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called again once the rows fix the size
 {
-   TcPanelRect("SHD2",x+5,y+5,w,height,C'6,6,6',C'6,6,6');
-   TcPanelRect("SHD1",x+2,y+2,w,height,C'12,12,12',C'12,12,12');
-   TcPanelRect("BG",x,y,w,height,clrBlack,C'52,68,92');
-   TcPanelRect("HDR",x,y,w,hh,C'18,22,28',C'52,68,92');
-   TcPanelRect("HAIR",x,y+hh,w,1,C'52,68,92',C'52,68,92');
-   TcPanelLabel("TTL",x+8,y+8,"Tokyo Coil | "+_Symbol,9,C'190,210,236');
+    PanelThemeApply();
+   TcPanelRect("SHD2",x+5,y+5,w,height,CLR_SHADOW2,CLR_SHADOW2);
+   TcPanelRect("SHD1",x+2,y+2,w,height,CLR_SHADOW1,CLR_SHADOW1);
+   TcPanelRect("BG",x,y,w,height,CLR_PANEL_CARD,CLR_PANEL_BORDER);
+   TcPanelRect("HDR",x,y,w,hh,CLR_PANEL_BG,CLR_PANEL_BORDER);
+   TcPanelRect("HAIR",x,y+hh,w,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
+   TcPanelLabel("TTL",x+8,y+8,"Tokyo Coil | "+_Symbol,9,CLR_TEXT_BODY);
    string button=tcPanelPrefix+"BTN";
    if(ObjectFind(0,button)<0)ObjectCreate(0,button,OBJ_BUTTON,0,0,0);
    TcVisualInt(button,OBJPROP_CORNER,CORNER_LEFT_UPPER);
    TcVisualInt(button,OBJPROP_XDISTANCE,x+w-29);TcVisualInt(button,OBJPROP_YDISTANCE,y+5);
    TcVisualInt(button,OBJPROP_XSIZE,22);TcVisualInt(button,OBJPROP_YSIZE,22);
    TcVisualInt(button,OBJPROP_FONTSIZE,12);TcVisualInt(button,OBJPROP_ZORDER,10002);
-   TcVisualInt(button,OBJPROP_COLOR,C'190,210,236');TcVisualInt(button,OBJPROP_BGCOLOR,C'18,22,28');
-   TcVisualInt(button,OBJPROP_BORDER_COLOR,C'52,68,92');TcVisualInt(button,OBJPROP_STATE,false);
+   TcVisualInt(button,OBJPROP_COLOR,CLR_TEXT_BODY);TcVisualInt(button,OBJPROP_BGCOLOR,CLR_PANEL_BG);
+   TcVisualInt(button,OBJPROP_BORDER_COLOR,CLR_PANEL_BORDER);TcVisualInt(button,OBJPROP_STATE,false);
    TcVisualInt(button,OBJPROP_HIDDEN,true);TcVisualString(button,OBJPROP_FONT,"Segoe UI Semibold");
    TcVisualString(button,OBJPROP_TEXT,tcPanelCollapsed?"+":"-");
 }
@@ -292,21 +339,21 @@ void TcPanelRefresh()
             if(type==DEAL_TYPE_BUY)buys++;else if(type==DEAL_TYPE_SELL)sells++;
          }
       int ry=y+40;
-      ry=TcRow("SRV",x,ry,"NY Time: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]",8,C'140,158,185');
+      ry=TcRow("SRV",x,ry,"NY Time: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]",8,CLR_TEXT_MUTED);
       TcVisualDelete(tcPanelPrefix+"CHART");
-      ry=TcRow("HI",x,ry,"Range High: "+(range?DoubleToString(high,_Digits):"--"),8,C'120,210,150');
-      ry=TcRow("LO",x,ry,"Range Low: "+(range?DoubleToString(low,_Digits):"--"),8,C'210,100,100');
-      ry=TcRow("SZ",x,ry,"Range Size: "+(range?StringFormat("%.3f (%.2f%%)",high-low,(high-low)/high*100):"--"),8,C'140,158,185');
-      ry=TcRow("TRD",x,ry,"Buy Trades: "+(historyReady?IntegerToString(buys):"--")+" | Sell Trades: "+(historyReady?IntegerToString(sells):"--"),8,C'120,210,150');
-      ry=TcRow("POS",x,ry,!tcRecoveryReady?"Recovery: history wait":!started?"Awaiting new range":forming?"Range forming":range?"Range locked":"Range unavailable",8,C'120,210,150');
-      ry=TcRow("STOP",x,ry,(position?direction:pending?"PENDING":"FLAT")+" | SL "+(stop>0?DoubleToString(stop,_Digits):"--"),8,C'210,100,100');
+      ry=TcRow("HI",x,ry,"Range High: "+(range?DoubleToString(high,_Digits):"--"),8,CLR_TEXT_POS);
+      ry=TcRow("LO",x,ry,"Range Low: "+(range?DoubleToString(low,_Digits):"--"),8,CLR_TEXT_NEG);
+      ry=TcRow("SZ",x,ry,"Range Size: "+(range?StringFormat("%.3f (%.2f%%)",high-low,(high-low)/high*100):"--"),8,CLR_TEXT_MUTED);
+      ry=TcRow("TRD",x,ry,"Buy Trades: "+(historyReady?IntegerToString(buys):"--")+" | Sell Trades: "+(historyReady?IntegerToString(sells):"--"),8,CLR_TEXT_POS);
+      ry=TcRow("POS",x,ry,!tcRecoveryReady?"Recovery: history wait":!started?"Awaiting new range":forming?"Range forming":range?"Range locked":"Range unavailable",8,CLR_TEXT_POS);
+      ry=TcRow("STOP",x,ry,(position?direction:pending?"PENDING":"FLAT")+" | SL "+(stop>0?DoubleToString(stop,_Digits):"--"),8,CLR_TEXT_NEG);
       string risk=RiskMoney>0?StringFormat("$%.2f",AccountInfoDouble(ACCOUNT_BALANCE)*BrakeRF(S1)):StringFormat("%.2f%%",BrakeRF(S1)*100);
-      ry=TcRow("RISK",x,ry,"Risk: "+risk+" | Exit 12:00 PM",8,C'140,200,240');
+      ry=TcRow("RISK",x,ry,"Risk: "+risk+" | Exit 12:00 PM",8,CLR_TEXT_INFO);
       int n=MathMin(BrakeN,ArraySize(S1.closedR));double sum=0;
       for(int i=ArraySize(S1.closedR)-n;i<ArraySize(S1.closedR);i++)sum+=S1.closedR[i];
-      ry=TcRow("BRAKE",x,ry,StringFormat("Brake %s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,C'190,180,120');
+      ry=TcRow("BRAKE",x,ry,StringFormat("Brake %s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,CLR_TEXT_WARN);
       string news=NewsGuardStatus();
-      ry=TcRow("NEWS",x,ry,"News guard " + news,8,NewsGuardEntryBlocked()?C'200,70,70':C'120,210,150');
+      ry=TcRow("NEWS",x,ry,"News guard " + news,8,NewsGuardEntryBlocked()?CLR_TEXT_NEG:CLR_TEXT_POS);
       tcPanelH=ry-y+2;
    }
    int titleW=TcWidth("Tokyo Coil | "+_Symbol,9)+44;

@@ -23,14 +23,45 @@ int     g_gradientWidth = 0;
 int     g_gradientHeight = 0;
 color   g_gradientColor = clrNONE;
 
-// Colors matching VaultBreak / Wayward theme
-color CLR_PANEL_BG      = C'15,20,30';
-color CLR_PANEL_BORDER  = C'40,55,80';
-color CLR_TEXT_TITLE    = C'239,159,39';  // Orange
-color CLR_TEXT_BODY     = C'218,229,242'; // Light Blue-Gray
-color CLR_TEXT_MUTED    = C'124,138,160'; // Gray-Blue
-color CLR_TEXT_POS      = C'93,202,165';  // Green/Teal
-color CLR_TEXT_NEG      = C'226,75,74';   // Red
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| One input repaints every panel object. DARK is the sleeve default;|
+//| LIGHT is the dim-light card used on pale chart backgrounds.       |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_PANEL_BG      = C'18,22,28';    // header band
+color CLR_PANEL_CARD    = clrBlack;       // body card
+color CLR_PANEL_BORDER  = C'52,68,92';
+color CLR_SHADOW2       = C'6,6,6';
+color CLR_SHADOW1       = C'12,12,12';
+color CLR_TEXT_TITLE    = C'239,159,39';
+color CLR_TEXT_BODY     = C'190,210,236';
+color CLR_TEXT_MUTED    = C'140,158,185';
+color CLR_TEXT_POS      = C'93,202,165';
+color CLR_TEXT_NEG      = C'226,75,74';
+
+void PanelThemeApply() {
+    bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+    CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+    CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+    CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+    CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+    CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+    CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+    CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+    CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+    CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+    CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+}
 
 //+------------------------------------------------------------------+
 //| Color Interpolation for Gradient Steps                           |
@@ -71,7 +102,7 @@ void DrawGradientBackground() {
 
     if (chartWidth <= 0 || chartHeight <= 0) return;
 
-    string canvasName = "GoldX9_GradientBg";
+    string canvasName = X9PFX() + "GradientBg";
     if (ObjectFind(0, canvasName) >= 0 && chartWidth == g_gradientWidth &&
         chartHeight == g_gradientHeight && GradientEndColor == g_gradientColor) return;
     if (ObjectFind(0, canvasName) < 0) {
@@ -103,7 +134,7 @@ void DrawGradientBackground() {
 
 void DeleteGradientBackground() {
     g_gradientCanvas.Destroy();
-    ObjectDelete(0, "GoldX9_GradientBg");
+    ObjectDelete(0, X9PFX() + "GradientBg");
     g_gradientWidth = 0;
     g_gradientHeight = 0;
     g_gradientColor = clrNONE;
@@ -136,14 +167,18 @@ void CreatePanelLabel(string name, int x, int y, string text, int fontSize, colo
         ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
         ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
         ObjectSetInteger(0, name, OBJPROP_BACK, false);
-        ObjectSetString(0, name, OBJPROP_FONT, "Segoe UI");
+        ObjectSetString(0, name, OBJPROP_FONT, "Segoe UI Semibold");
     }
     ObjectSetInteger(0, name, OBJPROP_XDISTANCE, x);
     ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
     ObjectSetString(0, name, OBJPROP_TEXT, text);
     ObjectSetInteger(0, name, OBJPROP_FONTSIZE, fontSize);
     ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+    ObjectSetString(0, name, OBJPROP_TOOLTIP, text);   // a narrow cell is still readable on hover
 }
+
+// Single source of truth for this EA's object namespace.
+string X9PFX() { return "GoldX9_"; }
 
 int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
 {
@@ -155,13 +190,27 @@ int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize 
 int PanelTextWidth(string text, int fontSize) {
     uint width = 0;
     uint height = 0;
-    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-    if (!TextSetFont("Segoe UI", fontSize) || !TextGetSize(text, width, height) || width == 0)
+    // TextSetFont wants tenths of a point as a negative size; a positive value is read as a
+    // height in pixels and measures roughly half the run OBJPROP_FONTSIZE actually paints.
+    if (!TextSetFont("Segoe UI Semibold", -fontSize * 10) || !TextGetSize(text, width, height) || width == 0)
         return PanelDpi(StringLen(text) * fontSize);
-    // Points, the same unit as OBJPROP_FONTSIZE, but TextGetSize under-reports on a scaled
-    // display: the painted run is wider than the measured box, so keep a char-count floor.
-    int estimate = PanelDpi(StringLen(text) * fontSize * 95 / 100);
-    return (int)MathMax((int)width, estimate);
+    return PanelDpi((int)width) + 2;   // TextGetSize is exact now; 2 px covers glyph overhang only
+}
+
+// Labels report OBJPROP_XSIZE only after MT5 has laid the text out, which happens after the
+// frame is built, so each pass caches what it learned and the next pass fits from that.
+void PanelAccLabel(string name, int slot, int &right, int &bottom) {
+    static long wCache[80], hCache[80];
+    if (slot < 0 || slot >= 80) return;
+    long w = ObjectGetInteger(0, name, OBJPROP_XSIZE);
+    long h = ObjectGetInteger(0, name, OBJPROP_YSIZE);
+    if (w > 0 && h > 0) { wCache[slot] = w; hCache[slot] = h; }
+    else { w = wCache[slot]; h = hCache[slot]; }
+    if (w <= 0 || h <= 0) return;
+    long lx = ObjectGetInteger(0, name, OBJPROP_XDISTANCE);
+    long ly = ObjectGetInteger(0, name, OBJPROP_YDISTANCE);
+    if (lx + w > right)  right  = (int)(lx + w);
+    if (ly + h > bottom) bottom = (int)(ly + h);
 }
 
 void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
@@ -179,8 +228,8 @@ void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
     ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
     ObjectSetInteger(0, name, OBJPROP_XSIZE, w);
     ObjectSetInteger(0, name, OBJPROP_YSIZE, h);
-    ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 10);
-    ObjectSetInteger(0, name, OBJPROP_COLOR, CLR_TEXT_TITLE);
+    ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 12);
+    ObjectSetInteger(0, name, OBJPROP_COLOR, CLR_TEXT_BODY);
     ObjectSetInteger(0, name, OBJPROP_BGCOLOR, CLR_PANEL_BG);
     ObjectSetInteger(0, name, OBJPROP_BORDER_COLOR, CLR_PANEL_BORDER);
     ObjectSetString(0, name, OBJPROP_TEXT, text);
@@ -188,8 +237,8 @@ void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
 
 void PollX9PanelButton() {
     // Visual Tester does not reliably deliver EA OnChartEvent callbacks.
-    if (ObjectGetInteger(0, "GoldX9_PanelToggle", OBJPROP_STATE) != 0) {
-        ObjectSetInteger(0, "GoldX9_PanelToggle", OBJPROP_STATE, false);
+    if (ObjectGetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE) != 0) {
+        ObjectSetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE, false);
         g_panelCollapsed = !g_panelCollapsed;
         g_lastVisualRefreshMs = 0;
     }
@@ -220,11 +269,33 @@ void RestorePanelLayering() {
 }
 
 void RestackPanelObjects() {
-    ObjectsDeleteAll(0, "GoldX9_Row_");
-    ObjectDelete(0, "GoldX9_Header");
-    ObjectDelete(0, "GoldX9_PanelToggle");
-    ObjectDelete(0, "GoldX9_PanelBg");
+    ObjectsDeleteAll(0, X9PFX() + "Row_");
+    ObjectDelete(0, X9PFX() + "Rule");
+    ObjectDelete(0, X9PFX() + "SHD2");
+    ObjectDelete(0, X9PFX() + "SHD1");
+    ObjectDelete(0, X9PFX() + "BG");
+    ObjectDelete(0, X9PFX() + "HDR");
+    ObjectDelete(0, X9PFX() + "HAIR");
+    ObjectDelete(0, X9PFX() + "Header");
+    ObjectDelete(0, X9PFX() + "PanelToggle");
     g_panelRestack = false;
+}
+
+//+------------------------------------------------------------------+
+//| Panel chrome: shadow pair, black card, header band, hairline      |
+//| Same construction the other sleeves draw, so all 15 panels match. |
+//+------------------------------------------------------------------+
+void X9PanelFrame(int x, int y, int w, int h) {
+    CreatePanelRect(X9PFX() + "SHD2", x + 5, y + 5, w, h, CLR_SHADOW2, CLR_SHADOW2);
+    CreatePanelRect(X9PFX() + "SHD1", x + 2, y + 2, w, h, CLR_SHADOW1, CLR_SHADOW1);
+    CreatePanelRect(X9PFX() + "BG",   x,     y,     w, h, CLR_PANEL_CARD, CLR_PANEL_BORDER);
+    CreatePanelRect(X9PFX() + "HDR",  x,     y,     w, 32, CLR_PANEL_BG, CLR_PANEL_BORDER);
+    CreatePanelRect(X9PFX() + "HAIR", x,     y + 32, w, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
+}
+
+void X9PanelTitle(int x, int y, int w, string text) {
+    CreatePanelLabel(X9PFX() + "Header", x + 8, y + 8, text, 9, CLR_TEXT_BODY);
+    CreatePanelButton(X9PFX() + "PanelToggle", x + w - 29, y + 5, 22, 22, g_panelCollapsed ? "+" : "-");
 }
 
 //+------------------------------------------------------------------+
@@ -232,6 +303,7 @@ void RestackPanelObjects() {
 //+------------------------------------------------------------------+
 void RenderInfoPanel() {
     if (!ShowInfoPanel || !X9VisualMode()) return;
+    PanelThemeApply();
     PollX9PanelButton();
     EnablePanelLayering();
 
@@ -246,21 +318,28 @@ void RenderInfoPanel() {
     if (restack) RestackPanelObjects();
     int x = 15, y = 15;
     int bodyFont = (chartWidth < 500) ? 8 : 9;
-    int titleFont = (chartWidth < 500) ? 9 : 10;
-    int rowHeight = PanelDpi(20);
+    int rowHeight = PanelDpi(bodyFont * 2 + 2);
 
-    // Collapsed the frame is exactly the name plus the toggle; expanded it grows to the widest
+    // Collapsed the frame is exactly the title plus the toggle; expanded it grows to the widest
     // body line and no further, so it never sits wider than its own contents.
-    string titleText = "GOLD X9 v6.3";
-    int titleWidth = PanelTextWidth(titleText, titleFont) + 10 + 30;
-    string headerText = titleText + " | PORTFOLIO";
+    string headerText = "Gold X9 | " + _Symbol;
+    int titleWidth = PanelTextWidth(headerText, 9) + 8 + 29 + 8;
     int panelWidth = titleWidth;
 
     if (g_panelCollapsed) {
-        CreatePanelRect("GoldX9_PanelBg", x, y, titleWidth, 32, CLR_PANEL_BG, CLR_PANEL_BORDER);
-        CreatePanelLabel("GoldX9_Header", x + 10, y + 6, titleText, titleFont, CLR_TEXT_TITLE);
-        CreatePanelButton("GoldX9_PanelToggle", x + titleWidth - 38, y + 4, 28, 24, "+");
-        ObjectsDeleteAll(0, "GoldX9_Row_");
+        ObjectsDeleteAll(0, X9PFX() + "Row_");
+    ObjectDelete(0, X9PFX() + "Rule");
+        X9PanelFrame(x, y, titleWidth, 32);
+        X9PanelTitle(x, y, titleWidth, headerText);
+        // The drawn header is wider than the measured one on scaled screens; the label's own
+        // extent is authoritative, so re-fit the frame and slide the toggle clear of it.
+        int cr = 0, cb = 0;
+        PanelAccLabel(X9PFX() + "Header", 0, cr, cb);
+        if (cr > 0) {
+            titleWidth = MathMax(titleWidth, (cr - x - 8) + 8 + 29 + 8);
+            X9PanelFrame(x, y, titleWidth, 32);
+            X9PanelTitle(x, y, titleWidth, headerText);
+        }
         ChartRedraw(0);
         return;
     }
@@ -349,81 +428,135 @@ void RenderInfoPanel() {
             lineColors[lineCount++] = rawColors[i];
         }
     }
-    for (int i = 0; i < lineCount; i++) panelWidth = MathMax(panelWidth, PanelTextWidth(lines[i], bodyFont) + 20);
+    for (int i = 0; i < lineCount; i++) panelWidth = MathMax(panelWidth, PanelTextWidth(lines[i], bodyFont) + 16);
 
-    string headings[5] = {"Strategy", "Magic", "Exits", "Win %", "Net P/L"};
-    string table[9][5];
+    // Strategy grid: one row per strategy. A narrow chart drops whole columns by priority
+    // instead of splitting every record across two lines. The Magic column stays: it is how
+    // the user tells which strategy is actually trading on the account.
+    string headings[5]   = {"#", "Magic", "Trades", "Win", "Net"};
+    bool   rightAlign[5] = {false, true, true, true, true};
+    string cells[45];
+    for (int i = 0; i < 9; i++) {
+        bool traded = (stratTrades[i] > 0);
+        cells[i * 5 + 0] = "S" + IntegerToString(i + 1);
+        cells[i * 5 + 1] = IntegerToString(InpMagic + i + 1);
+        cells[i * 5 + 2] = IntegerToString(stratTrades[i]);
+        cells[i * 5 + 3] = traded ? StringFormat("%.0f%%", (double)stratWins[i] / stratTrades[i] * 100.0) : "-";
+        cells[i * 5 + 4] = traded ? StringFormat("%s%.2f", accountCurrency, stratPL[i]) : "-";
+    }
     int columnWidths[5] = {0};
     for (int c = 0; c < 5; c++) columnWidths[c] = PanelTextWidth(headings[c], bodyFont);
-    for (int i = 0; i < 9; i++) {
-        int magic = InpMagic + i + 1;
-        double winRate = (stratTrades[i] > 0) ? ((double)stratWins[i] / stratTrades[i] * 100.0) : 0.0;
-        table[i][0] = "Strategy " + IntegerToString(i + 1);
-        table[i][1] = IntegerToString(magic);
-        table[i][2] = IntegerToString(stratTrades[i]);
-        table[i][3] = StringFormat("%.1f%%", winRate);
-        table[i][4] = StringFormat("%s%.2f", accountCurrency, stratPL[i]);
-        for (int c = 0; c < 5; c++) columnWidths[c] = MathMax(columnWidths[c], PanelTextWidth(table[i][c], bodyFont));
-    }
-    int tableWidth = 48;
-    for (int c = 0; c < 5; c++) tableWidth += columnWidths[c];
-    bool compactTable = tableWidth + 20 > chartWidth - 2 * x;
-    if (!compactTable) panelWidth = MathMax(panelWidth, tableWidth + 20);
-    else {
-        for (int i = 0; i < 9; i++) {
-            panelWidth = MathMax(panelWidth, PanelTextWidth(table[i][0] + " | Magic " + table[i][1], bodyFont) + 20);
-            panelWidth = MathMax(panelWidth, PanelTextWidth("Exits: " + table[i][2] + " | Win: " + table[i][3] + " | P/L: " + table[i][4], bodyFont) + 20);
-        }
-    }
+    for (int i = 0; i < 9; i++)
+        for (int c = 0; c < 5; c++)
+            columnWidths[c] = MathMax(columnWidths[c], PanelTextWidth(cells[i * 5 + c], bodyFont));
 
-    panelWidth = MathMax(panelWidth, PanelTextWidth(headerText, titleFont) + 44);
+    // Drop order: Magic, Trades, Win, index. Net P/L and the index survive last.
+    int dropOrder[5] = {1, 2, 3, 0, 4};
+    bool dropped[5];
+    ArrayInitialize(dropped, false);
+    int tableWidth = 0, visibleColumns = 0;
+    for (int pass = 0; pass < 5; pass++) {
+        tableWidth = 0; visibleColumns = 0;
+        for (int c = 0; c < 5; c++) if (!dropped[c]) { tableWidth += columnWidths[c]; visibleColumns++; }
+        tableWidth += (visibleColumns - 1) * 10;
+        if (tableWidth <= chartWidth - 2 * x - 16 || visibleColumns <= 3) break;
+        int victim = dropOrder[pass];
+        if (!dropped[victim]) dropped[victim] = true;
+    }
+    panelWidth = MathMax(panelWidth, tableWidth + 16);
+
+    panelWidth = MathMax(panelWidth, titleWidth);
     if (panelWidth > chartWidth - 2 * x) panelWidth = chartWidth - 2 * x;
-    if (panelWidth < PanelTextWidth(titleText, titleFont) + 40) panelWidth = PanelTextWidth(titleText, titleFont) + 40;
-    if (PanelTextWidth(titleText + " | INSTITUTIONAL PORTFOLIO", titleFont) + 44 <= panelWidth)
-        headerText = titleText + " | INSTITUTIONAL PORTFOLIO";
-    int panelHeight = 32 + lineCount * rowHeight + 6 + (compactTable ? 18 : 10) * rowHeight + 10;
-    CreatePanelRect("GoldX9_PanelBg", x, y, panelWidth, panelHeight, CLR_PANEL_BG, CLR_PANEL_BORDER);
-    CreatePanelLabel("GoldX9_Header", x + 10, y + 6, headerText, titleFont, CLR_TEXT_TITLE);
-    CreatePanelButton("GoldX9_PanelToggle", x + panelWidth - 36, y + 4, 28, 24, "-");
-    int currY = y + 32;
+    int gridGap = 10;
+    int panelHeight = 40 + lineCount * rowHeight + gridGap + 10 * rowHeight + 8;
+    X9PanelFrame(x, y, panelWidth, panelHeight);
+    X9PanelTitle(x, y, panelWidth, headerText);
+    int currY = y + 40;
     int row = 0;
     for (int i = 0; i < lineCount; i++) {
-        CreatePanelLabel("GoldX9_Row_" + IntegerToString(row++), x + 10, currY, lines[i], bodyFont, lineColors[i]);
+        CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), x + 8, currY, lines[i], bodyFont, lineColors[i]);
         currY += rowHeight;
     }
-    currY += 6;
-    if (!compactTable) {
-        int currX = x + 10;
-        for (int c = 0; c < 5; c++) {
-            CreatePanelLabel("GoldX9_Row_" + IntegerToString(row++), currX, currY, headings[c], bodyFont, CLR_TEXT_MUTED);
-            currX += columnWidths[c] + 12;
-        }
-        currY += rowHeight;
+
+    // Fit the frame to what the account lines actually paint. PanelTextWidth under-reports on a
+    // scaled display, so the drawn label extents decide the outer width and height. The grid is
+    // laid out afterwards against that finished width.
+    int fitRight = 0, fitBottom = 0, hdrRight = 0, hdrBottom = 0;
+    PanelAccLabel(X9PFX() + "Header", 0, hdrRight, hdrBottom);
+    for (int i = 0; i < row; i++) PanelAccLabel(X9PFX() + "Row_" + IntegerToString(i), i + 1, fitRight, fitBottom);
+    if (fitRight > 0 && fitBottom > 0) {
+        panelWidth  = MathMax(panelWidth,  (fitRight - x) + 8);
+        panelWidth  = MathMax(panelWidth,  (hdrRight - x) + 8 + 29 + 8);
+        panelHeight = MathMax(panelHeight, (fitBottom - y) + 8);
+        if (panelWidth > chartWidth - 2 * x) panelWidth = chartWidth - 2 * x;
+        X9PanelFrame(x, y, panelWidth, panelHeight);
+        X9PanelTitle(x, y, panelWidth, headerText);
     }
+
+    // Grid: quiet header and neutral activity columns keep strategy identity and Net P/L
+    // as the two strongest scan targets. Columns stretch to the panel's inner right edge.
+    int visCol[5], colLeft[5], visible = 0;
+    for (int c = 0; c < 5; c++) {
+        if (dropped[c]) continue;
+        visCol[visible++] = c;
+    }
+    // Two groups. Identity (strategy + magic) hugs the left edge, the metric block
+    // (trades, win%, net) hugs the right edge, and the slack collapses into one gutter
+    // between them. A row then reads as a single record instead of four scattered pieces.
+    int gapPx = 10;
+    int idCount = 0, mCount = 0, idWidth = 0, mWidth = 0;
+    for (int k = 0; k < visible; k++) {
+        int c = visCol[k];
+        if (c <= 1) { idCount++; idWidth += columnWidths[c]; }
+        else        { mCount++;  mWidth  += columnWidths[c]; }
+    }
+    int rightEdge = x + panelWidth - 8;
+    int metricLeft = rightEdge - mWidth - (mCount - 1) * gapPx;
+    int idEnd = x + 8 + idWidth + (idCount > 0 ? (idCount - 1) * gapPx : 0);
+    int gutter = MathMax(gapPx, metricLeft - idEnd);
+    int cursor = x + 8;
+    for (int k = 0; k < visible; k++) {
+        int c = visCol[k];
+        if (c > 1 && (k == 0 || visCol[k - 1] <= 1)) cursor = idEnd + gutter;
+        colLeft[k] = cursor;
+        cursor += columnWidths[c] + gapPx;
+    }
+    currY += gridGap;
+    for (int k = 0; k < visible; k++) {
+        int c = visCol[k];
+        int hw = PanelTextWidth(headings[c], bodyFont);
+        int hx = (c == 0 || !rightAlign[c]) ? colLeft[k] : colLeft[k] + columnWidths[c] - hw;
+        CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), hx, currY, headings[c], bodyFont, CLR_TEXT_TITLE);
+    }
+    currY += rowHeight;
     for (int i = 0; i < 9; i++) {
-        color rowClr = (stratPL[i] > 0.0) ? CLR_TEXT_POS : ((stratPL[i] < 0.0) ? CLR_TEXT_NEG : CLR_TEXT_BODY);
-        if (compactTable) {
-            CreatePanelLabel("GoldX9_Row_" + IntegerToString(row++), x + 10, currY, table[i][0] + " | Magic " + table[i][1], bodyFont, CLR_TEXT_BODY);
-            currY += rowHeight;
-            CreatePanelLabel("GoldX9_Row_" + IntegerToString(row++), x + 10, currY, "Exits: " + table[i][2] + " | Win: " + table[i][3] + " | P/L: " + table[i][4], bodyFont, rowClr);
-        } else {
-            int currX = x + 10;
-            for (int c = 0; c < 5; c++) {
-                CreatePanelLabel("GoldX9_Row_" + IntegerToString(row++), currX, currY, table[i][c], bodyFont, rowClr);
-                currX += columnWidths[c] + 12;
-            }
+        bool active = (stratTrades[i] > 0);
+        color netClr = !active ? CLR_TEXT_MUTED
+                      : (stratPL[i] > 0.0 ? CLR_TEXT_POS : (stratPL[i] < 0.0 ? CLR_TEXT_NEG : CLR_TEXT_BODY));
+        for (int k = 0; k < visible; k++) {
+            int c = visCol[k];
+            int index = i * 5 + c;
+            int cw = PanelTextWidth(cells[index], bodyFont);
+            int px = (c == 0 || !rightAlign[c]) ? colLeft[k] : colLeft[k] + columnWidths[c] - cw;
+            color cellClr = (c == 0) ? CLR_TEXT_BODY : ((c == 4) ? netClr : (active ? CLR_TEXT_BODY : CLR_TEXT_MUTED));
+            CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), px, currY, cells[index], bodyFont, cellClr);
         }
         currY += rowHeight;
     }
-    for (int i = row; i < 64; i++) ObjectDelete(0, "GoldX9_Row_" + IntegerToString(i));
+    for (int i = row; i < 64; i++) ObjectDelete(0, X9PFX() + "Row_" + IntegerToString(i));
     ChartRedraw(0);
 }
 
 void DeleteInfoPanel() {
-    ObjectsDeleteAll(0, "GoldX9_Row_");
-    ObjectDelete(0, "GoldX9_Header");
-    ObjectDelete(0, "GoldX9_PanelToggle");
-    ObjectDelete(0, "GoldX9_PanelBg");
+    ObjectsDeleteAll(0, X9PFX() + "Row_");
+    ObjectDelete(0, X9PFX() + "Rule");
+    ObjectDelete(0, X9PFX() + "SHD2");
+    ObjectDelete(0, X9PFX() + "SHD1");
+    ObjectDelete(0, X9PFX() + "BG");
+    ObjectDelete(0, X9PFX() + "HDR");
+    ObjectDelete(0, X9PFX() + "HAIR");
+    ObjectDelete(0, X9PFX() + "Header");
+    ObjectDelete(0, X9PFX() + "PanelToggle");
     g_panelRestack = false;
     RestorePanelLayering();
 }
@@ -433,8 +566,8 @@ void DeleteInfoPanel() {
 //+------------------------------------------------------------------+
 void ProcessVisualChartEvent(const int id, const long& lparam, const double& dparam, const string& sparam) {
     if (id == CHARTEVENT_OBJECT_CLICK) {
-        if (sparam == "GoldX9_PanelToggle" || sparam == "GoldX9_Header" || sparam == "GoldX9_PanelBg") {
-            ObjectSetInteger(0, "GoldX9_PanelToggle", OBJPROP_STATE, false);
+        if (sparam == X9PFX() + "PanelToggle") {
+            ObjectSetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE, false);
             g_panelCollapsed = !g_panelCollapsed;
             g_lastVisualRefreshMs = 0; // Force immediate redraw
             RenderInfoPanel();
@@ -445,7 +578,7 @@ void ProcessVisualChartEvent(const int id, const long& lparam, const double& dpa
         RenderInfoPanel();
     } else if (id == CHARTEVENT_OBJECT_CREATE) {
         // Anything drawn after the panel paints above it; queue a panel rebuild.
-        if (StringFind(sparam, "GoldX9_") != 0) {
+        if (StringFind(sparam, X9PFX() + "") != 0) {
             g_panelRestack = true;
             g_lastVisualRefreshMs = 0;
             RenderInfoPanel();

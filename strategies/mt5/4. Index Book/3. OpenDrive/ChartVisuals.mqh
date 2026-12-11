@@ -8,7 +8,70 @@
 const string ODPFX = "ODP_";
 const int    OD_PX = 10, OD_PY = 20, OD_PW = 210, OD_PH = 220, OD_HH = 32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int    PANEL_MAX_WIDTH = 252, PANEL_PAD = 9;
+const int    PANEL_PAD = 9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 int    g_panelW = OD_PW, g_panelH = OD_PH, g_panelContentW = 0;
 bool   g_panelMeasureOk = true;
 string g_panelEmitted[];
@@ -85,7 +148,7 @@ int OD_TextWidth(string text, int fs)
    if(!g_panelMeasureOk) return -1;
    uint w = 0, h = 0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold", fs) || !TextGetSize(text, w, h) || w == 0)
+   if(!TextSetFont("Segoe UI Semibold", -fs * 10) || !TextGetSize(text, w, h) || w == 0)
    {
       g_panelMeasureOk = false;
       return -1;
@@ -95,8 +158,8 @@ int OD_TextWidth(string text, int fs)
 int OD_Width(string text, int fs)
 {
    int w = OD_TextWidth(text, fs);
-   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
 void OD_Push(string &lines[], string text)
 {
@@ -107,7 +170,7 @@ void OD_Push(string &lines[], string text)
 int OD_Wrap(string text, int fs, string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines, 0);
-   int limit = PANEL_MAX_WIDTH - 2 * PANEL_PAD;
+   int limit=PanelWrapLimit(OD_PX,PANEL_PAD);
    string words[];
    int n = StringSplit(text, (ushort)' ', words);
    if(n <= 0) { OD_Push(lines, text); return 1; }
@@ -158,20 +221,21 @@ void OD_DropRows()
 }
 void RenderHUDShell()
 {
+    PanelThemeApply();
    if(!ShowPanel) return;
    if(MQLInfoInteger(MQL_TESTER) && !MQLInfoInteger(MQL_VISUAL_MODE)) return;
 
    int height = g_panelCollapsed ? OD_HH : g_panelH;
 
    // Layered drop shadows and dark glass background
-   OD_Rect(ODPFX+"SHD2", OD_PX+5, OD_PY+5, g_panelW, height, C'6,6,6',    C'6,6,6');
-   OD_Rect(ODPFX+"SHD1", OD_PX+2, OD_PY+2, g_panelW, height, C'12,12,12', C'12,12,12');
-   OD_Rect(ODPFX+"BG",   OD_PX,   OD_PY,   g_panelW, height, clrBlack,    C'52,68,92');
-   OD_Rect(ODPFX+"HDR",  OD_PX,   OD_PY,   g_panelW, OD_HH,  C'18,22,28', C'52,68,92');
-   OD_Rect(ODPFX+"HAIR", OD_PX,   OD_PY+OD_HH, g_panelW, 1,  C'52,68,92', C'52,68,92');
+   OD_Rect(ODPFX+"SHD2", OD_PX+5, OD_PY+5, g_panelW, height, CLR_SHADOW2,    CLR_SHADOW2);
+   OD_Rect(ODPFX+"SHD1", OD_PX+2, OD_PY+2, g_panelW, height, CLR_SHADOW1, CLR_SHADOW1);
+   OD_Rect(ODPFX+"BG",   OD_PX,   OD_PY,   g_panelW, height, CLR_PANEL_CARD,    CLR_PANEL_BORDER);
+   OD_Rect(ODPFX+"HDR",  OD_PX,   OD_PY,   g_panelW, OD_HH,  CLR_PANEL_BG, CLR_PANEL_BORDER);
+   OD_Rect(ODPFX+"HAIR", OD_PX,   OD_PY+OD_HH, g_panelW, 1,  CLR_PANEL_BORDER, CLR_PANEL_BORDER);
 
    // Brand Title
-   OD_Lbl(ODPFX+"TTL",   OD_PX+8, OD_PY+8, "OpenDrive — NQ 9:30", 9, C'190,210,236');
+   OD_Lbl(ODPFX+"TTL",   OD_PX+8, OD_PY+8, "OpenDrive — NQ 9:30", 9, CLR_TEXT_BODY);
 
    // Collapse / Expand Button
    string btnName = ODPFX + "BTN";
@@ -187,9 +251,9 @@ void RenderHUDShell()
    ObjectSetInteger(0, btnName, OBJPROP_XSIZE,     22);
    ObjectSetInteger(0, btnName, OBJPROP_YSIZE,     22);
    ObjectSetInteger(0, btnName, OBJPROP_FONTSIZE,  12);
-   ObjectSetInteger(0, btnName, OBJPROP_COLOR,     (long)C'190,210,236');
-   ObjectSetInteger(0, btnName, OBJPROP_BGCOLOR,   (long)C'18,22,28');
-   ObjectSetInteger(0, btnName, OBJPROP_BORDER_COLOR, (long)C'52,68,92');
+   ObjectSetInteger(0, btnName, OBJPROP_COLOR,     (long)CLR_TEXT_BODY);
+   ObjectSetInteger(0, btnName, OBJPROP_BGCOLOR,   (long)CLR_PANEL_BG);
+   ObjectSetInteger(0, btnName, OBJPROP_BORDER_COLOR, (long)CLR_PANEL_BORDER);
    ObjectSetInteger(0, btnName, OBJPROP_STATE,     false);
    ObjectSetInteger(0, btnName, OBJPROP_ZORDER,    10002);
    ObjectSetString(0,  btnName, OBJPROP_TEXT,      g_panelCollapsed ? "+" : "-");
@@ -217,11 +281,11 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
 
       // Row 1: NY Clock
       string nyClockStr = "NY: " + TimeToString(nyTime, TIME_MINUTES|TIME_SECONDS) + " [" + TimeToString(serverTime, TIME_MINUTES|TIME_SECONDS) + " srv]";
-      y = OD_Row("SRV", nyClockStr, 8, C'140,158,185', y);
+      y = OD_Row("SRV", nyClockStr, 8, CLR_TEXT_MUTED, y);
 
       // Row 2: EMA Level
       string emaStr = StringFormat("EMA %d: %s", EmaPeriod, emaValue > 0.0 ? DoubleToString(emaValue, _Digits) : "--");
-      y = OD_Row("EMA", emaStr, 8, C'120,210,150', y);
+      y = OD_Row("EMA", emaStr, 8, CLR_TEXT_POS, y);
 
       // Row 3: Signal Conviction / Risk Tier
       string strTier;
@@ -234,14 +298,14 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
       {
          strTier = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Sizing: Dynamic (Prop Firm)" : "Sizing: Static (Live)";
       }
-      y = OD_Row("STR", strTier, 8, C'210,100,100', y);
+      y = OD_Row("STR", strTier, 8, CLR_TEXT_NEG, y);
 
       // Row 4: ATR and Stop Size
       string atrStr = StringFormat("ATR(%d): %s (SL x%.1f)", AtrPeriod, currentATR > 0.0 ? DoubleToString(currentATR, _Digits) : "--", StopATR);
-      y = OD_Row("ATR", atrStr, 8, C'140,158,185', y);
+      y = OD_Row("ATR", atrStr, 8, CLR_TEXT_MUTED, y);
 
       // Row 5: Daily Trades
-      y = OD_Row("TRD", StringFormat("Trades Today: Long %d | Short %d", g_dayBuyCount, g_daySellCount), 8, C'140,158,185', y);
+      y = OD_Row("TRD", StringFormat("Trades Today: Long %d | Short %d", g_dayBuyCount, g_daySellCount), 8, CLR_TEXT_MUTED, y);
 
       // Row 6: Position & R-Multiple
       string posText;
@@ -258,7 +322,7 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
       {
          posText = "Status: " + (g_recoveryReason != "" ? g_recoveryReason : g_lastStatusText);
       }
-      y = OD_Row("STAT", posText, 8, C'140,200,240', y);
+      y = OD_Row("STAT", posText, 8, CLR_TEXT_INFO, y);
 
       // Row 7: Trailing Stop Status
       string trailStr;
@@ -270,7 +334,7 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
       {
          trailStr = StringFormat("Trail: 3.0 ATR after +%.2f ATR", ActivateATR);
       }
-      y = OD_Row("TRL", trailStr, 8, C'190,180,120', y);
+      y = OD_Row("TRL", trailStr, 8, CLR_TEXT_WARN, y);
 
       // Row 8: Current Stop Loss distance in points / %
       string slStr = "--";
@@ -285,18 +349,17 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
          double pts = (StopATR * currentATR) / _Point;
          slStr = StringFormat("Planned SL: -%.0f pts", pts);
       }
-      y = OD_Row("SL", slStr, 8, C'200,70,70', y);
+      y = OD_Row("SL", slStr, 8, CLR_TEXT_NEG, y);
 
       // Row 9: canonical news status (no legacy BE or per-EA feed state).
       string newsStr = "News: " + NewsGuardStatus();
-      color newsColor = NewsGuardEntryBlocked() ? C'255,100,100' : C'140,158,185';
+      color newsColor = NewsGuardEntryBlocked() ? CLR_TEXT_NEG : CLR_TEXT_MUTED;
       y = OD_Row("NEWS", newsStr, 8, newsColor, y);
 
       g_panelH = y - OD_PY + 2;
    }
    int titleW = OD_Width("OpenDrive NQ 9:30", 9) + 44;
-   g_panelW = (int)(g_panelCollapsed ? titleW
-      : (int)MathMin(PANEL_MAX_WIDTH, (int)MathMax(titleW, g_panelContentW + 2 * PANEL_PAD)));
+   g_panelW=(int)(g_panelCollapsed ? titleW : PanelFitWidth(OD_PX,g_panelContentW,PANEL_PAD,titleW));
    RenderHUDShell();
    OD_DropRows();
 }

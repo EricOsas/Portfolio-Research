@@ -86,7 +86,70 @@ void VBInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_PAD=9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 bool vbPanelCollapsed=false,vbPanelRestack=false;
 bool vbPanelMeasureOk=true;
 int vbPanelWidth=PW,vbPanelHeight=PH,vbPanelContentWidth=0;
@@ -108,7 +171,7 @@ int VBPanelTextWidth(string text,int fs)
    if(!vbPanelMeasureOk) return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   if(!TextSetFont("Segoe UI Semibold", -fs * 10) || !TextGetSize(text,w,h) || w==0)
    {
       vbPanelMeasureOk=false;
       return -1;
@@ -118,8 +181,8 @@ int VBPanelTextWidth(string text,int fs)
 int VBPanelWidth(string text,int fs)
 {
    int w=VBPanelTextWidth(text,fs);
-   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
 void VBPanelPush(string &lines[],string text)
 {
@@ -130,7 +193,7 @@ void VBPanelPush(string &lines[],string text)
 int VBPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   int limit=PanelWrapLimit(PX,PANEL_PAD);
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){VBPanelPush(lines,text);return 1;}
@@ -187,7 +250,7 @@ void VBPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
         ObjectSetInteger(gtVisualChart, name, OBJPROP_CORNER,     CORNER_LEFT_UPPER);
         ObjectSetInteger(gtVisualChart, name, OBJPROP_SELECTABLE, false);
         ObjectSetInteger(gtVisualChart, name, OBJPROP_HIDDEN,     true);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);  // foreground â€” blocks chart
+        ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);  // foreground — blocks chart
     }
     ObjectSetInteger(gtVisualChart, name, OBJPROP_ZORDER,     10000);
     ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);
@@ -212,23 +275,24 @@ void VBPanelLbl(string name, int x, int y, string text, int fs, color clr)
         ObjectSetString(gtVisualChart,  name, OBJPROP_FONT,       "Segoe UI Semibold");
     }
     ObjectSetInteger(gtVisualChart, name, OBJPROP_ZORDER,     10001);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_XDISTANCE) != x) ObjectSetInteger(gtVisualChart, name, OBJPROP_XDISTANCE, x);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_YDISTANCE) != y) ObjectSetInteger(gtVisualChart, name, OBJPROP_YDISTANCE, y);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_FONTSIZE)  != fs) ObjectSetInteger(gtVisualChart, name, OBJPROP_FONTSIZE, fs);
-    if(ObjectGetInteger(gtVisualChart, name, OBJPROP_COLOR) != (long)clr) ObjectSetInteger(gtVisualChart, name, OBJPROP_COLOR, (long)clr);
-    if(ObjectGetString(gtVisualChart, name, OBJPROP_TEXT) != text) ObjectSetString(gtVisualChart, name, OBJPROP_TEXT, text);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_XDISTANCE, x);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_YDISTANCE, y);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_FONTSIZE, fs);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_COLOR, (long)clr);
+    ObjectSetString(gtVisualChart, name, OBJPROP_TEXT, text);
 }
 
 void VBPanelShell()
 {
+    PanelThemeApply();
     if(!VBVisualEnabled()) return;
     int height=vbPanelCollapsed ? HH : vbPanelHeight;
-    VBPanelRect(VBPanelPrefix()+"SHD2", PX+5, PY+5, vbPanelWidth, height, C'6,6,6',    C'6,6,6');
-    VBPanelRect(VBPanelPrefix()+"SHD1", PX+2, PY+2, vbPanelWidth, height, C'12,12,12', C'12,12,12');
-    VBPanelRect(VBPanelPrefix()+"BG",   PX,   PY, vbPanelWidth, height, clrBlack,    C'52,68,92');
-    VBPanelRect(VBPanelPrefix()+"HDR",  PX,   PY, vbPanelWidth, HH, C'18,22,28', C'52,68,92');
-    VBPanelRect(VBPanelPrefix()+"HAIR", PX,   PY+HH, vbPanelWidth, 1, C'52,68,92', C'52,68,92');
-    VBPanelLbl(VBPanelPrefix()+"TTL",   PX+8, PY+8, "Vault Break", 9, C'190,210,236');
+    VBPanelRect(VBPanelPrefix()+"SHD2", PX+5, PY+5, vbPanelWidth, height, CLR_SHADOW2,    CLR_SHADOW2);
+    VBPanelRect(VBPanelPrefix()+"SHD1", PX+2, PY+2, vbPanelWidth, height, CLR_SHADOW1, CLR_SHADOW1);
+    VBPanelRect(VBPanelPrefix()+"BG",   PX,   PY, vbPanelWidth, height, CLR_PANEL_CARD,    CLR_PANEL_BORDER);
+    VBPanelRect(VBPanelPrefix()+"HDR",  PX,   PY, vbPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
+    VBPanelRect(VBPanelPrefix()+"HAIR", PX,   PY+HH, vbPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
+    VBPanelLbl(VBPanelPrefix()+"TTL",   PX+8, PY+8, "Vault Break", 9, CLR_TEXT_BODY);
     string button=VBPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -243,9 +307,9 @@ void VBPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_XSIZE,22);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_YSIZE,22);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_FONTSIZE,12);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_COLOR,(long)C'190,210,236');
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_BGCOLOR,(long)C'18,22,28');
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)C'52,68,92');
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_COLOR,(long)CLR_TEXT_BODY);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_BGCOLOR,(long)CLR_PANEL_BG);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,vbPanelCollapsed ? "+" : "-");
     if(vbPanelCollapsed)
@@ -257,33 +321,36 @@ void VBPanelShell()
 
 void VBPanelRows(datetime clock,string state,double adx,double nub)
 {
-   if(vbPanelRestack){vbPanelRestack=false;ObjectsDeleteAll(gtVisualChart,VBPanelPrefix());}
+if(vbPanelRestack){vbPanelRestack=false;ObjectsDeleteAll(gtVisualChart,VBPanelPrefix());}
+   // Create the frame before the row labels. When the rectangle labels are created after the
+   // labels they paint over them in the tester's device list, leaving an empty panel body.
+   VBPanelShell();
    ArrayResize(vbPanelEmitted,0);
    vbPanelContentWidth=0;
    if(!vbPanelCollapsed)
    {
       int y=PY+40;
-      y=VBPanelRow("SRV",clockReady ? "NY: "+TimeToString(VBNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(VBCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
-      y=VBPanelRow("NUB","Noise band: "+(nub>0?DoubleToString(nub,3):"--"),8,C'120,210,150',y);
-      y=VBPanelRow("SOP","Session open: "+(midnight>0?DoubleToString(midnight,2):"--"),8,C'210,100,100',y);
-      y=VBPanelRow("VWP","VWAP: "+(vwap>0?DoubleToString(vwap,2):"--"),8,C'140,158,185',y);
-      y=VBPanelRow("ENT","Trades "+IntegerToString(entries)+"/3 | "+(OwnPosition()?"Position: long":"Position: flat"),8,C'120,210,150',y);
-      y=VBPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",VBCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
-      y=VBPanelRow("COV","Fixed SL / TP: 60 / 40",8,C'190,180,120',y);
-      y=VBPanelRow("SIZ",VBSizingLabel(),8,C'190,180,120',y);
-      y=VBPanelRow("SL",state,8,C'200,70,70',y);
+      y=VBPanelRow("SRV",clockReady ? "NY: "+TimeToString(VBNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(VBCentral(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
+      y=VBPanelRow("NUB","Noise band: "+(nub>0?DoubleToString(nub,3):"--"),8,CLR_TEXT_POS,y);
+      y=VBPanelRow("SOP","Session open: "+(midnight>0?DoubleToString(midnight,2):"--"),8,CLR_TEXT_NEG,y);
+      y=VBPanelRow("VWP","VWAP: "+(vwap>0?DoubleToString(vwap,2):"--"),8,CLR_TEXT_MUTED,y);
+      y=VBPanelRow("ENT","Trades "+IntegerToString(entries)+"/3 | "+(OwnPosition()?"Position: long":"Position: flat"),8,CLR_TEXT_POS,y);
+      y=VBPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",VBCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
+      y=VBPanelRow("COV","Fixed SL / TP: 60 / 40",8,CLR_TEXT_WARN,y);
+      y=VBPanelRow("SIZ",VBSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=VBPanelRow("SL",state,8,CLR_TEXT_NEG,y);
       ObjectSetString(gtVisualChart,VBPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,VBSizingLabel()+" | "+state);
       vbPanelHeight=y-PY+2;
    }
    int title=VBPanelWidth("Vault Break",9)+44;
-   vbPanelWidth=(int)(vbPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,vbPanelContentWidth+2*PANEL_PAD)));
+   vbPanelWidth=(int)(vbPanelCollapsed ? title : PanelFitWidth(PX,vbPanelContentWidth,PANEL_PAD,title));
    VBPanelShell();
    VBPanelDropRows();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
    if(!VBVisualEnabled())return;
-   if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,VBPanelPrefix())!=0)
+   if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,VBVisualPrefix())!=0)
    {vbPanelRestack=true;return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==VBPanelPrefix()+"BTN")
    {vbPanelCollapsed=!vbPanelCollapsed;VBDraw();ChartRedraw(gtVisualChart);}
@@ -576,8 +643,7 @@ void VBDraw()
       nub=ObjectGetDouble(gtVisualChart,level,OBJPROP_PRICE,0);
    VBPaintBrokerTrades(clock);
    VBPanelRows(clock,state,adx,nub);
-   static datetime fittedBar=0;
-   static double fittedStop=0,fittedTarget=0;
+   static datetime fittedBar=0;static double fittedStop=0,fittedTarget=0;
    datetime currentBar=iTime(_Symbol,sourceTF,0);
    double fitStop=virtualActive ? virtualStop : gtLastStop,fitTarget=virtualActive ? virtualTarget : gtLastTarget;
    if(currentBar>0 && (currentBar!=fittedBar || fitStop!=fittedStop || fitTarget!=fittedTarget))

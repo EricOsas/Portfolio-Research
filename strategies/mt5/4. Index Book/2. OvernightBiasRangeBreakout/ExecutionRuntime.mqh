@@ -1292,7 +1292,16 @@ string runtimeAccountKey="";
 int runtimeLockFile=INVALID_HANDLE;
 datetime runtimeInitialSource=0;
 bool runtimeHistoryReady=false;
-string OBRStateKey(){return runtimeJournalTesting ? "OBR.fixture."+RunId+"." : runtimeAccountKey;}
+string OBRStateKey()
+{
+   // Global variable names are capped at 63 characters. The fixture key used to splice the whole
+   // RunId in, which pushed "intentnonce" past the cap, made every journal write fail and aborted
+   // OnInit on the self-test. Hash the RunId instead: same isolation, fixed short name.
+   if(!runtimeJournalTesting) return runtimeAccountKey;
+   ulong hash=14695981039346656037;
+   for(int i=0;i<StringLen(RunId);i++){hash^=(ulong)StringGetCharacter(RunId,i);hash*=1099511628211;}
+   return "OBR.fx."+StringFormat("%I64u",hash)+".";
+}
 string OBRRuntimeOwnershipKey(long login,string server,long mode,string symbol,ulong magic)
 {
    string identity=StringFormat("%I64d|%s|%I64d|%s|%I64u",login,server,mode,symbol,magic);

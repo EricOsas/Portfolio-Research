@@ -86,7 +86,70 @@ void FlashInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=215,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_PAD=9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 bool flashPanelCollapsed=false,flashPanelRestack=false;
 bool flashPanelMeasureOk=true;
 int flashPanelWidth=PW,flashPanelHeight=PH,flashPanelContentWidth=0;
@@ -108,7 +171,7 @@ int FlashPanelTextWidth(string text,int fs)
    if(!flashPanelMeasureOk) return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   if(!TextSetFont("Segoe UI Semibold", -fs * 10) || !TextGetSize(text,w,h) || w==0)
    {
       flashPanelMeasureOk=false;
       return -1;
@@ -118,8 +181,8 @@ int FlashPanelTextWidth(string text,int fs)
 int FlashPanelWidth(string text,int fs)
 {
    int w=FlashPanelTextWidth(text,fs);
-   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
 void FlashPanelPush(string &lines[],string text)
 {
@@ -130,7 +193,7 @@ void FlashPanelPush(string &lines[],string text)
 int FlashPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   int limit=PanelWrapLimit(PX,PANEL_PAD);
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){FlashPanelPush(lines,text);return 1;}
@@ -187,7 +250,7 @@ void FlashPanelRect(string name, int x, int y, int w, int h, color bg, color bdr
         ObjectSetInteger(gtVisualChart, name, OBJPROP_CORNER,     CORNER_LEFT_UPPER);
         ObjectSetInteger(gtVisualChart, name, OBJPROP_SELECTABLE, false);
         ObjectSetInteger(gtVisualChart, name, OBJPROP_HIDDEN,     true);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);  // foreground â€” blocks chart
+        ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);  // foreground — blocks chart
     }
     ObjectSetInteger(gtVisualChart, name, OBJPROP_ZORDER,     10000);
     ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);
@@ -212,23 +275,24 @@ void FlashPanelLbl(string name, int x, int y, string text, int fs, color clr)
         ObjectSetString(gtVisualChart,  name, OBJPROP_FONT,       "Segoe UI Semibold");
     }
     ObjectSetInteger(gtVisualChart, name, OBJPROP_ZORDER,     10001);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_XDISTANCE) != x) ObjectSetInteger(gtVisualChart, name, OBJPROP_XDISTANCE, x);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_YDISTANCE) != y) ObjectSetInteger(gtVisualChart, name, OBJPROP_YDISTANCE, y);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_FONTSIZE)  != fs) ObjectSetInteger(gtVisualChart, name, OBJPROP_FONTSIZE, fs);
-    if(ObjectGetInteger(gtVisualChart, name, OBJPROP_COLOR) != (long)clr) ObjectSetInteger(gtVisualChart, name, OBJPROP_COLOR, (long)clr);
-    if(ObjectGetString(gtVisualChart, name, OBJPROP_TEXT) != text) ObjectSetString(gtVisualChart, name, OBJPROP_TEXT, text);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_XDISTANCE, x);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_YDISTANCE, y);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_FONTSIZE,  fs);
+    ObjectSetInteger(gtVisualChart, name, OBJPROP_COLOR,     (long)clr);
+    ObjectSetString(gtVisualChart,  name, OBJPROP_TEXT,      text);
 }
 
 void FlashPanelShell()
 {
+    PanelThemeApply();
     if(!FlashVisualEnabled()) return;
     int height=flashPanelCollapsed ? HH : flashPanelHeight;
-    FlashPanelRect(FlashPanelPrefix()+"SHD2", PX+5, PY+5, flashPanelWidth, height, C'6,6,6',    C'6,6,6');
-    FlashPanelRect(FlashPanelPrefix()+"SHD1", PX+2, PY+2, flashPanelWidth, height, C'12,12,12', C'12,12,12');
-    FlashPanelRect(FlashPanelPrefix()+"BG",   PX,   PY,   flashPanelWidth, height, clrBlack,    C'52,68,92');
-    FlashPanelRect(FlashPanelPrefix()+"HDR",  PX,   PY,   flashPanelWidth, HH, C'18,22,28', C'52,68,92');
-    FlashPanelRect(FlashPanelPrefix()+"HAIR", PX,   PY+HH, flashPanelWidth, 1, C'52,68,92', C'52,68,92');
-    FlashPanelLbl(FlashPanelPrefix()+"TTL",   PX+8, PY+8, "Flash Trigger ORB", 9, C'190,210,236');
+    FlashPanelRect(FlashPanelPrefix()+"SHD2", PX+5, PY+5, flashPanelWidth, height, CLR_SHADOW2,    CLR_SHADOW2);
+    FlashPanelRect(FlashPanelPrefix()+"SHD1", PX+2, PY+2, flashPanelWidth, height, CLR_SHADOW1, CLR_SHADOW1);
+    FlashPanelRect(FlashPanelPrefix()+"BG",   PX,   PY,   flashPanelWidth, height, CLR_PANEL_CARD,    CLR_PANEL_BORDER);
+    FlashPanelRect(FlashPanelPrefix()+"HDR",  PX,   PY,   flashPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
+    FlashPanelRect(FlashPanelPrefix()+"HAIR", PX,   PY+HH, flashPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
+    FlashPanelLbl(FlashPanelPrefix()+"TTL",   PX+8, PY+8, "Flash Trigger ORB", 9, CLR_TEXT_BODY);
     string button=FlashPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -243,9 +307,9 @@ void FlashPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_XSIZE,22);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_YSIZE,22);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_FONTSIZE,12);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_COLOR,(long)C'190,210,236');
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_BGCOLOR,(long)C'18,22,28');
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)C'52,68,92');
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_COLOR,(long)CLR_TEXT_BODY);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_BGCOLOR,(long)CLR_PANEL_BG);
+    ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,flashPanelCollapsed ? "+" : "-");
     if(flashPanelCollapsed)
@@ -258,6 +322,10 @@ void FlashPanelShell()
 void FlashPanelRows(datetime clock,string state)
 {
    if(flashPanelRestack){flashPanelRestack=false;ObjectsDeleteAll(gtVisualChart,FlashPanelPrefix());}
+   // The chart is not live while OnInit runs: objects created there never paint, and the
+   // frame stayed empty. Rebuild the panel from scratch on the first draws, then stop.
+   static int flashPanelRebuild=0;
+   if(flashPanelRebuild<3){flashPanelRebuild++;ObjectsDeleteAll(gtVisualChart,FlashPanelPrefix());}
    ArrayResize(flashPanelEmitted,0);
    flashPanelContentWidth=0;
    if(!flashPanelCollapsed)
@@ -267,23 +335,22 @@ void FlashPanelRows(datetime clock,string state)
            TimeToString(FlashClockUTC(flashTargetCandleServer+15*60),TIME_MINUTES)+" UTC"
          : "14:30-14:45 UTC";
       int y=PY+40;
-      y=FlashPanelRow("SRV",clockReady ? "NY: "+TimeToString(FlashNewYork(clock),TIME_SECONDS)+" UTC: "+TimeToString(FlashClockUTC(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
-      y=FlashPanelRow("TRG",flashTargetReady ? "Trigger high "+DoubleToString(flashTargetHigh,2) : "Trigger high: pending",8,C'120,210,150',y);
-      y=FlashPanelRow("LOW",flashTargetReady ? "Trigger low "+DoubleToString(flashTargetLow,2)+" = stop" : "Trigger low: pending",8,C'210,100,100',y);
-      y=FlashPanelRow("STG","Window "+window,8,C'126,186,236',y);
-      y=FlashPanelRow("ENT",StringFormat("Entries %d/%d | one per UTC date",entries,FlashMaxAttempts),8,C'120,210,150',y);
-      y=FlashPanelRow("POS",OwnPosition()?"Position: open":"Position: flat",8,C'210,100,100',y);
-      y=FlashPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",FlashCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
+      y=FlashPanelRow("SRV",clockReady ? "NY: "+TimeToString(FlashNewYork(clock),TIME_SECONDS)+" UTC: "+TimeToString(FlashClockUTC(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
+      y=FlashPanelRow("TRG",flashTargetReady ? "Trigger high "+DoubleToString(flashTargetHigh,2) : "Trigger high: pending",8,CLR_TEXT_POS,y);
+      y=FlashPanelRow("LOW",flashTargetReady ? "Trigger low "+DoubleToString(flashTargetLow,2)+" = stop" : "Trigger low: pending",8,CLR_TEXT_NEG,y);
+      y=FlashPanelRow("STG","Window "+window,8,CLR_TEXT_INFO,y);
+      y=FlashPanelRow("ENT",StringFormat("Entries %d/%d | one per UTC date",entries,FlashMaxAttempts),8,CLR_TEXT_POS,y);
+      y=FlashPanelRow("POS",OwnPosition()?"Position: open":"Position: flat",8,CLR_TEXT_NEG,y);
+      y=FlashPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",FlashCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
       y=FlashPanelRow("TRL",StringFormat("Trail %s | peak %.2f | stop %.2f",flashTrailActive?"active":"armed",
-         flashPeakM1High,flashTrailStop),8,C'190,180,120',y);
-      y=FlashPanelRow("SIZ",FlashSizingLabel(),8,C'190,180,120',y);
-      y=FlashPanelRow("SL",state,8,C'200,70,70',y);
+         flashPeakM1High,flashTrailStop),8,CLR_TEXT_WARN,y);
+      y=FlashPanelRow("SIZ",FlashSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=FlashPanelRow("SL",state,8,CLR_TEXT_NEG,y);
       ObjectSetString(gtVisualChart,FlashPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,FlashSizingLabel()+" | "+state);
       flashPanelHeight=y-PY+2;
    }
    int title=FlashPanelWidth("Flash Trigger ORB",9)+44;
-   flashPanelWidth=(int)(flashPanelCollapsed ? title
-      : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,flashPanelContentWidth+2*PANEL_PAD)));
+   flashPanelWidth=(int)(flashPanelCollapsed ? title : PanelFitWidth(PX,flashPanelContentWidth,PANEL_PAD,title));
    FlashPanelShell();
    FlashPanelDropRows();
 }
@@ -461,7 +528,7 @@ void FlashTargetVisual()
    datetime now=MQLInfoInteger(MQL_TESTER) ? TimeCurrent() : TimeTradeServer();
    if(now<=right) now=right+60;
    FlashBox("Trigger candle",left,right,flashTargetHigh,flashTargetLow,C'126,186,236');
-   FlashLine("Trigger high",flashTargetHigh,C'120,210,150',STYLE_SOLID,left,now,2);
+   FlashLine("Trigger high",flashTargetHigh,CLR_TEXT_POS,STYLE_SOLID,left,now,2);
    FlashLine("Trigger low",flashTargetLow,C'214,104,104',STYLE_SOLID,left,now,2);
    string tip=StringFormat("%s | trigger %s-%s UTC | high %.2f = breakout | low %.2f = invalidation",
       FlashDisplayName,TimeToString(FlashClockUTC(left),TIME_MINUTES),TimeToString(FlashClockUTC(right),TIME_MINUTES),

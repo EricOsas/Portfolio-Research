@@ -2120,10 +2120,13 @@ void FlashRuntimeFilled(int side,double stop,double friction)
 }
 void OnTimer()
 {
-   if(MQLInfoInteger(MQL_TESTER)) return;
    // Objects created before the chart window is live never paint; recreate the panel once.
+   // This must also run in the tester, where the timer is the only reliable recreation hook.
    static bool panelFirstPaint=false;
    if(!panelFirstPaint){panelFirstPaint=true;ObjectsDeleteAll(0,FlashPanelPrefix());}
+   // In the tester the timer is the only hook that runs before the first tick, so repaint
+   // here instead of leaving the freshly deleted panel blank until the test date starts.
+   if(MQLInfoInteger(MQL_TESTER)){FlashDraw();return;}
    NewsGuardPoll();
    // Record a verified pre-release flatten desire before any transport/UI gate.
    FlashNewsWantCapture();

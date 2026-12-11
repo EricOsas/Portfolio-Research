@@ -86,7 +86,70 @@ void OSInitVisual()
 
 const int PX=10,PY=20,PW=210,PH=198,HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_PAD=9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 bool vbPanelCollapsed=false,vbPanelRestack=false;
 bool osPanelMeasureOk=true;
 int osPanelWidth=PW,osPanelHeight=PH,osPanelContentWidth=0;
@@ -108,7 +171,7 @@ int OSPanelTextWidth(string text,int fs)
    if(!osPanelMeasureOk) return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold",fs) || !TextGetSize(text,w,h) || w==0)
+   if(!TextSetFont("Segoe UI Semibold", -fs * 10) || !TextGetSize(text,w,h) || w==0)
    {
       osPanelMeasureOk=false;
       return -1;
@@ -118,8 +181,8 @@ int OSPanelTextWidth(string text,int fs)
 int OSPanelWidth(string text,int fs)
 {
    int w=OSPanelTextWidth(text,fs);
-   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
 void OSPanelPush(string &lines[],string text)
 {
@@ -130,7 +193,7 @@ void OSPanelPush(string &lines[],string text)
 int OSPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   int limit=PanelWrapLimit(PX,PANEL_PAD);
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){OSPanelPush(lines,text);return 1;}
@@ -187,7 +250,7 @@ void OSPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
         ObjectSetInteger(osVisualChart, name, OBJPROP_CORNER,     CORNER_LEFT_UPPER);
         ObjectSetInteger(osVisualChart, name, OBJPROP_SELECTABLE, false);
         ObjectSetInteger(osVisualChart, name, OBJPROP_HIDDEN,     true);
-        ObjectSetInteger(osVisualChart, name, OBJPROP_BACK,       false);  // foreground â€” blocks chart
+        ObjectSetInteger(osVisualChart, name, OBJPROP_BACK,       false);  // foreground — blocks chart
     }
     ObjectSetInteger(osVisualChart, name, OBJPROP_ZORDER,     10000);
     ObjectSetInteger(osVisualChart, name, OBJPROP_BACK,       false);
@@ -221,14 +284,15 @@ void OSPanelLbl(string name, int x, int y, string text, int fs, color clr)
 
 void OSPanelShell()
 {
+    PanelThemeApply();
     if(!OSVisualEnabled()) return;
     int height=vbPanelCollapsed ? HH : osPanelHeight;
-    OSPanelRect(OSPanelPrefix()+"SHD2", PX+5, PY+5, osPanelWidth, height, C'6,6,6',    C'6,6,6');
-    OSPanelRect(OSPanelPrefix()+"SHD1", PX+2, PY+2, osPanelWidth, height, C'12,12,12', C'12,12,12');
-    OSPanelRect(OSPanelPrefix()+"BG",   PX,   PY, osPanelWidth, height, clrBlack,    C'52,68,92');
-    OSPanelRect(OSPanelPrefix()+"HDR",  PX,   PY, osPanelWidth, HH, C'18,22,28', C'52,68,92');
-    OSPanelRect(OSPanelPrefix()+"HAIR", PX,   PY+HH, osPanelWidth, 1, C'52,68,92', C'52,68,92');
-    OSPanelLbl(OSPanelPrefix()+"TTL",   PX+8, PY+8, OSDisplayName, 9, C'190,210,236');
+    OSPanelRect(OSPanelPrefix()+"SHD2", PX+5, PY+5, osPanelWidth, height, CLR_SHADOW2,    CLR_SHADOW2);
+    OSPanelRect(OSPanelPrefix()+"SHD1", PX+2, PY+2, osPanelWidth, height, CLR_SHADOW1, CLR_SHADOW1);
+    OSPanelRect(OSPanelPrefix()+"BG",   PX,   PY, osPanelWidth, height, CLR_PANEL_CARD,    CLR_PANEL_BORDER);
+    OSPanelRect(OSPanelPrefix()+"HDR",  PX,   PY, osPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
+    OSPanelRect(OSPanelPrefix()+"HAIR", PX,   PY+HH, osPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
+    OSPanelLbl(OSPanelPrefix()+"TTL",   PX+8, PY+8, OSDisplayName, 9, CLR_TEXT_BODY);
     string button=OSPanelPrefix()+"BTN";
     if(ObjectFind(osVisualChart,button)<0)
     {
@@ -243,9 +307,9 @@ void OSPanelShell()
     ObjectSetInteger(osVisualChart,button,OBJPROP_XSIZE,22);
     ObjectSetInteger(osVisualChart,button,OBJPROP_YSIZE,22);
     ObjectSetInteger(osVisualChart,button,OBJPROP_FONTSIZE,12);
-    ObjectSetInteger(osVisualChart,button,OBJPROP_COLOR,(long)C'190,210,236');
-    ObjectSetInteger(osVisualChart,button,OBJPROP_BGCOLOR,(long)C'18,22,28');
-    ObjectSetInteger(osVisualChart,button,OBJPROP_BORDER_COLOR,(long)C'52,68,92');
+    ObjectSetInteger(osVisualChart,button,OBJPROP_COLOR,(long)CLR_TEXT_BODY);
+    ObjectSetInteger(osVisualChart,button,OBJPROP_BGCOLOR,(long)CLR_PANEL_BG);
+    ObjectSetInteger(osVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(osVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(osVisualChart,button,OBJPROP_TEXT,vbPanelCollapsed ? "+" : "-");
     if(vbPanelCollapsed)
@@ -258,32 +322,35 @@ void OSPanelShell()
 void OSPanelRows(datetime clock,string state,double adx,double nub)
 {
    if(vbPanelRestack){vbPanelRestack=false;ObjectsDeleteAll(osVisualChart,OSPanelPrefix());}
+   // Create the frame before the row labels: rectangle labels created after the labels
+   // paint over them in the tester's device list, leaving an empty panel body.
+   OSPanelShell();
    ArrayResize(osPanelEmitted,0);
    osPanelContentWidth=0;
    if(!vbPanelCollapsed)
    {
       int y=PY+40;
-      y=OSPanelRow("SRV",clockReady ? "NY: "+TimeToString(OSNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(OSCentral(clock),TIME_SECONDS) : "Clock history loading",8,C'140,158,185',y);
-      y=OSPanelRow("NUB","Noise band: "+(nub>0?DoubleToString(nub,3):"--"),8,C'120,210,150',y);
-      y=OSPanelRow("SOP","Session open: "+(midnight>0?DoubleToString(midnight,2):"--"),8,C'210,100,100',y);
-      y=OSPanelRow("VWP","VWAP: "+(vwap>0?DoubleToString(vwap,2):"--"),8,C'140,158,185',y);
-      y=OSPanelRow("ENT","Trades "+IntegerToString(entries)+"/3 | "+(OwnPosition()?"Position: long":"Position: flat"),8,C'120,210,150',y);
-      y=OSPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",OSCommissionEstimate(),SlippagePoints),8,C'140,200,240',y);
-      y=OSPanelRow("COV","Fixed SL / TP: 60 / 40",8,C'190,180,120',y);
-      y=OSPanelRow("SIZ",OSSizingLabel(),8,C'190,180,120',y);
-      y=OSPanelRow("SL",state,8,C'200,70,70',y);
+      y=OSPanelRow("SRV",clockReady ? "NY: "+TimeToString(OSNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(OSCentral(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
+      y=OSPanelRow("NUB","Noise band: "+(nub>0?DoubleToString(nub,3):"--"),8,CLR_TEXT_POS,y);
+      y=OSPanelRow("SOP","Session open: "+(midnight>0?DoubleToString(midnight,2):"--"),8,CLR_TEXT_NEG,y);
+      y=OSPanelRow("VWP","VWAP: "+(vwap>0?DoubleToString(vwap,2):"--"),8,CLR_TEXT_MUTED,y);
+      y=OSPanelRow("ENT","Trades "+IntegerToString(entries)+"/3 | "+(OwnPosition()?"Position: long":"Position: flat"),8,CLR_TEXT_POS,y);
+      y=OSPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",OSCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
+      y=OSPanelRow("COV","Fixed SL / TP: 60 / 40",8,CLR_TEXT_WARN,y);
+      y=OSPanelRow("SIZ",OSSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=OSPanelRow("SL",state,8,CLR_TEXT_NEG,y);
       ObjectSetString(osVisualChart,OSPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,OSSizingLabel()+" | "+state);
       osPanelHeight=y-PY+2;
    }
    int title=OSPanelWidth(OSDisplayName,9)+44;
-   osPanelWidth=(int)(vbPanelCollapsed ? title : (int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,osPanelContentWidth+2*PANEL_PAD)));
+   osPanelWidth=(int)(vbPanelCollapsed ? title : PanelFitWidth(PX,osPanelContentWidth,PANEL_PAD,title));
    OSPanelShell();
    OSPanelDropRows();
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
    if(!OSVisualEnabled())return;
-   if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,OSPanelPrefix())!=0)
+   if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,OSVisualPrefix())!=0)
    {vbPanelRestack=true;return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==OSPanelPrefix()+"BTN")
    {vbPanelCollapsed=!vbPanelCollapsed;OSDraw();ChartRedraw(osVisualChart);}

@@ -4,7 +4,70 @@ string TTPrefix(){return "TT_"+IntegerToString((long)Magic)+"_";}
 bool TTVisualEnabled(){return ShowVisuals && (!MQLInfoInteger(MQL_TESTER)||MQLInfoInteger(MQL_VISUAL_MODE));}
 const int TT_PX=10,TT_PY=20,TT_PW=210,TT_PH=198,TT_HH=32;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_MAX_WIDTH=252,PANEL_PAD=9;
+const int PANEL_PAD=9;
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color CLR_SHADOW2      = C'6,6,6';
+color CLR_SHADOW1      = C'12,12,12';
+color CLR_PANEL_BG     = C'18,22,28';
+color CLR_PANEL_CARD   = clrBlack;
+color CLR_PANEL_BORDER = C'52,68,92';
+color CLR_TEXT_TITLE   = C'239,159,39';
+color CLR_TEXT_BODY    = C'190,210,236';
+color CLR_TEXT_MUTED   = C'140,158,185';
+color CLR_TEXT_POS     = C'93,202,165';
+color CLR_TEXT_NEG     = C'226,75,74';
+color CLR_TEXT_WARN    = C'214,186,112';
+color CLR_TEXT_INFO    = C'126,186,236';
+
+void PanelThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
+   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
+   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
+   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
+   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
+   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
+   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
+   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
+   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
+
 bool ttPanelCollapsed=false,ttPanelMeasureOk=true;
 int ttPanelWidth=TT_PW,ttPanelHeight=TT_PH,ttContentWidth=0;
 string ttEmitted[];
@@ -32,14 +95,14 @@ int TTTextWidth(string text,int fs)
    if(!ttPanelMeasureOk)return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold",fs)||!TextGetSize(text,w,h)||w==0){ttPanelMeasureOk=false;return -1;}
+   if(!TextSetFont("Segoe UI Semibold", -fs * 10)||!TextGetSize(text,w,h)||w==0){ttPanelMeasureOk=false;return -1;}
    return PanelDpi((int)w);
 }
 int TTWidth(string text,int fs)
 {
    int w=TTTextWidth(text,fs);
-   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
 void TTPush(string &lines[],string text)
 {
@@ -48,7 +111,7 @@ void TTPush(string &lines[],string text)
 int TTWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PANEL_MAX_WIDTH-2*PANEL_PAD;
+   int limit=PanelWrapLimit(TT_PX,PANEL_PAD);
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){TTPush(lines,text);return 1;}
@@ -113,24 +176,25 @@ void TTDropRows()
 }
 void TTDrawPanel()
 {
+    PanelThemeApply();
    if(!TTVisualEnabled())return;
    int height=ttPanelCollapsed?TT_HH:ttPanelHeight;
-   TTPanelRect("P_SHD2",TT_PX+5,TT_PY+5,ttPanelWidth,height,C'6,6,6',C'6,6,6');
-   TTPanelRect("P_SHD1",TT_PX+2,TT_PY+2,ttPanelWidth,height,C'12,12,12',C'12,12,12');
-   TTPanelRect("P_BG",TT_PX,TT_PY,ttPanelWidth,height,clrBlack,C'52,68,92');
-   TTPanelRect("P_HDR",TT_PX,TT_PY,ttPanelWidth,TT_HH,C'18,22,28',C'52,68,92');
-   TTPanelRect("P_HAIR",TT_PX,TT_PY+TT_HH,ttPanelWidth,1,C'52,68,92',C'52,68,92');
+   TTPanelRect("P_SHD2",TT_PX+5,TT_PY+5,ttPanelWidth,height,CLR_SHADOW2,CLR_SHADOW2);
+   TTPanelRect("P_SHD1",TT_PX+2,TT_PY+2,ttPanelWidth,height,CLR_SHADOW1,CLR_SHADOW1);
+   TTPanelRect("P_BG",TT_PX,TT_PY,ttPanelWidth,height,CLR_PANEL_CARD,CLR_PANEL_BORDER);
+   TTPanelRect("P_HDR",TT_PX,TT_PY,ttPanelWidth,TT_HH,CLR_PANEL_BG,CLR_PANEL_BORDER);
+   TTPanelRect("P_HAIR",TT_PX,TT_PY+TT_HH,ttPanelWidth,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
    string ttl=TTPrefix()+"P_TTL";
    if(ObjectFind(0,ttl)<0){ObjectCreate(0,ttl,OBJ_LABEL,0,0,0);ObjectSetInteger(0,ttl,OBJPROP_CORNER,CORNER_LEFT_UPPER);ObjectSetInteger(0,ttl,OBJPROP_SELECTABLE,false);ObjectSetInteger(0,ttl,OBJPROP_HIDDEN,true);ObjectSetString(0,ttl,OBJPROP_FONT,"Segoe UI Semibold");}
    ObjectSetInteger(0,ttl,OBJPROP_XDISTANCE,TT_PX+PANEL_PAD);ObjectSetInteger(0,ttl,OBJPROP_YDISTANCE,TT_PY+8);
-   ObjectSetInteger(0,ttl,OBJPROP_FONTSIZE,9);ObjectSetInteger(0,ttl,OBJPROP_COLOR,C'190,210,236');
+   ObjectSetInteger(0,ttl,OBJPROP_FONTSIZE,9);ObjectSetInteger(0,ttl,OBJPROP_COLOR,CLR_TEXT_BODY);
    ObjectSetInteger(0,ttl,OBJPROP_BACK,false);ObjectSetInteger(0,ttl,OBJPROP_ZORDER,10001);
    ObjectSetString(0,ttl,OBJPROP_TEXT,"Tuesday Turnaround | "+_Symbol);
    string button=TTPrefix()+"P_BTN";
    if(ObjectFind(0,button)<0){ObjectCreate(0,button,OBJ_BUTTON,0,0,0);ObjectSetInteger(0,button,OBJPROP_CORNER,CORNER_LEFT_UPPER);ObjectSetInteger(0,button,OBJPROP_HIDDEN,true);ObjectSetString(0,button,OBJPROP_FONT,"Segoe UI Semibold");}
    ObjectSetInteger(0,button,OBJPROP_XDISTANCE,TT_PX+ttPanelWidth-29);ObjectSetInteger(0,button,OBJPROP_YDISTANCE,TT_PY+5);
    ObjectSetInteger(0,button,OBJPROP_XSIZE,22);ObjectSetInteger(0,button,OBJPROP_YSIZE,22);ObjectSetInteger(0,button,OBJPROP_FONTSIZE,12);
-   ObjectSetInteger(0,button,OBJPROP_BACK,false);ObjectSetInteger(0,button,OBJPROP_ZORDER,10002);ObjectSetInteger(0,button,OBJPROP_COLOR,C'190,210,236');ObjectSetInteger(0,button,OBJPROP_BGCOLOR,C'18,22,28');ObjectSetInteger(0,button,OBJPROP_BORDER_COLOR,C'52,68,92');ObjectSetInteger(0,button,OBJPROP_STATE,false);ObjectSetString(0,button,OBJPROP_TEXT,ttPanelCollapsed?"+":"-");
+   ObjectSetInteger(0,button,OBJPROP_BACK,false);ObjectSetInteger(0,button,OBJPROP_ZORDER,10002);ObjectSetInteger(0,button,OBJPROP_COLOR,CLR_TEXT_BODY);ObjectSetInteger(0,button,OBJPROP_BGCOLOR,CLR_PANEL_BG);ObjectSetInteger(0,button,OBJPROP_BORDER_COLOR,CLR_PANEL_BORDER);ObjectSetInteger(0,button,OBJPROP_STATE,false);ObjectSetString(0,button,OBJPROP_TEXT,ttPanelCollapsed?"+":"-");
 }
 void TTLine(string key,datetime left,datetime right,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID)
 {
@@ -188,7 +252,7 @@ void TTUpdateVisuals(datetime now)
    ttContentWidth=0;
    if(ttPanelCollapsed)
    {
-      TTLabel("Title",TT_PY+8,TTName+" | "+TTRoot(),C'190,210,236',9);
+      TTLabel("Title",TT_PY+8,TTName+" | "+TTRoot(),CLR_TEXT_BODY,9);
       int titleWidth=TTWidth(TTName+" | "+TTRoot(),9)+44;
       ttPanelWidth=(int)(titleWidth);
    }
@@ -203,24 +267,24 @@ void TTUpdateVisuals(datetime now)
          stop="Stop: "+DoubleToString(PositionGetDouble(POSITION_SL),_Digits);
       }
       int y=TT_PY+40;
-      y=TTLabel("Clock",y,clock,C'140,158,185');
-      y=TTLabel("State",y,TTModelLabel(),C'120,210,150');
-      y=TTLabel("Risk",y,"Risk: "+TTSizingLabel(),C'140,200,240');
-      y=TTLabel("Position",y,position,C'120,210,150');
-      y=TTLabel("StopInfo",y,stop,C'210,100,100');
+      y=TTLabel("Clock",y,clock,CLR_TEXT_MUTED);
+      y=TTLabel("State",y,TTModelLabel(),CLR_TEXT_POS);
+      y=TTLabel("Risk",y,"Risk: "+TTSizingLabel(),CLR_TEXT_INFO);
+      y=TTLabel("Position",y,position,CLR_TEXT_POS);
+      y=TTLabel("StopInfo",y,stop,CLR_TEXT_NEG);
       if(News_Impact!=NEWS_DISABLED)
       {
          bool activeEvent=ttNewsBlocked&&ttNewsActive!="";
          string newsText=activeEvent?"News: blackout":ttNewsBlocked?"News: unavailable (blocked)":"News: clear | "+ttNewsProvider;
-         color newsColor=activeEvent?C'210,100,100':ttNewsBlocked?C'220,170,70':C'120,210,150';
+         color newsColor=activeEvent?CLR_TEXT_NEG:ttNewsBlocked?CLR_TEXT_WARN:CLR_TEXT_POS;
          y=TTLabel("News",y,newsText,newsColor);
       }
       else ObjectDelete(0,TTPrefix()+"News_0");
       if(ttPreviewText!="")y=TTLabel("Preview",y,ttPreviewText,clrGold);
-      y=TTLabel("Status",y,ttStatus,C'190,180,120');
+      y=TTLabel("Status",y,ttStatus,CLR_TEXT_WARN);
       ttPanelHeight=y-TT_PY+2;
       int title=TTWidth(TTName+" | "+TTRoot(),9)+44;
-      ttPanelWidth=(int)((int)MathMin(PANEL_MAX_WIDTH,(int)MathMax(title,ttContentWidth+2*PANEL_PAD)));
+      ttPanelWidth=(int)PanelFitWidth(TT_PX,ttContentWidth,PANEL_PAD,title);
    }
    TTDrawPanel();
    TTDropRows();

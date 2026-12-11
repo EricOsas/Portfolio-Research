@@ -15,7 +15,7 @@
 #define NBMV_PX    12
 #define NBMV_PY    24
 #define NBMV_PW    322
-#define NBMV_HH    26
+#define NBMV_HH    32
 #define NBMV_ROWS  10
 
 color NBMV_BG      = C'12,14,18';
@@ -29,6 +29,44 @@ color NBMV_INFO    = C'126,186,236';
 color NBMV_BAND    = C'74,96,132';
 color NBMV_BANDHI  = C'196,132,74';
 color NBMV_REF     = C'118,128,148';
+//+------------------------------------------------------------------+
+//| Panel theme                                                      |
+//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
+//| chart backgrounds. One input repaints every panel object.         |
+//+------------------------------------------------------------------+
+// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
+// an order or a risk value. Read by PanelThemeApply() right before every paint.
+enum ENUM_PANEL_THEME {
+   PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
+   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+};
+input group " "
+input group "Panel"
+input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+
+color NBMV_SH2  = C'6,6,6';
+color NBMV_SH1  = C'12,12,12';
+color NBMV_HDR  = C'18,22,28';
+
+void NBMVThemeApply()
+{
+   bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   NBMV_SH2   = light ? C'198,204,212' : C'6,6,6';
+   NBMV_SH1   = light ? C'214,219,226' : C'12,12,12';
+   NBMV_HDR   = light ? C'226,231,238' : C'18,22,28';
+   NBMV_BG    = light ? C'246,248,251' : C'12,14,18';
+   NBMV_EDGE  = light ? C'150,162,178' : C'52,68,92';
+   NBMV_TITLE = light ? C'30,38,50'    : C'198,216,240';
+   NBMV_MUTED = light ? C'104,116,134' : C'142,160,186';
+   NBMV_GOOD  = light ? C'18,122,86'   : C'120,210,150';
+   NBMV_BAD   = light ? C'178,44,44'   : C'214,104,104';
+   NBMV_WARN  = light ? C'150,104,14'  : C'214,186,112';
+   NBMV_INFO  = light ? C'24,92,150'   : C'126,186,236';
+   NBMV_BAND  = light ? C'176,190,208' : C'74,96,132';
+   NBMV_BANDHI= light ? C'200,132,74'  : C'196,132,74';
+   NBMV_REF   = light ? C'150,160,176' : C'118,128,148';
+}
+
 
 string   nbmVPrefixCache = "";
 bool     nbmVCollapsed   = false;
@@ -52,14 +90,31 @@ bool NBMVisualEnabled()
 }
 
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int NBMV_MAX_WIDTH = 252;
+
+
+// Wrap only when a row would leave the visible chart, never at a fixed column:
+// the frame then takes exactly the width of the text that is actually drawn.
+int PanelWrapLimit(const int left,const int pad)
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(300);
+   // 60% of the chart keeps one long status line from stretching the panel over most of it.
+   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+}
+int PanelFitWidth(const int left,const int content,const int pad,const int title)
+{
+   int want=(int)MathMax(title,content+2*pad);
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(want);
+   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+}
 int    nbmVPanelW = 210, nbmVPanelH = 120, nbmVContentW = 0;
 bool   nbmVMeasureOk = true;
 string nbmVEmitted[];
 
 bool NBMVChrome(string tail)   // objects that exist whether or not rows are drawn
 {
-   return tail == "SHADOW" || tail == "BG" || tail == "HDR" || tail == "TTL" || tail == "BTN";
+   return tail == "SHD2" || tail == "SHD1" || tail == "BG" || tail == "HDR" || tail == "HAIR" || tail == "TTL" || tail == "BTN";
 }
 int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
 {
@@ -73,7 +128,7 @@ int NBMVTextWidth(string text, int fs)
    if(!nbmVMeasureOk) return -1;
    uint w = 0, h = 0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold", fs) || !TextGetSize(text, w, h) || w == 0)
+   if(!TextSetFont("Segoe UI Semibold", -fs * 10) || !TextGetSize(text, w, h) || w == 0)
    {
       nbmVMeasureOk = false;
       return -1;
@@ -83,8 +138,8 @@ int NBMVTextWidth(string text, int fs)
 int NBMVWidth(string text, int fs)
 {
    int w = NBMVTextWidth(text, fs);
-   int estimate = PanelDpi(StringLen(text) * fs * 95 / 100);   // painted width can exceed the measured box
-   return (int)MathMax(w > 0 ? w : 0, estimate);   // fallback when the terminal refuses to measure
+   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
+   return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
 void NBMVPush(string &lines[], string text)
 {
@@ -93,7 +148,7 @@ void NBMVPush(string &lines[], string text)
 int NBMVWrap(string text, int fs, string &lines[])   // rows wrap instead of running past the frame
 {
    ArrayResize(lines, 0);
-   int limit = NBMV_MAX_WIDTH - 2 * NBMV_PAD_X;
+   int limit = PanelWrapLimit(NBMV_PX, NBMV_PAD_X);
    string words[];
    int n = StringSplit(text, (ushort)' ', words);
    if(n <= 0) { NBMVPush(lines, text); return 1; }
@@ -567,13 +622,20 @@ bool NBMVWindowOver(const int minute)
 
 void NBMVPanel()
 {
+   NBMVThemeApply();
    string p = NBMVPrefix() + "PANEL_";
    ArrayResize(nbmVEmitted, 0);
    nbmVContentW = 0;
+   // Collapsed the card is the title plus the toggle, so its width is the title's. Expanded it
+   // starts from the width the previous pass fitted and is re-fitted once the rows are measured.
+   int titleW = NBMVWidth("Noise Band Momentum", 9) + 44;
+   if(nbmVCollapsed) nbmVPanelW = titleW;
    int height = NBMVPanelHeight();
-   NBMVRectLabel(p + "SHADOW", NBMV_PX + 3, NBMV_PY + 3, nbmVPanelW, height, C'6,8,10', C'6,8,10');
+   NBMVRectLabel(p + "SHD2", NBMV_PX + 5, NBMV_PY + 5, nbmVPanelW, height, NBMV_SH2, NBMV_SH2);
+   NBMVRectLabel(p + "SHD1", NBMV_PX + 2, NBMV_PY + 2, nbmVPanelW, height, NBMV_SH1, NBMV_SH1);
    NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, nbmVPanelW, height, NBMV_BG, NBMV_EDGE);
-   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, C'18,22,28', NBMV_EDGE);
+   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, NBMV_HDR, NBMV_EDGE);
+   NBMVRectLabel(p + "HAIR", NBMV_PX, NBMV_PY + NBMV_HH, nbmVPanelW, 1, NBMV_EDGE, NBMV_EDGE);
    NBMVText(p + "TTL", NBMV_PX + NBMV_PAD_X, NBMV_PY + 7, "Noise Band Momentum", 9, NBMV_TITLE);
 
    string button = p + "BTN";
@@ -590,7 +652,7 @@ void NBMVPanel()
    ObjectSetInteger(0, button, OBJPROP_YSIZE, 18);
    ObjectSetInteger(0, button, OBJPROP_FONTSIZE, 9);
    ObjectSetInteger(0, button, OBJPROP_COLOR, (long)NBMV_TITLE);
-   ObjectSetInteger(0, button, OBJPROP_BGCOLOR, (long)C'18,22,28');
+   ObjectSetInteger(0, button, OBJPROP_BGCOLOR, (long)NBMV_HDR);
    ObjectSetInteger(0, button, OBJPROP_BORDER_COLOR, (long)NBMV_EDGE);
    ObjectSetInteger(0, button, OBJPROP_ZORDER, 10002);
    ObjectSetString(0, button, OBJPROP_TEXT, nbmVCollapsed ? "+" : "-");
@@ -686,14 +748,14 @@ void NBMVPanel()
    for(int r = 0; r < NBMV_ROWS; r++)
       y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "R" + IntegerToString(r), rows[r], 8, inks[r]);
    nbmVPanelH = y - NBMV_PY + 2;
-   int titleW = NBMVWidth("Noise Band Momentum", 9) + 44;
-   nbmVPanelW = (int)((int)MathMin(NBMV_MAX_WIDTH,
-      (int)MathMax(titleW, nbmVContentW + 2 * NBMV_PAD_X)));
+   nbmVPanelW = (int)PanelFitWidth(NBMV_PX, nbmVContentW, NBMV_PAD_X, titleW);
    // Frame last: the rects must carry the size the wrapped text just asked for.
    int finalH = NBMVPanelHeight();
-   NBMVRectLabel(p + "SHADOW", NBMV_PX + 3, NBMV_PY + 3, nbmVPanelW, finalH, C'6,8,10', C'6,8,10');
+   NBMVRectLabel(p + "SHD2", NBMV_PX + 5, NBMV_PY + 5, nbmVPanelW, finalH, NBMV_SH2, NBMV_SH2);
+   NBMVRectLabel(p + "SHD1", NBMV_PX + 2, NBMV_PY + 2, nbmVPanelW, finalH, NBMV_SH1, NBMV_SH1);
    NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, nbmVPanelW, finalH, NBMV_BG, NBMV_EDGE);
-   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, C'18,22,28', NBMV_EDGE);
+   NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, NBMV_HDR, NBMV_EDGE);
+   NBMVRectLabel(p + "HAIR", NBMV_PX, NBMV_PY + NBMV_HH, nbmVPanelW, 1, NBMV_EDGE, NBMV_EDGE);
    ObjectSetInteger(0, button, OBJPROP_XDISTANCE, NBMV_PX + nbmVPanelW - 28);
    NBMVDropRows();
 }
