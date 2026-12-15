@@ -291,5 +291,38 @@ report's 3 Flash trades). Live gross is the reconstructed figure above.
   state/restart divergence appears.
 - The Flash EA export failed in the tester (`FLASH_TRADE_EXPORT_FAIL rows=0`),
   so Flash tester P&L comes from the HTML report, not the EA export.
-- `SetRange()` UTC-date targeting hazard is identified but not fixed; no code,
-  set file or VPS binary was changed for this report.
+- `SetRange()` UTC-date targeting hazard was identified in this report; fixed
+  later in `ac65bfa` (see "Post-week-2 fixes and deployment" below).
+
+## Post-week-2 fixes and deployment (2026-12-15)
+
+- **OBR fix** (`ac65bfa`): resolve the ADX `CopyBuffer` before consuming
+  `lastSignal`; log `OBR_SIGNAL_WAIT` on failure; invalidate handles/state in
+  `OnDeinit` (`runtimeHistoryReady=false`, `runtimeInitialSource=0`,
+  `gtPane/atrHandle/adxHandle/ledger/runtimeLockFile` reset). Prevents silent
+  bar consumption and reuse of released handles across reload.
+- **Flash fix** (`ac65bfa`): `SetRange()` derives the target date from the CT
+  session day (`day`), not the UTC date of `now`; entry gate renamed to
+  `flashLastEntryDay` and compared against `day`. One trade per CT session day
+  now survives a restart after UTC midnight.
+- Both files compiled locally with MetaEditor: `OvernightBiasRangeBreakout.ex5`
+  273926 b, `FlashTriggerORB.ex5` 252328 b, 0 errors / 0 warnings. Committed and
+  pushed as `ac65bfa` on `main`.
+- Isolated week-2 replay on the fixed binaries:
+  - OBR 4 trips, including Fri 12.11 17:30 server buy 0.12 @26158.59 → 22:30
+    server @26242.32 +10.05 (matches backup and prior tester).
+  - Flash 4 trips: 12.08 05:45 +6.47; 12.08 22:15 → 12.09 03:20 −21.64;
+    12.09 17:00 +6.03; 12.11 17:30 +8.62. The 12.08 22:15 trade is now taken
+    by the no-restart tester as expected under the CT-day fix.
+- **VPS deployment (2026-12-15)**: all 82 `.ex5/.mq5/.mqh` files from the repo
+  mirror deployed to both VPS terminals (`10CE948A…` main `26899008` and
+  `D0E8209F…` research `26899211`). SHA256 verified on both terminals, zero
+  mismatches. Old Experts and Default chart profiles backed up at
+  `C:\ProgramData\mt5-deploy-backup-20261215`.
+- Terminals restarted: research 15:05 UTC, main 15:07 UTC. All seven sleeves
+  and `BookAudit` loaded; no init/journal failures. Main account at restart:
+  0 positions, 11 pending orders, balance/equity 5020.47.
+- `WriteTradeLog=true` set on main OBR chart (`chart03.chr`); verified in the
+  week-3 capture (`MAIN_OBR_WRITETRADELOG|WriteTradeLog=true`).
+- Week-3 partial capture and replay: see
+  `2026-12-15-week3-live-vs-backtest.md`.

@@ -2,6 +2,14 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-15 — OBR/Flash fixes deployed to both VPS terminals; week-3 partial capture/replay; TokyoCoil research-account config note
+
+- `ac65bfa` (OBR ADX read-before-consume + OnDeinit invalidation; Flash CT-day `SetRange`/entry key) compiled clean and pushed. Deployed all 82 `.ex5/.mq5/.mqh` files to both VPS terminals; SHA256 verified zero mismatches; backup `C:\ProgramData\mt5-deploy-backup-20261215`. Restarted research 15:05 UTC, main 15:07 UTC; all 7 sleeves + BookAudit loaded; main 0 positions, 11 pending, balance 5020.47. Main OBR chart `WriteTradeLog=true`.
+- Week-3 partial capture `week3-evidence-20261215` (12.14–12.15 to 15:20 local). Main live 7 trips gross +43.12: Tokyo 2 +13.22, OpenDrive 1 +8.37, Gotobi USDJPY 2 +12.32, Gotobi EURJPY 2 +9.21; X9/OBR/Flash 0. Report `2026-12-15-week3-live-vs-backtest.md`.
+- TokyoCoil research `26899211` still long `647200790` (0.11 @161.909) while main flat: main took `647200786` (0.06 @161.909) and closed 14:25 local `NEWS_FLATTEN`; research chart has `News_Flatten_Before=false` (main true), `RiskPct=0.25`, `MagicC1=26093001`. Config difference, not missed main trade.
+- Tester replay 12.14 only: MT5 tester history sync caps at last completed day (12.14); `ToDate=2026.12.16` still ran 12.14 only; `FromDate=2026.12.15` returned `set mode to math calculations or adjust testing dates`. 12.14 parity: 4/4 entry minute+direction, 3/4 lots, 2/4 exits (Gotobi truncated at 23:59:58 end-of-test), P&L sign 4/4. 12.15 replay pending after 12.16.
+- Updated week-2 report with post-fix/deploy section; SOP addendum §8. Next action: after 12.16 run 12.15 replay and append week-3 report; watch main OBR log for `OBR_SIGNAL_WAIT`/first post-fix trade.
+
 ## 2026-12-15 — Week-2 tester parity produced; 3fb4eb6 presentation-only; Flash restart/UTC-date hazard; weekly parity SOP
 
 - Updated `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-14-week2-live-vs-backtest.md` with the isolated `/portable` MT5 replay of 2026.12.07–12.12 (Model=0, exact week-2 chart `.chr` inputs, VPS-deployed X9/GotobiFix binaries) and per-trade parity. Result: live 21 trips vs tester 22; strict entry-minute+direction 19/21 (90.5%, below 95% Stage 7 gate), direction 20/21, exact size 18/21, exit matched 20/21, P&L sign 20/21. Classes: Tokyo lot drift from tester spread model (0.028 vs live 0.003; lots 0.04/0.05 vs 0.05/0.06 and 12.09 entry 06:28:38 vs 06:31:01 server); generated-tick price/trail on X9 (`+44.28` tester vs `+27.36` live, stop-price fills vs live gaps), Gotobi, OD, OBR; Flash 12.08 state/restart hazard; OBR Friday main-only skip.
