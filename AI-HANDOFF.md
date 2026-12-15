@@ -2,6 +2,25 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-15 — Week-2 tester parity produced; 3fb4eb6 presentation-only; Flash restart/UTC-date hazard; weekly parity SOP
+
+- Updated `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-14-week2-live-vs-backtest.md` with the isolated `/portable` MT5 replay of 2026.12.07–12.12 (Model=0, exact week-2 chart `.chr` inputs, VPS-deployed X9/GotobiFix binaries) and per-trade parity. Result: live 21 trips vs tester 22; strict entry-minute+direction 19/21 (90.5%, below 95% Stage 7 gate), direction 20/21, exact size 18/21, exit matched 20/21, P&L sign 20/21. Classes: Tokyo lot drift from tester spread model (0.028 vs live 0.003; lots 0.04/0.05 vs 0.05/0.06 and 12.09 entry 06:28:38 vs 06:31:01 server); generated-tick price/trail on X9 (`+44.28` tester vs `+27.36` live, stop-price fills vs live gaps), Gotobi, OD, OBR; Flash 12.08 state/restart hazard; OBR Friday main-only skip.
+- Verified `git diff 3fb4eb6^ 3fb4eb6` for the seven sleeves: presentation/test-harness only (Flash `StrategyEngine` comments/encoding + tester-only panel repaint in `ExecutionRuntime`; OpenDrive indicator attach moved to `ODEnsureIndicators`; OBR fixture state-key hash; FVG Duo dashboard init; ChartVisuals/X9 panel). No order, sizing, stop or gate logic changed.
+- Flash 12.08 divergence root cause: live restarted at 01:39/01:54 local 12.08 (after UTC midnight, still CT day 12.07); `SetRange()` derives the target from the UTC date of `now`, so the 12.07 target was lost. Tester (no restarts) kept it, took the 05:45 server overnight buy, consumed UTC date 12.08 in `flashLastEntryUTCDate`, then skipped live's 22:15 server entry (logged `FLASH LATE_BREAK_IGNORED`). Code hazard identified; NOT fixed.
+- OBR Friday tester (current on-disk build) buy 17:30 server 0.12 @26158.59 → 22:30 server @26242.32 +10.05, matches backup `26899211` order `#646286292` (entry 16:30 local = 17:30 server @26159.17, exit 21:30 local = 22:30 server, gross +9.59). Main `26899008` Friday skip still bounded to its pre-10:31 loaded instance; exact gate unproven (`WriteTradeLog=false`, build overwritten).
+- Wrote `C:\Users\Administrator\Documents\Strategies\WEEKLY-LIVE-PARITY-SOP.md` v1.0 (autonomous weekly trigger: capture → isolated replay → per-trade compare/classify → report/handoffs → cleanup; read-only live terminals, ask before deploy/restart).
+- VPS cleanup verified: deleted shadow copy `{2D2AEE2A-DF5D-4AFE-B21F-2910BCE2138B}` via `vssadmin delete shadows /Shadow=... /Quiet` and removed staging `%LOCALAPPDATA%\Temp\wk2-hist` (176,288,478 bytes); both gone.
+- No code/set/binary changed on VPS or repo besides report/handoff/SOP; report and this handoff to be committed/pushed. Next: owner decision on fixing Flash `SetRange()` UTC-date vs CT-day keying (and optionally enabling OBR `WriteTradeLog` on main); run next week via the SOP.
+
+## 2026-12-14 — The5ers week-2 live review (uncommitted); Friday OBR gate open; replay not run
+
+- Added `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-14-week2-live-vs-backtest.md`. Not committed, nothing else in the tree changed.
+- Main `26899008` week 2 (12.07–12.11, capture ends 12.11 18:19 server): 21 closed round trips, reconstructed gross −10.16; balance 4993.32 → 4979.57. Sleeves: X9 +27.36, GotobiEUR +9.19, GotobiUSD +2.53, Flash −6.59, OpenDrive −21.78, Tokyo −1.84, OBR −19.03.
+- Friday OBR split: backup VPS terminal was on research `26899211` and filled 0.12 (`#646286292`); main's 0.11 fill (`#646286330`) is Flash. Main OBR state: `entries=0 pending=0 blocked=0`; backup: `entries=1 risk=276.10 poslo=646286292`. Both OBR instances loaded before the 10:31:44 recompile and init logs differ (backup prints `CLK_ANCHOR_AUDIT`/`CLK_RESOLVED`; main does not), so the Friday build is not the on-disk source. Gate unproven; `WriteTradeLog=false`.
+- Raw capture: `Documents\Portfolio\Trades\MT5\Five Percent\acc 1\week2-evidence-20261214` (temp copy lost on host restart).
+- Not done: no week-2 tester replay (temp replay lost, local API initialize −10003); no code, set or VPS change.
+- Next: turn on OBR `WriteTradeLog` on main; then run the week-2 replay with the recorded chart inputs.
+
 ## 2026-12-06 (night) — X9 drift mirrored and pushed (8b610f3)
 
 **Drift.** `sync_experts.py --check` reported `0 new, 2 changed, 0 removed` - both in
