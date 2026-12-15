@@ -1323,6 +1323,24 @@ void OnTick()
    MqlRates b[];ArraySetAsSeries(b,true);
    int count=2;
    if(CopyRates(_Symbol,sourceTF,1,count,b)!=count || b[0].time+PeriodSeconds(sourceTF)>m) return;
+   // Resolve the confirming ADX before consuming the bar timestamp. A chart-timeframe
+   // reload releases the old handle and reruns OnInit; a failed CopyBuffer here must
+   // not silently burn the only signal bar.
+   double adx[];ArraySetAsSeries(adx,true);
+   if(CopyBuffer(adxHandle,0,1,2,adx)!=2)
+   {
+      if(!MQLInfoInteger(MQL_TESTER))
+      {
+         static datetime adxWarnBar=0;
+         if(adxWarnBar!=b[0].time)
+         {
+            adxWarnBar=b[0].time;
+            PrintFormat("OBR_SIGNAL_WAIT: ADX buffer unavailable handle=%d error=%d bar=%s",
+               adxHandle,GetLastError(),TimeToString(b[0].time,TIME_DATE|TIME_SECONDS));
+         }
+      }
+      return;
+   }
    if(b[0].time<=lastSignal) return;lastSignal=b[0].time; // Older or already-consumed candles cannot replay.
    OBRStateSave();
    if(!MQLInfoInteger(MQL_TESTER) && runtimeBlocked) return;
@@ -1332,8 +1350,6 @@ void OnTick()
    int cap=OBRMaxAttempts;
    if(!EnableTrading) return; // Signal timestamp has been consumed; owned-trade management already ran.
    if(!OBRCanEnter(minute,start,cutoff,entries,OBRMaxAttempts) || OwnPosition() || virtualActive) return;
-   double adx[];ArraySetAsSeries(adx,true);
-   if(CopyBuffer(adxHandle,0,1,2,adx)!=2) return;
    int side=0;double stop=0,target=0,distance=0;
    side=OBRSignalSide(2,bias,b[0].close,orHigh,orLow,adx[0]);
    if(entries==1 && (!retryArmed || side!=firstSide || b[0].time+PeriodSeconds(sourceTF)<=retryEligibleAfter)) return; // confirming CLOSE must be strictly after the losing exit (parity with NT8)
@@ -1413,7 +1429,7 @@ double OnTester()
 void OnDeinit(const int reason)
 {
    OBRStateSave();EventKillTimer();
-   if(runtimeLockFile!=INVALID_HANDLE) FileClose(runtimeLockFile);
+   if(runtimeLockFile!=INVALID_HANDLE){FileClose(runtimeLockFile);runtimeLockFile=INVALID_HANDLE;}
    // A timeframe reload must not erase the session levels while history warms up.
    if(reason!=REASON_CHARTCHANGE || ChartSymbol(0)!=_Symbol || !ShowVisuals)
       ObjectsDeleteAll(0,OBRVisualPrefix());
@@ -1421,8 +1437,13 @@ void OnDeinit(const int reason)
    {
       for(int window=(int)ChartGetInteger(0,CHART_WINDOWS_TOTAL)-1;window>=1;window--) ChartIndicatorDelete(0,window,gtPaneName);
       IndicatorRelease(gtPane);
+      gtPane=INVALID_HANDLE;
    }
-   if(ledger!=INVALID_HANDLE) FileClose(ledger);
-   if(atrHandle!=INVALID_HANDLE) IndicatorRelease(atrHandle);
-   if(adxHandle!=INVALID_HANDLE) IndicatorRelease(adxHandle);
+   if(ledger!=INVALID_HANDLE){FileClose(ledger);ledger=INVALID_HANDLE;}
+   if(atrHandle!=INVALID_HANDLE){IndicatorRelease(atrHandle);atrHandle=INVALID_HANDLE;}
+   if(adxHandle!=INVALID_HANDLE){IndicatorRelease(adxHandle);adxHandle=INVALID_HANDLE;}
+   // Globals survive a chart-timeframe change; force the next OnInit to recreate
+   // indicator handles and rerun the readiness check instead of reusing released ids.
+   runtimeHistoryReady=false;
+   runtimeInitialSource=0;
 }

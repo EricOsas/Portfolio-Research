@@ -760,7 +760,7 @@ bool     flashTargetReady       = false;  // true once 14:30 UTC M15 is complete
 double   flashTargetHigh        = 0;      // HIGH of the 14:30 UTC target M15 candle
 double   flashTargetLow         = 0;      // LOW  of the 14:30 UTC target M15 candle
 datetime flashTargetCandleServer = 0;     // Server time of target candle open
-datetime flashLastEntryUTCDate  = 0;      // UTC calendar date of last attempted entry (prevent double-entry)
+datetime flashLastEntryDay       = 0;      // CT session day of last attempted entry (prevent double-entry)
 
 // M1 HIGH trail state
 double   flashPeakM1High        = 0;      // Best completed M1 HIGH since entry
@@ -908,29 +908,22 @@ bool NewDay(datetime now)
    return true;
 }
 // Build the 14:30 UTC target M15 candle from 15 completed M1 bars.
-// targetUTCBase: the 14:30 UTC time as a server-timezone datetime.
+// The target belongs to the CT session day (day), not the UTC date of now:
+// after UTC midnight but before CT midnight a restart must still rebuild the
+// prior CT day's 14:30 UTC target instead of waiting for tomorrow's candle.
 // Returns false if history is incomplete or window not yet past.
 bool SetRange(datetime now)
 {
-   // Determine 14:30 UTC in server time.
-   // clockServerNY = server_offset_from_NY. Server time = NY time + clockServerNY.
-   // UTC = server_time - (server_offset_from_UTC).
-   // FlashClockUTC(server) gives UTC from server. Inverse: server = UTC + server_offset_from_UTC.
-   // server_offset_from_UTC = server - UTC = clockServerNY + (NY_offset_from_UTC)
-   // NY is UTC-5(EST) or UTC-4(EDT). Server_UTC_offset = clockServerNY + (UTC_offset_of_NY)
-   // Compute today's 14:30 UTC as a server datetime:
-   // Step 1: get server time now, derive UTC.
    datetime utcNow=FlashClockUTC(now);
    if(utcNow<=0) return false;
-   // Step 2: find today's 14:30 UTC
-   MqlDateTime ud;TimeToStruct(utcNow,ud);
-   ud.hour=14;ud.min=30;ud.sec=0;
-   datetime target1430UTC=StructToTime(ud);
+   datetime sessionDay=day>0 ? day : FlashDay(now);
+   MqlDateTime cd;TimeToStruct(sessionDay,cd);
+   cd.hour=14;cd.min=30;cd.sec=0;
+   datetime target1430UTC=StructToTime(cd);
    datetime target1445UTC=target1430UTC+15*60;
-   if(utcNow<target1445UTC) return false; // 14:45 UTC not yet reached
-   // Step 3: convert 14:30 UTC → server time
-   // server = UTC + (server - UTC offset) = UTC + (serverNow - utcNow)
-   int serverUTCDiff=(int)(now-utcNow); // server time ahead of UTC by this many seconds
+   if(utcNow<target1445UTC) return false; // target candle not yet complete
+   // Convert the UTC target to server time using the current server-UTC offset.
+   int serverUTCDiff=(int)(now-utcNow);
    datetime targetServer=target1430UTC+serverUTCDiff;
    datetime targetEndServer=target1445UTC+serverUTCDiff;
    // Step 4: fetch exactly 15 completed M1 bars in [targetServer, targetEndServer)
@@ -1167,7 +1160,7 @@ int OnInit()
    if((!UseFixedSize && RiskCash<=0) || (UseFixedSize && FixedLots<=0)) return INIT_PARAMETERS_INCORRECT;
    if(CommissionRTPerLot<0 || SlipPrice<0 || Magic==0) return INIT_PARAMETERS_INCORRECT;
    if(FlashTrailActivatePoints<=0 || FlashTrailDistancePoints<=0 || FlashTargetR<=0) return INIT_PARAMETERS_INCORRECT;
-   flashLastEntryUTCDate=0;
+   flashLastEntryDay=0;
    FlashClockRefresh(TimeCurrent());
    sourceTF=PERIOD_M15;
    TesterHideIndicators(true);
@@ -1302,12 +1295,8 @@ void OnTick()
       return;
    }
    if(!MQLInfoInteger(MQL_TESTER) && runtimeBlocked) return;
-   // Per-UTC-date entry gate
-   datetime utcNow=FlashClockUTC(now);
-   if(utcNow<=0) return;
-   MqlDateTime ud;TimeToStruct(utcNow,ud);ud.hour=0;ud.min=0;ud.sec=0;
-   datetime todayUTC=StructToTime(ud);
-   if(todayUTC==flashLastEntryUTCDate) return; // Already attempted today (UTC date)
+   // One attempt per CT session day (day); UTC calendar date is not the session boundary.
+   if(flashLastEntryDay==day) return; // Already attempted this CT day
    if(!EnableTrading) return;
    if(!FlashCanEnter(minute,0,cutoff,entries,FlashMaxAttempts) || OwnPosition() || virtualActive) return;
    int side=FlashSignalSide(2,0,b[0].close,flashTargetHigh,flashTargetLow,0);
@@ -1320,7 +1309,7 @@ void OnTick()
            flashTargetHigh,flashTargetLow,sigClose,flashStop,flashTgt,
            TimeToString(b[0].time,TIME_DATE|TIME_SECONDS)));
       if(Open(1,flashStop,flashTgt,0))
-         flashLastEntryUTCDate=todayUTC;
+         flashLastEntryDay=day;
    }
 }
 void OnTradeTransaction(const MqlTradeTransaction &tx,const MqlTradeRequest &request,const MqlTradeResult &result)
