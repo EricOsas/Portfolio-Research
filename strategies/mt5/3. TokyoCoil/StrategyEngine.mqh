@@ -5175,7 +5175,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
       if(TcVisual() && StringFind(sparam,"TC_")!=0)
       {TcPanelDelete();TcPanelRefresh();} // RBE foreground restack after external execution objects.
    }
-   if(id==CHARTEVENT_CHART_CHANGE) { TcRangesRefresh(true); TcExecutionsRefresh(true); }
+   if(id==CHARTEVENT_CHART_CHANGE) { TcRangesRefresh(true); TcExecutionsRefresh(true); tcPanelDirty=true; TcPanelRefresh(); ChartRedraw(0); }
 }
 double OnTester()
 {

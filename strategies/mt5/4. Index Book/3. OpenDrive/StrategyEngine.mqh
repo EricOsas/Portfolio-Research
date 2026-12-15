@@ -764,6 +764,14 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
       return;
    }
 
+   if(id == CHARTEVENT_CHART_CHANGE && ShowPanel)
+   {
+      RenderHUDShell();
+      UpdateHUD(TimeCurrent(), ConvertServerToNY(TimeCurrent()), 0.0, g_currentATR);
+      ChartRedraw(0);
+      return;
+   }
+
    if(id == CHARTEVENT_OBJECT_CLICK && sparam == ODPFX + "BTN")
    {
       ObjectSetInteger(0, ODPFX + "BTN", OBJPROP_STATE, false);

@@ -180,6 +180,21 @@ void CreatePanelLabel(string name, int x, int y, string text, int fontSize, colo
 // Single source of truth for this EA's object namespace.
 string X9PFX() { return "GoldX9_"; }
 
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
+{
+   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
 int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
 {
    static int dpi = 0;
@@ -311,8 +326,8 @@ void RenderInfoPanel() {
     bool restack = g_panelRestack;
     if (!restack && g_lastVisualRefreshMs > 0 && tick - g_lastVisualRefreshMs < 1000) return;
 
-    int chartWidth = (int)ChartGetInteger(0, CHART_WIDTH_IN_PIXELS, 0);
-    int chartHeight = (int)ChartGetInteger(0, CHART_HEIGHT_IN_PIXELS, 0);
+    int chartWidth = PanelPlotW();
+    int chartHeight = PanelPlotH();
     if (chartWidth <= 0 || chartHeight <= 0) return;
     g_lastVisualRefreshMs = tick;
     if (restack) RestackPanelObjects();
@@ -401,34 +416,21 @@ void RenderInfoPanel() {
     else if (News_Flatten_Before && NewsGuardPreRelease()) { statusStr = "PRE-NEWS FLATTEN"; statusClr = CLR_TEXT_TITLE; }
     else if (NewsGuardBlackout())  { statusStr = "NEWS BLACKOUT"; statusClr = CLR_TEXT_TITLE; }
 
-    string acctStr = StringFormat("Balance: %s%.2f  |  Equity: %s%.2f", accountCurrency, balance, accountCurrency, equity);
-    string plStr = StringFormat("Open P/L: %s%.2f  |  Realized P/L: %s%.2f", accountCurrency, openPL, accountCurrency, totalRealizedPL);
-    string rawLines[3];
-    rawLines[0] = "Status: " + statusStr + "  |  " + GetNYTimeString();
-    rawLines[1] = acctStr;
-    rawLines[2] = plStr;
-    color rawColors[3];
-    rawColors[0] = statusClr;
-    rawColors[1] = CLR_TEXT_BODY;
-    rawColors[2] = (openPL < 0.0 || totalRealizedPL < 0.0) ? CLR_TEXT_BODY : CLR_TEXT_POS;
-    string lines[];
-    color lineColors[];
-    ArrayResize(lines,6);
-    ArrayResize(lineColors,6);
-    int lineCount = 0;
-    for (int i = 0; i < 3; i++) {
-        int separator = StringFind(rawLines[i], "  |  ");
-        if (separator >= 0 && PanelTextWidth(rawLines[i], bodyFont) > chartWidth - 2 * x - 20) {
-            lines[lineCount] = StringSubstr(rawLines[i], 0, separator);
-            lineColors[lineCount++] = rawColors[i];
-            lines[lineCount] = StringSubstr(rawLines[i], separator + 5);
-            lineColors[lineCount++] = rawColors[i];
-        } else {
-            lines[lineCount] = rawLines[i];
-            lineColors[lineCount++] = rawColors[i];
-        }
+    string rowCaps[6] = {"Status", "New York", "Balance", "Equity", "Open P/L", "Realized P/L"};
+    string rowVals[6];
+    color rowColors[6];
+    rowVals[0] = statusStr; rowColors[0] = statusClr;
+    rowVals[1] = GetNYTimeString(); rowColors[1] = CLR_TEXT_MUTED;
+    rowVals[2] = StringFormat("%s%.2f", accountCurrency, balance); rowColors[2] = CLR_TEXT_BODY;
+    rowVals[3] = StringFormat("%s%.2f", accountCurrency, equity); rowColors[3] = CLR_TEXT_BODY;
+    rowVals[4] = StringFormat("%s%.2f", accountCurrency, openPL);
+    rowColors[4] = (openPL < 0.0 || totalRealizedPL < 0.0) ? CLR_TEXT_BODY : CLR_TEXT_POS;
+    rowVals[5] = StringFormat("%s%.2f", accountCurrency, totalRealizedPL); rowColors[5] = rowColors[4];
+    int lineCount = ArraySize(rowVals);
+    for (int i = 0; i < lineCount; i++) {
+        int capW = PanelTextWidth(rowCaps[i] + "  ", bodyFont);
+        panelWidth = MathMax(panelWidth, capW + PanelTextWidth(rowVals[i], bodyFont) + 16);
     }
-    for (int i = 0; i < lineCount; i++) panelWidth = MathMax(panelWidth, PanelTextWidth(lines[i], bodyFont) + 16);
 
     // Strategy grid: one row per strategy. A narrow chart drops whole columns by priority
     // instead of splitting every record across two lines. The Magic column stays: it is how
@@ -474,7 +476,11 @@ void RenderInfoPanel() {
     int currY = y + 40;
     int row = 0;
     for (int i = 0; i < lineCount; i++) {
-        CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), x + 8, currY, lines[i], bodyFont, lineColors[i]);
+        int capW = PanelTextWidth(rowCaps[i] + "  ", bodyFont);
+        CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), x + 8, currY, rowCaps[i], bodyFont, CLR_TEXT_MUTED);
+        string vname = X9PFX() + "Row_" + IntegerToString(row++);
+        CreatePanelLabel(vname, x + 8 + capW, currY, rowVals[i], bodyFont, rowColors[i]);
+        ObjectSetString(0, vname, OBJPROP_TOOLTIP, rowCaps[i] + " " + rowVals[i]);
         currY += rowHeight;
     }
 

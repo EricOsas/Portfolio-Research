@@ -53,19 +53,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(TTPrefix());
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 bool ttPanelCollapsed=false,ttPanelMeasureOk=true;
@@ -73,6 +122,9 @@ int ttPanelWidth=TT_PW,ttPanelHeight=TT_PH,ttContentWidth=0;
 string ttEmitted[];
 void TTPanelRect(string key,int x,int y,int w,int h,color bg,color border)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
    string id=TTPrefix()+key;
    if(ObjectFind(0,id)<0)
    {
@@ -108,10 +160,10 @@ void TTPush(string &lines[],string text)
 {
    int size=ArraySize(lines);ArrayResize(lines,size+1);lines[size]=text;
 }
-int TTWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+int TTWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(TT_PX,PANEL_PAD);
+   int limit=PanelWrapLimit(TT_PX,PANEL_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){TTPush(lines,text);return 1;}
@@ -138,25 +190,44 @@ bool TTChrome(string tail)   // objects that exist whether or not rows are drawn
 {
    return tail=="P_SHD1"||tail=="P_SHD2"||tail=="P_BG"||tail=="P_HDR"||tail=="P_HAIR"||tail=="P_BTN"||tail=="P_TTL";
 }
-int TTLabel(string key,int y,string text,color ink=clrWhite,int fs=8)
+int TTCapW(string caption,int fs)
 {
+   return(caption==""?0:TTWidth(caption+"  ",fs));
+}
+void TTLabelObj(string id,int x,int y,string text,int fs,color ink,string tip)
+{
+   if(ObjectFind(0,id)<0)
+   {
+      ObjectCreate(0,id,OBJ_LABEL,0,0,0);ObjectSetInteger(0,id,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+      ObjectSetInteger(0,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(0,id,OBJPROP_HIDDEN,true);
+      ObjectSetString(0,id,OBJPROP_FONT,"Segoe UI Semibold");
+   }
+   ObjectSetInteger(0,id,OBJPROP_BACK,false);ObjectSetInteger(0,id,OBJPROP_ZORDER,10001);
+   ObjectSetInteger(0,id,OBJPROP_XDISTANCE,x);ObjectSetInteger(0,id,OBJPROP_YDISTANCE,y);
+   ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_FONTSIZE,fs);
+   ObjectSetString(0,id,OBJPROP_TEXT,text);ObjectSetString(0,id,OBJPROP_TOOLTIP,tip);
+}
+int TTLabel(string key,int y,string caption,string text,color ink=clrWhite,int fs=8)
+{
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs)>__lb) return y;
    if(!TTVisualEnabled())return y;
+   int capW=TTCapW(caption,fs);
+   if(caption!="")
+   {
+      string cid=TTPrefix()+key+"_C";
+      TTLabelObj(cid,TT_PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED,caption);
+      ttContentWidth=(int)MathMax(ttContentWidth,capW);
+      TTPush(ttEmitted,cid);
+   }
    string lines[];
-   int count=TTWrap(text,fs,lines);
+   int count=TTWrap(text,fs,lines,capW);
    for(int i=0;i<count;i++)
    {
       string id=TTPrefix()+key+"_"+IntegerToString(i);
-      if(ObjectFind(0,id)<0)
-      {
-         ObjectCreate(0,id,OBJ_LABEL,0,0,0);ObjectSetInteger(0,id,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-         ObjectSetInteger(0,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(0,id,OBJPROP_HIDDEN,true);
-         ObjectSetString(0,id,OBJPROP_FONT,"Segoe UI Semibold");
-      }
-      ObjectSetInteger(0,id,OBJPROP_BACK,false);ObjectSetInteger(0,id,OBJPROP_ZORDER,10001);
-      ObjectSetInteger(0,id,OBJPROP_XDISTANCE,TT_PX+PANEL_PAD);ObjectSetInteger(0,id,OBJPROP_YDISTANCE,y);
-      ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_FONTSIZE,fs);
-      ObjectSetString(0,id,OBJPROP_TEXT,lines[i]);ObjectSetString(0,id,OBJPROP_TOOLTIP,text);
-      ttContentWidth=(int)MathMax(ttContentWidth,TTWidth(lines[i],fs));
+      TTLabelObj(id,TT_PX+PANEL_PAD+capW,y,lines[i],fs,ink,caption==""?text:caption+" "+text);
+      ttContentWidth=(int)MathMax(ttContentWidth,capW+TTWidth(lines[i],fs));
       TTPush(ttEmitted,id);
       y += PanelDpi(fs * 2 + 1);
    }
@@ -252,36 +323,36 @@ void TTUpdateVisuals(datetime now)
    ttContentWidth=0;
    if(ttPanelCollapsed)
    {
-      TTLabel("Title",TT_PY+8,TTName+" | "+TTRoot(),CLR_TEXT_BODY,9);
+      TTLabel("Title",TT_PY+8,"",TTName+" | "+TTRoot(),CLR_TEXT_BODY,9);
       int titleWidth=TTWidth(TTName+" | "+TTRoot(),9)+44;
       ttPanelWidth=(int)(titleWidth);
    }
    else
    {
       datetime ny=TTNewYork(now);
-      string clock=ny>0?"NY: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]":"Waiting for clock history";
-      string position="Position: flat",stop="Stop: --";
+      string position="Flat",stop="--";
       if(TTOwnPosition()&&PositionSelectByTicket(TTOwnPositionTicket()))
       {
-         position=StringFormat("Position: long %.2f @ %.*f",PositionGetDouble(POSITION_VOLUME),_Digits,PositionGetDouble(POSITION_PRICE_OPEN));
-         stop="Stop: "+DoubleToString(PositionGetDouble(POSITION_SL),_Digits);
+         position=StringFormat("Long %.2f @ %.*f",PositionGetDouble(POSITION_VOLUME),_Digits,PositionGetDouble(POSITION_PRICE_OPEN));
+         stop=DoubleToString(PositionGetDouble(POSITION_SL),_Digits);
       }
       int y=TT_PY+40;
-      y=TTLabel("Clock",y,clock,CLR_TEXT_MUTED);
-      y=TTLabel("State",y,TTModelLabel(),CLR_TEXT_POS);
-      y=TTLabel("Risk",y,"Risk: "+TTSizingLabel(),CLR_TEXT_INFO);
-      y=TTLabel("Position",y,position,CLR_TEXT_POS);
-      y=TTLabel("StopInfo",y,stop,CLR_TEXT_NEG);
+      y=TTLabel("Clock",y,"New York",ny>0?TimeToString(ny,TIME_SECONDS):"Waiting for clock history",CLR_TEXT_MUTED);
+      y=TTLabel("Srv",y,"Server",TimeToString(now,TIME_SECONDS),CLR_TEXT_MUTED);
+      y=TTLabel("State",y,"State",TTModelLabel(),CLR_TEXT_POS);
+      y=TTLabel("Risk",y,"Risk",TTSizingLabel(),CLR_TEXT_INFO);
+      y=TTLabel("Position",y,"Position",position,CLR_TEXT_POS);
+      y=TTLabel("StopInfo",y,"Stop",stop,CLR_TEXT_NEG);
       if(News_Impact!=NEWS_DISABLED)
       {
          bool activeEvent=ttNewsBlocked&&ttNewsActive!="";
-         string newsText=activeEvent?"News: blackout":ttNewsBlocked?"News: unavailable (blocked)":"News: clear | "+ttNewsProvider;
+         string newsText=activeEvent?"Blackout":ttNewsBlocked?"Unavailable (blocked)":"Clear | "+ttNewsProvider;
          color newsColor=activeEvent?CLR_TEXT_NEG:ttNewsBlocked?CLR_TEXT_WARN:CLR_TEXT_POS;
-         y=TTLabel("News",y,newsText,newsColor);
+         y=TTLabel("News",y,"News",newsText,newsColor);
       }
-      else ObjectDelete(0,TTPrefix()+"News_0");
-      if(ttPreviewText!="")y=TTLabel("Preview",y,ttPreviewText,clrGold);
-      y=TTLabel("Status",y,ttStatus,CLR_TEXT_WARN);
+      else { ObjectDelete(0,TTPrefix()+"News_0"); ObjectDelete(0,TTPrefix()+"News_C"); }
+      if(ttPreviewText!="")y=TTLabel("Preview",y,"Preview",ttPreviewText,clrGold);
+      y=TTLabel("Status",y,"Status",ttStatus,CLR_TEXT_WARN);
       ttPanelHeight=y-TT_PY+2;
       int title=TTWidth(TTName+" | "+TTRoot(),9)+44;
       ttPanelWidth=(int)PanelFitWidth(TT_PX,ttContentWidth,PANEL_PAD,title);
@@ -292,6 +363,8 @@ void TTUpdateVisuals(datetime now)
 }
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
+   if(id==CHARTEVENT_CHART_CHANGE && TTVisualEnabled())
+   {TTDrawPanel();TTUpdateVisuals(TimeTradeServer());ChartRedraw();return;}
    if(id!=CHARTEVENT_OBJECT_CLICK||sparam!=TTPrefix()+"P_BTN"||!TTVisualEnabled())return;
    ObjectSetInteger(0,sparam,OBJPROP_STATE,false);ttPanelCollapsed=!ttPanelCollapsed;TTDrawPanel();TTUpdateVisuals(TimeTradeServer());ChartRedraw();
 }

@@ -4636,6 +4636,13 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
         RBERestackPanel(TimeCurrent());
         return;
     }
+    if(id==CHARTEVENT_CHART_CHANGE && CanPanel())
+    {
+        DrawPanel();
+        if(!g_panelCollapsed) UpdatePanel(TimeTradeServer());
+        ChartRedraw(0);
+        return;
+    }
     if(id!=CHARTEVENT_OBJECT_CLICK || sparam!=PPFX+"BTN" || !CanPanel()) return;
     ObjectSetInteger(0,PPFX+"BTN",OBJPROP_STATE,false);
     g_panelCollapsed=!g_panelCollapsed;

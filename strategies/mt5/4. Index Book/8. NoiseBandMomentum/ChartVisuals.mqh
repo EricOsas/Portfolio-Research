@@ -94,19 +94,70 @@ bool NBMVisualEnabled()
 
 // Wrap only when a row would leave the visible chart, never at a fixed column:
 // the frame then takes exactly the width of the text that is actually drawn.
-int PanelWrapLimit(const int left,const int pad)
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   // 320 px caps a long line on a wide chart; on a narrow chart the wrap limit relaxes to the room
+   // the plot actually gives the card, so the rows wrap less and never run under the price scale.
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(nbmVPrefixCache);
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 int    nbmVPanelW = 210, nbmVPanelH = 120, nbmVContentW = 0;
 bool   nbmVMeasureOk = true;
@@ -141,14 +192,23 @@ int NBMVWidth(string text, int fs)
    if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
    return(PanelDpi(StringLen(text) * fs * 58 / 100));
 }
+string NBMVFitTitle(string full,int maxW)   // keep the header (title + toggle) inside the plot
+{
+   if(NBMVWidth(full,9)+44<=maxW) return(full);
+   int avail=maxW-44;
+   if(avail<24) return("");
+   string s=full;
+   while(StringLen(s)>1 && NBMVWidth(s+"...",9)>avail) s=StringSubstr(s,0,StringLen(s)-1);
+   return(s+"...");
+}
 void NBMVPush(string &lines[], string text)
 {
    int size = ArraySize(lines); ArrayResize(lines, size + 1); lines[size] = text;
 }
-int NBMVWrap(string text, int fs, string &lines[])   // rows wrap instead of running past the frame
+int NBMVWrap(string text, int fs, string &lines[], int indent = 0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines, 0);
-   int limit = PanelWrapLimit(NBMV_PX, NBMV_PAD_X);
+   int limit = PanelWrapLimit(NBMV_PX, NBMV_PAD_X) - indent;
    string words[];
    int n = StringSplit(text, (ushort)' ', words);
    if(n <= 0) { NBMVPush(lines, text); return 1; }
@@ -171,18 +231,31 @@ int NBMVWrap(string text, int fs, string &lines[])   // rows wrap instead of run
    if(ArraySize(lines) == 0) NBMVPush(lines, "");
    return ArraySize(lines);
 }
-int NBMVRow(int x, int y, string key, string text, int fs, color ink)
+int NBMVCapW(string caption, int fs)
 {
+   return(caption == "" ? 0 : NBMVWidth(caption + "  ", fs));
+}
+int NBMVRow(int x, int y, string key, string caption, string text, int fs, color ink, int step)
+{
+   int capW = NBMVCapW(caption, fs);
+   if(caption != "")
+   {
+      string cname = NBMVPrefix() + "PANEL_" + key + "_C";
+      NBMVText(cname, x, y, caption, fs, NBMV_MUTED);
+      ObjectSetString(0, cname, OBJPROP_TOOLTIP, caption);
+      nbmVContentW = (int)MathMax(nbmVContentW, capW);
+      NBMVPush(nbmVEmitted, cname);
+   }
    string lines[];
-   int count = NBMVWrap(text, fs, lines);
+   int count = NBMVWrap(text, fs, lines, capW);
    for(int i = 0; i < count; i++)
    {
       string name = NBMVPrefix() + "PANEL_" + key + "_" + IntegerToString(i);
-      NBMVText(name, x, y, lines[i], fs, ink);
-      ObjectSetString(0, name, OBJPROP_TOOLTIP, text);
-      nbmVContentW = (int)MathMax(nbmVContentW, NBMVWidth(lines[i], fs));
+      NBMVText(name, x + capW, y, lines[i], fs, ink);
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, caption == "" ? text : caption + " " + text);
+      nbmVContentW = (int)MathMax(nbmVContentW, capW + NBMVWidth(lines[i], fs));
       NBMVPush(nbmVEmitted, name);
-      y += PanelDpi(fs * 2 + 1);
+      y += step;
    }
    return y + 2;
 }
@@ -628,7 +701,11 @@ void NBMVPanel()
    nbmVContentW = 0;
    // Collapsed the card is the title plus the toggle, so its width is the title's. Expanded it
    // starts from the width the previous pass fitted and is re-fitted once the rows are measured.
-   int titleW = NBMVWidth("Noise Band Momentum", 9) + 44;
+   int maxW = PanelPlotW();
+   maxW = (maxW > 0 ? maxW - NBMV_PX - 6 : 100000);
+   string title = NBMVFitTitle("Noise Band Momentum", maxW);
+   if(title == "") title = "NBM";
+   int titleW = NBMVWidth(title, 9) + 44;
    if(nbmVCollapsed) nbmVPanelW = titleW;
    int height = NBMVPanelHeight();
    NBMVRectLabel(p + "SHD2", NBMV_PX + 5, NBMV_PY + 5, nbmVPanelW, height, NBMV_SH2, NBMV_SH2);
@@ -636,7 +713,8 @@ void NBMVPanel()
    NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, nbmVPanelW, height, NBMV_BG, NBMV_EDGE);
    NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, NBMV_HDR, NBMV_EDGE);
    NBMVRectLabel(p + "HAIR", NBMV_PX, NBMV_PY + NBMV_HH, nbmVPanelW, 1, NBMV_EDGE, NBMV_EDGE);
-   NBMVText(p + "TTL", NBMV_PX + NBMV_PAD_X, NBMV_PY + 7, "Noise Band Momentum", 9, NBMV_TITLE);
+   NBMVText(p + "TTL", NBMV_PX + NBMV_PAD_X, NBMV_PY + 7, title, 9, NBMV_TITLE);
+   ObjectSetString(0, p + "TTL", OBJPROP_TOOLTIP, "Noise Band Momentum");
 
    string button = p + "BTN";
    if(ObjectFind(0, button) < 0)
@@ -701,26 +779,31 @@ void NBMVPanel()
    else if(NBMVWindowOver(minute))                { state = "WINDOW OVER";         stateInk = NBMV_MUTED; }
    else if(nextK >= g_firstK && nextK <= g_lastK){ state = "ARMED FOR K" + IntegerToString(nextK); stateInk = NBMV_GOOD; }
 
+   string caps[NBMV_ROWS];
    string rows[NBMV_ROWS];
    color  inks[NBMV_ROWS];
-   rows[0] = NBMVModelTag();
+   caps[0] = "Model"; rows[0] = NBMVModelTag();
    inks[0] = NBMV_TITLE;
-   rows[1] = NBMVSessionTag();
+   caps[1] = "Session"; rows[1] = NBMVSessionTag();
    inks[1] = NBMV_MUTED;
-   rows[2] = NBMVGeometryTag();
+   caps[2] = "Geometry"; rows[2] = NBMVGeometryTag();
    inks[2] = NBMV_MUTED;
-   rows[3] = (minute < 0 ? "clock unavailable"
-              : (NBMVWindowOver(minute) ? StringFormat("%s %s | checkpoint window over", NBMVClockName(), NBMVHhMm(minute))
+   caps[3] = "Checkpoint";
+   rows[3] = (minute < 0 ? "Clock unavailable"
+              : (NBMVWindowOver(minute) ? StringFormat("%s %s | window over", NBMVClockName(), NBMVHhMm(minute))
                                         : StringFormat("%s %s | next K%d at %s", NBMVClockName(), NBMVHhMm(minute),
                                                        nextK, NBMVHhMm((NBMVStartMinute() + nextK * g_barMin) % 1440))));
    inks[3] = NBMV_INFO;
+   caps[4] = "Levels";
    rows[4] = StringFormat("Ref %s | ATR %s", (ref > 0.0 ? DoubleToString(ref, _Digits) : "--"),
                           (atr > 0.0 ? DoubleToString(atr, _Digits) : "--"));
    inks[4] = NBMV_MUTED;
-   rows[5] = (thr > 0.0 ? StringFormat("K%d band %.2f AT | %s / %s", nextK, NBMThreshold(nextK),
-                                      DoubleToString(ref + thr, _Digits), DoubleToString(ref - thr, _Digits)) : "band not built yet");
+   caps[5] = "Band";
+   rows[5] = (thr > 0.0 ? StringFormat("K%d %.2f AT | %s / %s", nextK, NBMThreshold(nextK),
+                                      DoubleToString(ref + thr, _Digits), DoubleToString(ref - thr, _Digits)) : "Not built yet");
    inks[5] = NBMV_BANDHI;
-   rows[6] = (atr > 0.0 ? StringFormat("Move %+.2f ATR | K%d threshold %.2f ATR", move, nextK, NBMThreshold(nextK)) : "move n/a");
+   caps[6] = "Move";
+   rows[6] = (atr > 0.0 ? StringFormat("%+.2f ATR | K%d threshold %.2f ATR", move, nextK, NBMThreshold(nextK)) : "N/A");
    inks[6] = (atr > 0.0 && MathAbs(move) > NBMThreshold(nextK) ? NBMV_WARN : NBMV_MUTED);
 
    string posText = "Flat | no position";
@@ -734,23 +817,54 @@ void NBMVPanel()
                              (liveSl > 0.0 ? DoubleToString(liveSl, _Digits) : "--"), openR);
       posInk = (livePnl >= 0.0 ? NBMV_GOOD : NBMV_BAD);
    }
+   caps[7] = "Position";
    rows[7] = posText;
    inks[7] = posInk;
+   caps[8] = (inTrade ? "Open PnL" : "Risk");
    rows[8] = (inTrade
-              ? StringFormat("Open PnL %+.2f %s", livePnl, AccountInfoString(ACCOUNT_CURRENCY))
-              : StringFormat("Risk %.2f%% of %s %s", InpRiskPercent,
+              ? StringFormat("%+.2f %s", livePnl, AccountInfoString(ACCOUNT_CURRENCY))
+              : StringFormat("%.2f%% of %s %s", InpRiskPercent,
                              DoubleToString(AccountInfoDouble(ACCOUNT_BALANCE), 2), AccountInfoString(ACCOUNT_CURRENCY)));
    inks[8] = (inTrade ? posInk : NBMV_MUTED);
+   caps[9] = "State";
    rows[9] = state;
    inks[9] = stateInk;
 
+   int step = PanelDpi(17), floorStep = PanelDpi(11);
+   int plotH = PanelPlotH();
+   int maxH = (plotH > 0 ? plotH - NBMV_PY - 6 : 0);
+   int pri[NBMV_ROWS] = {3,4,2,9,7,8,6,10,9,10};
+   int rc = NBMV_ROWS, dropped = 0;
+   string hidden = "";
+   while(rc > 0)
+   {
+      int lines = 0;
+      for(int r = 0; r < rc; r++) { string tmp[]; lines += NBMVWrap(rows[r], 8, tmp, NBMVCapW(caps[r], 8)); }
+      if(dropped > 0) lines++;
+      int need = 38 + lines * step + (rc + (dropped > 0 ? 1 : 0)) * 2;
+      if(maxH <= 0 || need <= maxH) break;
+      if(step > floorStep) { step--; continue; }
+      int lo = 0;
+      for(int r = 1; r < rc; r++) if(pri[r] < pri[lo]) lo = r;
+      hidden += (hidden == "" ? "" : "; ") + caps[lo] + " " + rows[lo];
+      for(int r = lo; r < rc - 1; r++) { caps[r] = caps[r+1]; rows[r] = rows[r+1]; inks[r] = inks[r+1]; pri[r] = pri[r+1]; }
+      rc--; dropped++;
+   }
    int y = NBMV_PY + NBMV_HH + 4;
-   for(int r = 0; r < NBMV_ROWS; r++)
-      y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "R" + IntegerToString(r), rows[r], 8, inks[r]);
-   nbmVPanelH = y - NBMV_PY + 2;
+   for(int r = 0; r < rc; r++)
+      y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "R" + IntegerToString(r), caps[r], rows[r], 8, inks[r], step);
+   if(dropped > 0)
+   {
+      y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "MORE", "", StringFormat("... +%d hidden", dropped), 8, NBMV_MUTED, step);
+      if(ObjectFind(0, p + "PANEL_MORE_0") >= 0) ObjectSetString(0, p + "PANEL_MORE_0", OBJPROP_TOOLTIP, hidden);
+   }
+   nbmVPanelH = (rc == 0 ? NBMV_HH : y - NBMV_PY + 2);
    nbmVPanelW = (int)PanelFitWidth(NBMV_PX, nbmVContentW, NBMV_PAD_X, titleW);
    // Frame last: the rects must carry the size the wrapped text just asked for.
    int finalH = NBMVPanelHeight();
+   int plotB = PanelPlotH() - 4;
+   if(plotB > 0 && NBMV_PY + finalH > plotB) finalH = plotB - NBMV_PY;
+   if(finalH < NBMV_HH) finalH = NBMV_HH;
    NBMVRectLabel(p + "SHD2", NBMV_PX + 5, NBMV_PY + 5, nbmVPanelW, finalH, NBMV_SH2, NBMV_SH2);
    NBMVRectLabel(p + "SHD1", NBMV_PX + 2, NBMV_PY + 2, nbmVPanelW, finalH, NBMV_SH1, NBMV_SH1);
    NBMVRectLabel(p + "BG", NBMV_PX, NBMV_PY, nbmVPanelW, finalH, NBMV_BG, NBMV_EDGE);
@@ -763,6 +877,13 @@ void NBMVPanel()
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
 {
    if(!NBMVisualEnabled()) return;
+   if(id == CHARTEVENT_CHART_CHANGE)
+   {
+      nbmVLastPanel = 0;
+      NBMVPanel();
+      ChartRedraw(0);
+      return;
+   }
    if(id == CHARTEVENT_OBJECT_CLICK && sparam == NBMVPrefix() + "PANEL_BTN")
    {
       nbmVCollapsed = !nbmVCollapsed;
@@ -833,6 +954,9 @@ void NBMVisualTick()
    if(!NBMVisualEnabled()) return;
    if(ArraySize(g_atr) < 1 || g_atr[0] == INVALID_HANDLE) return;
    datetime now = TimeCurrent();
+   static int lastPW=-1,lastPH=-1;
+   int pw=PanelPlotW(),ph=PanelPlotH();
+   if(pw!=lastPW || ph!=lastPH){lastPW=pw;lastPH=ph;nbmVLastPanel=0;}
    if(now == nbmVLastPanel) return;         // the panel moves once a second, not on every tick
    nbmVLastPanel = now;
    bool posChanged = NBMVTradeSignatureChanged();

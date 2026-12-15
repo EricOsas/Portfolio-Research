@@ -253,6 +253,9 @@ void PxText(string name, double price, datetime t, string text)
 //+------------------------------------------------------------------+
 void Rect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
     if(ObjectFind(0, name) < 0)
     {
         ObjectCreate(0, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -274,6 +277,9 @@ void Rect(string name, int x, int y, int w, int h, color bg, color bdr)
 
 void Lbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
     if(ObjectFind(0, name) < 0)
     {
         ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0);
@@ -341,19 +347,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(PPFX);
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 int    rbPanelW=PW,rbPanelH=PH,rbContentW=0;
@@ -393,10 +448,10 @@ void RBPush(string &lines[],string text)
 {
     int size=ArraySize(lines); ArrayResize(lines,size+1); lines[size]=text;
 }
-int RBWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+int RBWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
     ArrayResize(lines,0);
-    int limit=PanelWrapLimit(PX,RB_PAD);
+    int limit=PanelWrapLimit(PX,RB_PAD)-indent;
     string words[];
     int n=StringSplit(text,(ushort)' ',words);
     if(n<=0){RBPush(lines,text);return 1;}
@@ -419,19 +474,30 @@ int RBWrap(string text,int fs,string &lines[])   // rows wrap instead of running
     if(ArraySize(lines)==0)RBPush(lines,"");
     return ArraySize(lines);
 }
-int RBRow(string key,string text,int fs,color clr,int y)
+int RBCapW(string caption,int fs)
 {
+    return(caption=="" ? 0 : RBWidth(caption+"  ",fs));
+}
+int RBRow(string key,string caption,string text,int fs,color clr,int y)
+{
+    int capW=RBCapW(caption,fs);
+    if(caption!="")
+    {
+        string cname=PPFX+key+"_C";
+        Lbl(cname,PX+RB_PAD,y,caption,fs,CLR_TEXT_MUTED);
+        RBPush(rbEmitted,cname);
+    }
     string lines[];
-    int count=RBWrap(text,fs,lines);
+    int count=RBWrap(text,fs,lines,capW);
     for(int i=0;i<count;i++)
     {
         string name=PPFX+key+"_"+IntegerToString(i);
-        Lbl(name,PX+RB_PAD,y,lines[i],fs,clr);
-        rbContentW=(int)MathMax(rbContentW,RBWidth(lines[i],fs));
+        Lbl(name,PX+RB_PAD+capW,y,lines[i],fs,clr);
+        rbContentW=(int)MathMax(rbContentW,capW+RBWidth(lines[i],fs));
         RBPush(rbEmitted,name);
         y += PanelDpi(fs * 2 + 1);
     }
-    if(ObjectFind(0,PPFX+key+"_0")>=0) ObjectSetString(0,PPFX+key+"_0",OBJPROP_TOOLTIP,text);
+    if(ObjectFind(0,PPFX+key+"_0")>=0) ObjectSetString(0,PPFX+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
     return y+2;
 }
 void RBDropRows()
@@ -514,26 +580,26 @@ void UpdatePanel(datetime now)
     string lo   = g_rngLo > 0 ? DoubleToString(g_rngLo, _Digits) : "--";
     string szs  = sz > 0 ? StringFormat("%.2f (%.2f%%)", sz, pct) : "--";
     double slD  = (g_rngHi > 0 && Stop_Value > 0) ? g_rngHi * Stop_Value / 100.0 : 0;
-    string sls  = slD > 0 ? StringFormat("SL for -%.0f, -%.2f%%", slD / _Point, Stop_Value) : "--";
     string srv  = TimeToString(now, TIME_SECONDS);
     string nyClock = RBENYClock(now);
 
     double costPerLot = RBECostCashPerLot();
-    string costS = StringFormat("Cost/lot: $%.2f %s", costPerLot, RBECommissionObserved() ? "(obs)" : "(est)");
 
     ArrayResize(rbEmitted,0);
     rbContentW=0;
     if(!g_panelCollapsed)
     {
-        int y=PY+40;
-        y=RBRow("SRV","NY Time: "+nyClock+" ["+TimeToString(now, TIME_MINUTES|TIME_SECONDS)+"]",8,CLR_TEXT_MUTED,y);
-        y=RBRow("HI","Range High: "+hi,8,CLR_TEXT_POS,y);
-        y=RBRow("LO","Range Low: "+lo,8,CLR_TEXT_NEG,y);
-        y=RBRow("SZ","Range Size: "+szs,8,CLR_TEXT_MUTED,y);
-        y=RBRow("TRD","Buy Trades: "+IntegerToString(g_dayBuy)+" | Sell Trades: "+IntegerToString(g_daySell),8,CLR_TEXT_POS,y);
-        y=RBRow("CST",costS,8,CLR_TEXT_INFO,y);
-        y=RBRow("COV",Use_Cost_Covered_Stops ? "BE/Trail: cost-covered" : "BE/Trail: entry",8,CLR_TEXT_WARN,y);
-        y=RBRow("SL",sls,8,CLR_TEXT_NEG,y);
+                int y=PY+40;
+        y=RBRow("SRV","Server",TimeToString(now,TIME_MINUTES|TIME_SECONDS),8,CLR_TEXT_MUTED,y);
+        y=RBRow("NY","New York",nyClock,8,CLR_TEXT_MUTED,y);
+        y=RBRow("HI","Range high",hi,8,CLR_TEXT_POS,y);
+        y=RBRow("LO","Range low",lo,8,CLR_TEXT_NEG,y);
+        y=RBRow("SZ","Range size",szs,8,CLR_TEXT_MUTED,y);
+        y=RBRow("BUY","Buy trades",IntegerToString(g_dayBuy),8,CLR_TEXT_POS,y);
+        y=RBRow("SEL","Sell trades",IntegerToString(g_daySell),8,CLR_TEXT_POS,y);
+        y=RBRow("CST","Cost/lot",StringFormat("$%.2f %s",costPerLot,RBECommissionObserved()?"(obs)":"(est)"),8,CLR_TEXT_INFO,y);
+        y=RBRow("COV","BE/Trail",Use_Cost_Covered_Stops?"cost-covered":"entry",8,CLR_TEXT_WARN,y);
+        y=RBRow("SL","Stop",slD>0?StringFormat("-%.0f, -%.2f%%",slD/_Point,Stop_Value):"--",8,CLR_TEXT_NEG,y);
         rbPanelH=y-PY+2;
     }
     int titleW=RBWidth("Range Breakout EA",9)+44;

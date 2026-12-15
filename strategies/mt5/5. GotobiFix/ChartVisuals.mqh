@@ -13,6 +13,10 @@ datetime gfPanelSecond=0;
 int    gfVisualWrites=0;
 // Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
 const int GF_PAD=9;
+// Header: left pad | title ink | GF_HDR_GAP | 22 px toggle | 8 px right pad. The collapsed width is
+// exactly this, so the title never crowds the toggle.
+const int GF_HDR_W=GF_PAD+10+22+8;
+const int GF_HDR_R=8+22;
 
 // Wrap only when a row would leave the visible chart, never at a fixed column:
 // the frame then takes exactly the width of the text that is actually drawn.
@@ -61,23 +65,76 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int GfPlotW()   // visible plot width: chart client minus the price scale
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56+(_Digits>3?(_Digits-3)*9:0);
+   int pw=cw-res;
+   return(pw>80?pw:80);
+}
+int GfPlotH()   // visible plot height: chart client minus the time scale
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long GfInkW[128],GfInkH[128];
+int  GfInkRight=0,GfInkBottom=0;
+int GfInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void GfInkSweep(const string prefix)
+{
+   GfInkRight=0; GfInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=GfInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){GfInkW[slot]=w;GfInkH[slot]=h;} else {w=GfInkW[slot];h=GfInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>GfInkRight) GfInkRight=(int)(x+w);
+      if(y+h>GfInkBottom) GfInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=GfPlotW();
+   if(pw<=0) return(300);
+   // 320 px caps a long line on a wide chart; on a narrow chart the wrap limit relaxes to the room
+   // the plot actually gives the card, so the rows wrap less and never run under the price scale.
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>30?limit:30);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=GfInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=GfPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 int    gfPanelW=300,gfPanelH=230,gfContentW=0;
+string gfTitle="";
 bool   gfMeasureOk=true;
+double gfDpiScale=0.0;
+bool   gfDpiCalibrated=false;
 string gfEmitted[];
 
 bool GfVisual() { return ShowPanel && (!MQLInfoInteger(MQL_TESTER) || MQLInfoInteger(MQL_VISUAL_MODE)); }
@@ -94,6 +151,9 @@ void GfVisualString(string name,ENUM_OBJECT_PROPERTY_STRING prop,string value)
 void GfPanelDelete() { ObjectsDeleteAll(0,gfPanelPrefix); }
 void GfPanelRect(string suffix,int x,int y,int w,int h,color bg,color border)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=GfPlotH()-4;
+   if(__pb>0 && y+h>__pb){ h=__pb-y; if(h<1) h=1; }
    string name=gfPanelPrefix+suffix;
    if(ObjectFind(0,name)<0) ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0);
    GfVisualInt(name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
@@ -105,6 +165,9 @@ void GfPanelRect(string suffix,int x,int y,int w,int h,color bg,color border)
 }
 void GfPanelLabel(string suffix,int x,int y,string text,int size,color ink)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=GfPlotH()-4;
+   if(__lb>0 && y+PanelDpi(size*2)>__lb){ ObjectDelete(0,gfPanelPrefix+suffix); return; }
    string name=gfPanelPrefix+suffix;
    if(ObjectFind(0,name)<0) ObjectCreate(0,name,OBJ_LABEL,0,0,0);
    GfVisualInt(name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
@@ -112,18 +175,38 @@ void GfPanelLabel(string suffix,int x,int y,string text,int size,color ink)
    GfVisualInt(name,OBJPROP_FONTSIZE,size); GfVisualInt(name,OBJPROP_COLOR,ink);
    GfVisualInt(name,OBJPROP_ZORDER,10001); GfVisualInt(name,OBJPROP_BACK,false);
    GfVisualInt(name,OBJPROP_SELECTABLE,false); GfVisualInt(name,OBJPROP_HIDDEN,true);
-   GfVisualString(name,OBJPROP_FONT,"Consolas"); GfVisualString(name,OBJPROP_TEXT,text);
+   GfVisualString(name,OBJPROP_FONT,"Segoe UI Semibold"); GfVisualString(name,OBJPROP_TEXT,text);
 }
 bool GfChrome(string tail)   // objects that exist whether or not rows are drawn
 {
    return tail=="BG" || tail=="HDR" || tail=="TTL" || tail=="BTN"
        || tail=="SHD2" || tail=="SHD1" || tail=="HAIR";
 }
-int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
+int PanelDpi(int px)   // labels draw in real device pixels; TextGetSize reports 96-DPI points
 {
-   static int dpi = 0;
-   if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
-   return (int)((long)px * dpi / 96);
+   if(gfDpiScale<=0.0)
+   {
+      int dpi=(int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi<=0) dpi=96;
+      gfDpiScale=(double)dpi/96.0;
+   }
+   return((int)MathRound((double)px*gfDpiScale));
+}
+void GfCalibrate()   // TERMINAL_SCREEN_DPI under-reports on RDP; CHART_DPI reports the raster scale
+{
+   if(gfDpiCalibrated) return;
+   int cdpi=0;
+   int tdpi=(int)TerminalInfoInteger(TERMINAL_SCREEN_DPI);
+   string title="Gotobi Fix | "+_Symbol;
+   uint w=0,h=0;
+   bool ok=(TextSetFont("Segoe UI Semibold",-90) && TextGetSize(title,w,h));
+   int drawn=(int)ObjectGetInteger(0,gfPanelPrefix+"TTL",OBJPROP_XSIZE);
+   double s=0.0;
+   if(drawn>0 && w>0) s=(double)drawn/(double)w;              // measured, when the label reports a box
+   else if(cdpi>0)    s=(double)cdpi/96.0;                    // chart raster scale
+   else if(tdpi>0)    s=(double)tdpi/96.0;
+   if(s>0.5 && s<3.0){ gfDpiScale=s; gfDpiCalibrated=true; }
+   PrintFormat("GF_CAL cdpi=%d tdpi=%d drawn=%d meas=%d,%d ok=%d scale=%.3f done=%d",
+               cdpi,tdpi,drawn,(int)w,(int)h,(int)ok,gfDpiScale,(int)gfDpiCalibrated);
 }
 
 int GfTextWidth(string text,int size)
@@ -131,7 +214,7 @@ int GfTextWidth(string text,int size)
    if(!gfMeasureOk) return -1;
    uint w=0,h=0;
    // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Consolas", -size * 10) || !TextGetSize(text,w,h) || w==0)
+   if(!TextSetFont("Segoe UI Semibold", -size * 10) || !TextGetSize(text,w,h) || w==0)
    {
       gfMeasureOk=false;
       return -1;
@@ -144,14 +227,23 @@ int GfWidth(string text,int size)
    if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
    return(PanelDpi(StringLen(text) * size * 58 / 100));
 }
+string GfFitTitle(string full,int size,int maxW)   // keep the header (title + toggle) inside the plot
+{
+   if(GfWidth(full,size)+GF_HDR_W<=maxW) return(full);
+   int avail=maxW-GF_HDR_W;
+   if(avail<24) return("");
+   string s=full;
+   while(StringLen(s)>1 && GfWidth(s+"...",size)>avail) s=StringSubstr(s,0,StringLen(s)-1);
+   return(s+"...");
+}
 void GfPush(string &lines[],string text)
 {
    int size=ArraySize(lines); ArrayResize(lines,size+1); lines[size]=text;
 }
-int GfWrap(string text,int size,string &lines[])   // rows wrap instead of running past the frame
+int GfWrap(string text,int size,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(10,GF_PAD);
+   int limit=PanelWrapLimit(10,GF_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){GfPush(lines,text);return 1;}
@@ -174,19 +266,29 @@ int GfWrap(string text,int size,string &lines[])   // rows wrap instead of runni
    if(ArraySize(lines)==0)GfPush(lines,"");
    return ArraySize(lines);
 }
-int GfRow(string key,int x,int y,string text,int size,color ink)
+int GfCapW(string caption,int size)
 {
+   return(caption=="" ? 0 : GfWidth(caption+"  ",size));
+}
+int GfRow(string key,int x,int y,string caption,string text,int size,color ink,int step)
+{
+   int capW=GfCapW(caption,size);
+   if(caption!="")
+   {
+      GfPanelLabel(key+"_C",x+GF_PAD,y,caption,size,CLR_TEXT_MUTED);
+      GfPush(gfEmitted,gfPanelPrefix+key+"_C");
+   }
    string lines[];
-   int count=GfWrap(text,size,lines);
+   int count=GfWrap(text,size,lines,capW);
    for(int i=0;i<count;i++)
    {
       string suffix=key+"_"+IntegerToString(i);
-      GfPanelLabel(suffix,x+GF_PAD,y,lines[i],size,ink);
-      gfContentW=(int)MathMax(gfContentW,GfWidth(lines[i],size));
+      GfPanelLabel(suffix,x+GF_PAD+capW,y,lines[i],size,ink);
+      gfContentW=(int)MathMax(gfContentW,capW+GfWidth(lines[i],size));
       GfPush(gfEmitted,gfPanelPrefix+suffix);
-      y += PanelDpi(size * 2 + 1);
+      y += step;
    }
-   if(ObjectFind(0,gfPanelPrefix+key+"_0")>=0) GfVisualString(gfPanelPrefix+key+"_0",OBJPROP_TOOLTIP,text);
+   if(ObjectFind(0,gfPanelPrefix+key+"_0")>=0) GfVisualString(gfPanelPrefix+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void GfDropRows()
@@ -224,11 +326,12 @@ void GfPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called a
    GfPanelRect("BG",x,y,w,height,CLR_PANEL_CARD,CLR_PANEL_BORDER);
    GfPanelRect("HDR",x,y,w,hh,CLR_PANEL_BG,CLR_PANEL_BORDER);
    GfPanelRect("HAIR",x,y+hh,w,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
-   GfPanelLabel("TTL",x+8,y+8,"Gotobi Fix v1.00 | "+_Symbol,9,CLR_TEXT_BODY);
+   GfPanelLabel("TTL",x+GF_PAD,y+8,gfTitle!=""?gfTitle:("Gotobi Fix | "+_Symbol),9,CLR_TEXT_BODY);
+   GfVisualString(gfPanelPrefix+"TTL",OBJPROP_TOOLTIP,"Gotobi Fix | "+_Symbol);
    string button=gfPanelPrefix+"BTN";
    if(ObjectFind(0,button)<0) ObjectCreate(0,button,OBJ_BUTTON,0,0,0);
    GfVisualInt(button,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-   GfVisualInt(button,OBJPROP_XDISTANCE,x+w-29); GfVisualInt(button,OBJPROP_YDISTANCE,y+5);
+   GfVisualInt(button,OBJPROP_XDISTANCE,x+w-GF_HDR_R); GfVisualInt(button,OBJPROP_YDISTANCE,y+5);
    GfVisualInt(button,OBJPROP_XSIZE,22); GfVisualInt(button,OBJPROP_YSIZE,22);
    GfVisualInt(button,OBJPROP_FONTSIZE,12); GfVisualInt(button,OBJPROP_ZORDER,10002);
    GfVisualInt(button,OBJPROP_COLOR,CLR_TEXT_BODY); GfVisualInt(button,OBJPROP_BGCOLOR,CLR_PANEL_BG);
@@ -239,58 +342,111 @@ void GfPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called a
 void GfPanelRefresh()
 {
    if(!GfVisual()) return;
+   int plotW=GfPlotW(), plotH=GfPlotH();
+   // A resize is part of the cache key: the panel re-fits on every size change even inside the
+   // second it already rendered, so shrinking then re-expanding returns to the same width.
+   static int lastPW=-1,lastPH=-1;
+   if(plotW!=lastPW || plotH!=lastPH){ lastPW=plotW; lastPH=plotH; gfPanelDirty=true; }
    datetime now=ClkNowServer();
    if(now<=0) now=TimeCurrent();
    if(gfPanelSecond==now && !gfPanelDirty) return;
    gfPanelSecond=now;
    int writes=gfVisualWrites;
-   const int x=10,y=20,hh=32;
+   const int x=10,hh=32;
+   int y=(plotH<160 ? 6 : 20);
+   int maxW=plotW-x-6; if(maxW<60) maxW=60;
+   int maxH=plotH-y-6; if(maxH<40) maxH=40;
    int height=gfPanelCollapsed?hh:gfPanelH;
    int w=gfPanelW;
    ArrayResize(gfEmitted,0);
    gfContentW=0;
+   gfTitle=GfFitTitle("Gotobi Fix | "+_Symbol,9,maxW);
+   if(gfTitle=="") gfTitle="GotobiFix";
    GfPanelFrame(x,y,w,height,hh);
    if(gfPanelCollapsed) { GfDropRows(); }
    else
    {
-      color grey=CLR_TEXT_MUTED, green=CLR_TEXT_POS, red=CLR_TEXT_NEG, amber=CLR_TEXT_WARN;
+      color body=CLR_TEXT_BODY, green=CLR_TEXT_POS, red=CLR_TEXT_NEG, amber=CLR_TEXT_WARN;
       datetime utc=ClkNowUtc(now);
       string profile=ClkText();
-      int ry=y+40;
-      ry=GfRow("CLK",x,ry,"Server "+TimeToString(now,TIME_SECONDS)+"  "+profile,8,grey);
-      ry=GfRow("UTC",x,ry,"UTC    "+(utc>0?TimeToString(utc,TIME_DATE|TIME_SECONDS):"unresolved"),8,utc>0?grey:red);
-      ry=GfRow("TKY",x,ry,"Tokyo  "+(utc>0?TimeToString(utc+GF_JST_SEC,TIME_DATE|TIME_SECONDS):"--"),8,grey);
-      ry=GfRow("CFG",x,ry,StringFormat("%s | %s | lots %.2f | stop %s","hedging",Legs==GF_LEGS_BOTH?"both":"single",Lots,DisasterStopPips>0?DoubleToString(DisasterStopPips,1)+"pips":"none"),8,grey);
-      string day="--", nxt="--"; color dc=grey;
+      string keys[12], caps[12], vals[12];
+      color inks[12];
+      int pri[12];
+      int rc=0;
+      keys[rc]="CLK"; caps[rc]="Server";
+      vals[rc]=TimeToString(now,TIME_SECONDS)+"  |  "+(utc>0?"UTC "+TimeToString(utc,TIME_SECONDS):"UTC unresolved");
+      inks[rc]=utc>0?body:red; pri[rc]=7; rc++;
+      keys[rc]="TKY"; caps[rc]="Tokyo";
+      vals[rc]=(utc>0?TimeToString(utc+GF_JST_SEC,TIME_DATE|TIME_SECONDS):"--")+(profile!=""?"  |  "+profile:"");
+      inks[rc]=utc>0?body:red; pri[rc]=2; rc++;
+      string day="--", nxt="--"; color dc=body;
       if(utc>0)
       {
          int ymd=GfTokyoYmd(utc); int ph=GfSignalPhase(utc,ymd);
          day=ph==GF_PHASE_LONG?"GOTOBI - long window":ph==GF_PHASE_SHORT?"GOTOBI - short window":
-             (GfIsGotobi(ymd/10000,(ymd/100)%100,ymd%100)?"gotobi day (outside windows)":ph==GF_PHASE_UNKNOWN?
-              "phase unresolved":"outside gotobi");
-         dc=ph==GF_PHASE_LONG?green:ph==GF_PHASE_SHORT?red:grey;
+             (GfIsGotobi(ymd/10000,(ymd/100)%100,ymd%100)?"Gotobi day (outside windows)":ph==GF_PHASE_UNKNOWN?
+              "Phase unresolved":"Outside gotobi");
+         dc=ph==GF_PHASE_LONG?green:ph==GF_PHASE_SHORT?red:body;
          int ny,nm,nd;
          if(GfNextGotobi(ymd/10000,(ymd/100)%100,ymd%100,ny,nm,nd)) nxt=StringFormat("%04d-%02d-%02d",ny,nm,nd);
       }
-      ry=GfRow("DAY",x,ry,"Today  "+day,8,dc);
-      ry=GfRow("NXT",x,ry,"Next gotobi (Tokyo) "+nxt,8,grey);
-      ry=GfRow("LEG",x,ry,GfLegText(0)+" | "+GfLegText(1),8,(gfLegState[0]==9||gfLegState[1]==9)?red:grey);
-      string pos="FLAT"; color pc=grey;
+      keys[rc]="DAY"; caps[rc]="Today"; vals[rc]=day; inks[rc]=dc; pri[rc]=10; rc++;
+      keys[rc]="NXT"; caps[rc]="Next"; vals[rc]=(nxt=="--"?"--":nxt+"  (Tokyo)"); inks[rc]=body; pri[rc]=6; rc++;
+      keys[rc]="LEG"; caps[rc]="Legs"; vals[rc]=GfLegText(0)+"  |  "+GfLegText(1);
+      inks[rc]=(gfLegState[0]==9||gfLegState[1]==9)?red:body; pri[rc]=8; rc++;
+      string pos="FLAT"; color pc=body;
       if(gfOwnedN>0 && PositionSelectByTicket(gfOwned[0]))
       {
          bool lg=(PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY);
-         pos=StringFormat("%s %.2f | P/L %.2f | SL %s",lg?"LONG":"SHORT",gfOwnedVol,PositionGetDouble(POSITION_PROFIT),PositionGetDouble(POSITION_SL)>0?DoubleToString(PositionGetDouble(POSITION_SL),_Digits):"none");
+         pos=StringFormat("%s %.2f  |  P/L %.2f  |  SL %s",lg?"LONG":"SHORT",gfOwnedVol,PositionGetDouble(POSITION_PROFIT),PositionGetDouble(POSITION_SL)>0?DoubleToString(PositionGetDouble(POSITION_SL),_Digits):"none");
          pc=lg?green:red;
       }
-      ry=GfRow("POS",x,ry,"Pos    "+pos,8,pc);
-      ry=GfRow("SZ",x,ry,StringFormat("Recovery %s | owned %d",gfRecoveryReady?"ready":"WAIT",gfOwnedN),8,grey);
-      ry=GfRow("NOTE",x,ry,"Note   "+(gfNote==""?"-":gfNote),8,amber);
-      gfPanelH=ry-y+2;
+      keys[rc]="POS"; caps[rc]="Position"; vals[rc]=pos; inks[rc]=pc; pri[rc]=9; rc++;
+      keys[rc]="CFG"; caps[rc]="Hedge";
+      vals[rc]=StringFormat("%s  |  lots %.2f  |  stop %s",Legs==GF_LEGS_BOTH?"both legs":"single leg",Lots,DisasterStopPips>0?DoubleToString(DisasterStopPips,1)+" pips":"none");
+      inks[rc]=body; pri[rc]=5; rc++;
+      keys[rc]="SZ"; caps[rc]="Recovery";
+      vals[rc]=StringFormat("%s  |  owned %d",gfRecoveryReady?"ready":"WAIT",gfOwnedN);
+      inks[rc]=gfRecoveryReady?body:amber; pri[rc]=4; rc++;
+      keys[rc]="NOTE"; caps[rc]="Note"; vals[rc]=(gfNote==""?"-":gfNote); inks[rc]=amber; pri[rc]=3; rc++;
+      int step=PanelDpi(17), floorStep=PanelDpi(11);
+      int dropped=0;
+      string hidden="";
+      while(true)
+      {
+         if(rc==0) break;
+         int lines=0;
+         for(int r=0;r<rc;r++){ string tmp[]; lines+=GfWrap(vals[r],8,tmp,GfCapW(caps[r],8)); }
+         if(dropped>0) lines++;
+         int need=hh+8+lines*step+(rc+(dropped>0?1:0))*2+2;
+         if(need<=maxH) break;
+         if(step>floorStep){ step--; continue; }
+         int lo=0;
+         for(int r=1;r<rc;r++) if(pri[r]<pri[lo]) lo=r;
+         hidden+=(hidden==""?"":"; ")+caps[lo]+" "+vals[lo];
+         for(int r=lo;r<rc-1;r++){ keys[r]=keys[r+1]; caps[r]=caps[r+1]; vals[r]=vals[r+1]; inks[r]=inks[r+1]; pri[r]=pri[r+1]; }
+         rc--; dropped++; continue;
+      }
+      int ry=y+hh+8;
+      for(int r=0;r<rc;r++) ry=GfRow(keys[r],x,ry,caps[r],vals[r],8,inks[r],step);
+      if(dropped>0 && rc>0)
+      {
+         ry=GfRow("MORE",x,ry,"",StringFormat("... +%d hidden",dropped),8,amber,step);
+         if(ObjectFind(0,gfPanelPrefix+"MORE_0")>=0) GfVisualString(gfPanelPrefix+"MORE_0",OBJPROP_TOOLTIP,hidden);
+      }
+      gfPanelH=(rc==0 ? hh : ry-y+2);
    }
-   int titleW=GfWidth("Gotobi Fix v1.00 | "+_Symbol,9)+44;
-   gfPanelW=(int)(gfPanelCollapsed ? titleW : PanelFitWidth(10,gfContentW,GF_PAD,titleW));
+   GfInkSweep(gfPanelPrefix);
+   int titleW=GfWidth(gfTitle,9)+GF_HDR_W;
+   if(titleW>maxW) titleW=maxW;
+   gfPanelW=(int)(gfPanelCollapsed ? titleW : PanelFitWidth(x,gfContentW,GF_PAD,titleW));
+   if(gfPanelW>maxW) gfPanelW=maxW;
    GfDropRows();
    GfPanelFrame(x,y,gfPanelW,gfPanelCollapsed?hh:gfPanelH,hh);
+   GfCalibrate();
+   static int gfDiagLast=-1;
+   int gfCnt=(int)ObjectsTotal(0,-1,-1);
+   if(gfCnt!=gfDiagLast){ gfDiagLast=gfCnt; PrintFormat("GF_TRACE count=%d w=%d h=%d collapsed=%d emitted=%d scale=%.3f",gfCnt,gfPanelW,gfPanelH,(int)gfPanelCollapsed,ArraySize(gfEmitted),gfDpiScale); }
    bool redraw=gfPanelDirty || gfVisualWrites!=writes; gfPanelDirty=false;
    if(redraw) ChartRedraw(0);
 }

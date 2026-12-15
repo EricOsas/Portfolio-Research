@@ -134,7 +134,10 @@ void OnTradeTransaction(const MqlTradeTransaction &transaction,const MqlTradeReq
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==gfPanelPrefix+"BTN")
-   { gfPanelCollapsed=!gfPanelCollapsed; gfPanelDirty=true; GfPanelRefresh(); ChartRedraw(0); }
+   { gfPanelCollapsed=!gfPanelCollapsed; gfPanelDirty=true; GfPanelRefresh(); ChartRedraw(0); return; }
+   // A resize re-fits in the same event instead of waiting for the next timer tick.
+   if(id==CHARTEVENT_CHART_CHANGE)
+   { gfPanelDirty=true; GfPanelRefresh(); ChartRedraw(0); }
 }
 double OnTester()
 {

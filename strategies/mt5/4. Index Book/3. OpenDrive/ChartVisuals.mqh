@@ -57,19 +57,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(ODPFX);
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 int    g_panelW = OD_PW, g_panelH = OD_PH, g_panelContentW = 0;
@@ -88,6 +137,9 @@ string g_lastStatusText   = "waiting";
 //+------------------------------------------------------------------+
 void OD_Rect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -111,6 +163,9 @@ void OD_Rect(string name, int x, int y, int w, int h, color bg, color bdr)
 //+------------------------------------------------------------------+
 void OD_Lbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0);
@@ -167,10 +222,10 @@ void OD_Push(string &lines[], string text)
    ArrayResize(lines, size + 1);
    lines[size] = text;
 }
-int OD_Wrap(string text, int fs, string &lines[])   // rows wrap instead of running past the frame
+int OD_Wrap(string text, int fs, string &lines[], int indent = 0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines, 0);
-   int limit=PanelWrapLimit(OD_PX,PANEL_PAD);
+   int limit=PanelWrapLimit(OD_PX,PANEL_PAD)-indent;
    string words[];
    int n = StringSplit(text, (ushort)' ', words);
    if(n <= 0) { OD_Push(lines, text); return 1; }
@@ -193,19 +248,30 @@ int OD_Wrap(string text, int fs, string &lines[])   // rows wrap instead of runn
    if(ArraySize(lines) == 0) OD_Push(lines, "");
    return ArraySize(lines);
 }
-int OD_Row(string key, string text, int fs, color clr, int y)
+int OD_CapW(string caption, int fs)
 {
+   return(caption == "" ? 0 : OD_Width(caption + "  ", fs));
+}
+int OD_Row(string key, string caption, string text, int fs, color clr, int y)
+{
+   int capW = OD_CapW(caption, fs);
+   if(caption != "")
+   {
+      string cname = ODPFX + key + "_C";
+      OD_Lbl(cname, OD_PX + PANEL_PAD, y, caption, fs, CLR_TEXT_MUTED);
+      OD_Push(g_panelEmitted, cname);
+   }
    string lines[];
-   int count = OD_Wrap(text, fs, lines);
+   int count = OD_Wrap(text, fs, lines, capW);
    for(int i = 0; i < count; i++)
    {
       string name = ODPFX + key + "_" + IntegerToString(i);
-      OD_Lbl(name, OD_PX + PANEL_PAD, y, lines[i], fs, clr);
-      g_panelContentW = (int)MathMax(g_panelContentW, OD_Width(lines[i], fs));
+      OD_Lbl(name, OD_PX + PANEL_PAD + capW, y, lines[i], fs, clr);
+      g_panelContentW = (int)MathMax(g_panelContentW, capW + OD_Width(lines[i], fs));
       OD_Push(g_panelEmitted, name);
       y += PanelDpi(fs * 2 + 1);
    }
-   ObjectSetString(0, ODPFX + key + "_0", OBJPROP_TOOLTIP, text);
+   if(ObjectFind(0, ODPFX + key + "_0") >= 0) ObjectSetString(0, ODPFX + key + "_0", OBJPROP_TOOLTIP, caption == "" ? text : caption + " " + text);
    return y + 2;
 }
 void OD_DropRows()
@@ -279,36 +345,36 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
    {
       int y = OD_PY + 40;
 
-      // Row 1: NY Clock
-      string nyClockStr = "NY: " + TimeToString(nyTime, TIME_MINUTES|TIME_SECONDS) + " [" + TimeToString(serverTime, TIME_MINUTES|TIME_SECONDS) + " srv]";
-      y = OD_Row("SRV", nyClockStr, 8, CLR_TEXT_MUTED, y);
+      // Row 1: NY and server clocks
+      y = OD_Row("SRV", "Server", TimeToString(serverTime, TIME_MINUTES|TIME_SECONDS), 8, CLR_TEXT_MUTED, y);
+      y = OD_Row("NY", "New York", TimeToString(nyTime, TIME_MINUTES|TIME_SECONDS), 8, CLR_TEXT_MUTED, y);
 
       // Row 2: EMA Level
-      string emaStr = StringFormat("EMA %d: %s", EmaPeriod, emaValue > 0.0 ? DoubleToString(emaValue, _Digits) : "--");
-      y = OD_Row("EMA", emaStr, 8, CLR_TEXT_POS, y);
+      string emaStr = emaValue > 0.0 ? DoubleToString(emaValue, _Digits) : "--";
+      y = OD_Row("EMA", StringFormat("EMA %d", EmaPeriod), emaStr, 8, CLR_TEXT_POS, y);
 
       // Row 3: Signal Conviction / Risk Tier
       string strTier;
       if(g_lastSigDist >= 0.0)
       {
          string modeName = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Dyn" : "Fix";
-         strTier = StringFormat("Conviction: %.2f ATR -> %.2f%% (%s)", g_lastSigDist, g_lastRiskPct, modeName);
+         strTier = StringFormat("%.2f ATR -> %.2f%% (%s)", g_lastSigDist, g_lastRiskPct, modeName);
       }
       else
       {
-         strTier = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Sizing: Dynamic (Prop Firm)" : "Sizing: Static (Live)";
+         strTier = (RiskMode == RISK_DYNAMIC_VOLATILITY) ? "Dynamic (Prop Firm)" : "Static (Live)";
       }
-      y = OD_Row("STR", strTier, 8, CLR_TEXT_NEG, y);
+      y = OD_Row("STR", "Sizing", strTier, 8, CLR_TEXT_NEG, y);
 
       // Row 4: ATR and Stop Size
-      string atrStr = StringFormat("ATR(%d): %s (SL x%.1f)", AtrPeriod, currentATR > 0.0 ? DoubleToString(currentATR, _Digits) : "--", StopATR);
-      y = OD_Row("ATR", atrStr, 8, CLR_TEXT_MUTED, y);
+      string atrStr = StringFormat("%s (SL x%.1f)", currentATR > 0.0 ? DoubleToString(currentATR, _Digits) : "--", StopATR);
+      y = OD_Row("ATR", StringFormat("ATR(%d)", AtrPeriod), atrStr, 8, CLR_TEXT_MUTED, y);
 
       // Row 5: Daily Trades
-      y = OD_Row("TRD", StringFormat("Trades Today: Long %d | Short %d", g_dayBuyCount, g_daySellCount), 8, CLR_TEXT_MUTED, y);
+      y = OD_Row("TRD", "Trades today", StringFormat("Long %d | Short %d", g_dayBuyCount, g_daySellCount), 8, CLR_TEXT_MUTED, y);
 
       // Row 6: Position & R-Multiple
-      string posText;
+      string posCap, posText;
       ulong tk = 0;
       ENUM_POSITION_TYPE pType;
       double sl = 0.0;
@@ -316,25 +382,27 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
       {
          double curPrice = (pType == POSITION_TYPE_BUY) ? SymbolInfoDouble(_Symbol, SYMBOL_BID) : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
          double rMult = (g_openRisk > 0.0) ? ((curPrice - g_openPrice) * g_openDir / g_openRisk) : 0.0;
-         posText = StringFormat("Open: %s @ %s (%+.2fR)", g_openDir == 1 ? "LONG" : "SHORT", DoubleToString(g_openPrice, _Digits), rMult);
+         posCap = "Position";
+         posText = StringFormat("%s @ %s (%+.2fR)", g_openDir == 1 ? "LONG" : "SHORT", DoubleToString(g_openPrice, _Digits), rMult);
       }
       else
       {
-         posText = "Status: " + (g_recoveryReason != "" ? g_recoveryReason : g_lastStatusText);
+         posCap = "Status";
+         posText = g_recoveryReason != "" ? g_recoveryReason : g_lastStatusText;
       }
-      y = OD_Row("STAT", posText, 8, CLR_TEXT_INFO, y);
+      y = OD_Row("STAT", posCap, posText, 8, CLR_TEXT_INFO, y);
 
       // Row 7: Trailing Stop Status
       string trailStr;
       if(g_openTicket > 0)
       {
-         trailStr = g_trailActive ? "Trail: ACTIVE (Chandelier 3.0 ATR)" : StringFormat("Trail: Arm at +%.2f ATR", ActivateATR);
+         trailStr = g_trailActive ? "ACTIVE (Chandelier 3.0 ATR)" : StringFormat("Arm at +%.2f ATR", ActivateATR);
       }
       else
       {
-         trailStr = StringFormat("Trail: 3.0 ATR after +%.2f ATR", ActivateATR);
+         trailStr = StringFormat("3.0 ATR after +%.2f ATR", ActivateATR);
       }
-      y = OD_Row("TRL", trailStr, 8, CLR_TEXT_WARN, y);
+      y = OD_Row("TRL", "Trail", trailStr, 8, CLR_TEXT_WARN, y);
 
       // Row 8: Current Stop Loss distance in points / %
       string slStr = "--";
@@ -342,19 +410,19 @@ void UpdateHUD(datetime serverTime, datetime nyTime, double emaValue, double cur
       {
          double pts = MathAbs(g_openPrice - g_openSL) / _Point;
          double pct = (g_openPrice > 0.0) ? (MathAbs(g_openPrice - g_openSL) / g_openPrice * 100.0) : 0.0;
-         slStr = StringFormat("SL: -%.0f pts (-%.2f%%)", pts, pct);
+         slStr = StringFormat("-%.0f pts (-%.2f%%)", pts, pct);
       }
       else if(currentATR > 0.0)
       {
          double pts = (StopATR * currentATR) / _Point;
-         slStr = StringFormat("Planned SL: -%.0f pts", pts);
+         slStr = StringFormat("Planned -%.0f pts", pts);
       }
-      y = OD_Row("SL", slStr, 8, CLR_TEXT_NEG, y);
+      y = OD_Row("SL", "Stop", slStr, 8, CLR_TEXT_NEG, y);
 
       // Row 9: canonical news status (no legacy BE or per-EA feed state).
-      string newsStr = "News: " + NewsGuardStatus();
+      string newsStr = NewsGuardStatus();
       color newsColor = NewsGuardEntryBlocked() ? CLR_TEXT_NEG : CLR_TEXT_MUTED;
-      y = OD_Row("NEWS", newsStr, 8, newsColor, y);
+      y = OD_Row("NEWS", "News", newsStr, 8, newsColor, y);
 
       g_panelH = y - OD_PY + 2;
    }

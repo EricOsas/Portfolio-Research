@@ -121,19 +121,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(FvgPanelPrefix());
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 int    fvgPanelH = PH, fvgPanelContentW = 0;
@@ -194,10 +243,10 @@ void FvgPanelPush(string &lines[], string text)
    lines[size] = text;
 }
 
-int FvgPanelWrap(string text, int fontSize, string &lines[])   // rows wrap instead of running past the frame
+int FvgPanelWrap(string text, int fontSize, string &lines[], int indent = 0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines, 0);
-   int limit = PanelWrapLimit(PX, FVG_PAD);
+   int limit = PanelWrapLimit(PX, FVG_PAD) - indent;
    string words[];
    int n = StringSplit(text, (ushort)' ', words);
    if(n <= 0) { FvgPanelPush(lines, text); return 1; }
@@ -221,20 +270,32 @@ int FvgPanelWrap(string text, int fontSize, string &lines[])   // rows wrap inst
    return ArraySize(lines);
 }
 
-int FvgPanelRow(string key, int x, int y, string text, int fontSize, color clr)
+int FvgPanelCapW(string caption, int fontSize)
 {
+   return(caption == "" ? 0 : FvgPanelWidth(caption + "  ", fontSize));
+}
+int FvgPanelRow(string key, int x, int y, string caption, string text, int fontSize, color clr)
+{
+   int capW = FvgPanelCapW(caption, fontSize);
+   if(caption != "")
+   {
+      string cname = FvgPanelPrefix() + key + "_C";
+      FvgPanelLbl(cname, x + FVG_PAD, y, caption, fontSize, CLR_TEXT_MUTED);
+      fvgPanelContentW = (int)MathMax(fvgPanelContentW, capW);
+      FvgPanelPush(fvgPanelEmitted, cname);
+   }
    string lines[];
-   int count = FvgPanelWrap(text, fontSize, lines);
+   int count = FvgPanelWrap(text, fontSize, lines, capW);
    for(int i = 0; i < count; i++)
    {
       string name = FvgPanelPrefix() + key + "_" + IntegerToString(i);
-      FvgPanelLbl(name, x + FVG_PAD, y, lines[i], fontSize, clr);
-      fvgPanelContentW = (int)MathMax(fvgPanelContentW, FvgPanelWidth(lines[i], fontSize));
+      FvgPanelLbl(name, x + FVG_PAD + capW, y, lines[i], fontSize, clr);
+      fvgPanelContentW = (int)MathMax(fvgPanelContentW, capW + FvgPanelWidth(lines[i], fontSize));
       FvgPanelPush(fvgPanelEmitted, name);
       y += PanelDpi(fontSize * 2 + 1);
    }
    string first = FvgPanelPrefix() + key + "_0";
-   if(ObjectFind(0, first) >= 0) ObjectSetString(0, first, OBJPROP_TOOLTIP, text);
+   if(ObjectFind(0, first) >= 0) ObjectSetString(0, first, OBJPROP_TOOLTIP, caption == "" ? text : caption + " " + text);
    return y + 2;
 }
 
@@ -284,6 +345,9 @@ void RestorePanelLayering()
 
 void FvgPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -306,6 +370,9 @@ void FvgPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 
 void FvgPanelLbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
    if(ObjectFind(0, name) < 0)
    {
       ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0);
@@ -377,15 +444,19 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    int availableWidth = (int)(chartWidth - PX - 8);
    if(availableWidth < 200) availableWidth = 200;
    fvgPanelMeasureOk = true;
+   string caps[] = {
+      "New York", "Open Drive", "Trend FVG", "Status",
+      "Base balance", "Risk budget", "Position", "Session PnL"
+   };
    string rows[] = {
-      "NY "+nyClockStr+" | "+_Symbol,
-      "Open Drive: 10m FVG | Stop 1.25%",
-      "Trend FVG: 15m FVG | EMA 50/100 | 3.0R",
-      "Status: "+status,
-      StringFormat("Base Balance: %s (%s)", FormatMoney(g_fixedBalanceBase), g_dashSizingText),
-      StringFormat("Risk Budget: %s | %.2f lots", FormatMoney(g_dashRiskBudget), g_dashLots),
-      "Pos: "+(posStr == "FLAT" ? "flat" : posStr),
-      StringFormat("Session PnL: %s", FormatMoney(todayNet))
+      nyClockStr+" | "+_Symbol,
+      "10m FVG | Stop 1.25%",
+      "15m FVG | EMA 50/100 | 3.0R",
+      status,
+      StringFormat("%s (%s)", FormatMoney(g_fixedBalanceBase), g_dashSizingText),
+      StringFormat("%s | %.2f lots", FormatMoney(g_dashRiskBudget), g_dashLots),
+      (posStr == "FLAT" ? "Flat" : posStr),
+      FormatMoney(todayNet)
    };
 
    // Size the frame from the wrapped rows before drawing, so the cache compare sees the real width.
@@ -394,14 +465,15 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    string wrapped[];
    for(int i = 0; i < ArraySize(rows); i++)
    {
+      int capW = FvgPanelCapW(caps[i], 8);
       string parts[];
-      int n = FvgPanelWrap(rows[i], 8, parts);
+      int n = FvgPanelWrap(rows[i], 8, parts, capW);
       for(int k = 0; k < n; k++)
       {
          int at = ArraySize(wrapped);
          ArrayResize(wrapped, at + 1);
          wrapped[at] = parts[k];
-         fvgPanelContentW = (int)MathMax(fvgPanelContentW, FvgPanelWidth(parts[k], 8));
+         fvgPanelContentW = (int)MathMax(fvgPanelContentW, capW + FvgPanelWidth(parts[k], 8));
       }
    }
    // Collapsed the card is the title plus the toggle: the rows are gone, so their measured
@@ -444,14 +516,14 @@ void UpdateDashboard(string status, string nyClockStr, string posStr, double tod
    ArrayResize(fvgPanelEmitted, 0);
    fvgPanelContentW = 0;
    int y = PY + 38;
-   y = FvgPanelRow("CLK",  PX, y, rows[0], 8, CLR_TEXT_MUTED);
-   y = FvgPanelRow("OD",   PX, y, rows[1], 8, CLR_TEXT_INFO);
-   y = FvgPanelRow("TRD",  PX, y, rows[2], 8, CLR_TEXT_INFO);
-   y = FvgPanelRow("STAT", PX, y, rows[3], 8, live ? CLR_TEXT_POS : CLR_TEXT_BODY);
-   y = FvgPanelRow("BAL",  PX, y, rows[4], 8, CLR_TEXT_MUTED);
-   y = FvgPanelRow("RIS",  PX, y, rows[5], 8, CLR_TEXT_MUTED);
-   y = FvgPanelRow("POS",  PX, y, rows[6], 8, (posStr != "FLAT") ? CLR_TEXT_POS : CLR_TEXT_MUTED);
-   y = FvgPanelRow("PNL",  PX, y, rows[7], 8, (todayNet >= 0.0) ? CLR_TEXT_POS : CLR_TEXT_NEG);
+   y = FvgPanelRow("CLK",  PX, y, caps[0], rows[0], 8, CLR_TEXT_MUTED);
+   y = FvgPanelRow("OD",   PX, y, caps[1], rows[1], 8, CLR_TEXT_INFO);
+   y = FvgPanelRow("TRD",  PX, y, caps[2], rows[2], 8, CLR_TEXT_INFO);
+   y = FvgPanelRow("STAT", PX, y, caps[3], rows[3], 8, live ? CLR_TEXT_POS : CLR_TEXT_BODY);
+   y = FvgPanelRow("BAL",  PX, y, caps[4], rows[4], 8, CLR_TEXT_MUTED);
+   y = FvgPanelRow("RIS",  PX, y, caps[5], rows[5], 8, CLR_TEXT_MUTED);
+   y = FvgPanelRow("POS",  PX, y, caps[6], rows[6], 8, (posStr != "FLAT") ? CLR_TEXT_POS : CLR_TEXT_MUTED);
+   y = FvgPanelRow("PNL",  PX, y, caps[7], rows[7], 8, (todayNet >= 0.0) ? CLR_TEXT_POS : CLR_TEXT_NEG);
    fvgPanelH = y - PY + 2;
 
    // Frame last: the rects must carry the size the wrapped text just asked for.

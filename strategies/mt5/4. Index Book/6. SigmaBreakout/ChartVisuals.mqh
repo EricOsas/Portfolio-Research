@@ -134,19 +134,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(SigmaPanelPrefix());
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 bool sigmaPanelCollapsed=false,sigmaPanelRestack=false;
@@ -189,10 +238,10 @@ void SigmaPanelPush(string &lines[],string text)
    ArrayResize(lines,size+1);
    lines[size]=text;
 }
-int SigmaPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+int SigmaPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(PX,PANEL_PAD);
+   int limit=PanelWrapLimit(PX,PANEL_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){SigmaPanelPush(lines,text);return 1;}
@@ -215,18 +264,30 @@ int SigmaPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of
    if(ArraySize(lines)==0)SigmaPanelPush(lines,"");
    return ArraySize(lines);
 }
-int SigmaPanelRow(string key,string text,int fs,color clr,int y)
+int SigmaCapW(string caption,int fs)
 {
+   return(caption=="" ? 0 : SigmaPanelWidth(caption+"  ",fs));
+}
+int SigmaPanelRow(string key,string caption,string text,int fs,color clr,int y)
+{
+   int capW=SigmaCapW(caption,fs);
+   if(caption!="")
+   {
+      string cname=SigmaPanelPrefix()+key+"_C";
+      SigmaPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      SigmaPanelPush(sigmaPanelEmitted,cname);
+   }
    string lines[];
-   int count=SigmaPanelWrap(text,fs,lines);
+   int count=SigmaPanelWrap(text,fs,lines,capW);
    for(int i=0;i<count;i++)
    {
       string name=SigmaPanelPrefix()+key+"_"+IntegerToString(i);
-      SigmaPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
-      sigmaPanelContentWidth=(int)MathMax(sigmaPanelContentWidth,SigmaPanelWidth(lines[i],fs));
+      SigmaPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      sigmaPanelContentWidth=(int)MathMax(sigmaPanelContentWidth,capW+SigmaPanelWidth(lines[i],fs));
       SigmaPanelPush(sigmaPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
+   if(ObjectFind(gtVisualChart,SigmaPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,SigmaPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void SigmaPanelDropRows()
@@ -243,6 +304,9 @@ void SigmaPanelDropRows()
 }
 void SigmaPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
     if(ObjectFind(gtVisualChart, name) < 0)
     {
         ObjectCreate(gtVisualChart, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -264,6 +328,9 @@ void SigmaPanelRect(string name, int x, int y, int w, int h, color bg, color bdr
 
 void SigmaPanelLbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
     if(ObjectFind(gtVisualChart, name) < 0)
     {
         ObjectCreate(gtVisualChart, name, OBJ_LABEL, 0, 0, 0);
@@ -331,18 +398,17 @@ void SigmaPanelRows(datetime clock,string state)
       double width=sigmaBandReady && rthOpen>0 ? 2*(sigmaUpperBand-rthOpen) : 0;
       double mean=BandMult>0 ? width/2/BandMult : 0;
       bool live=sigmaBandReady && sigmaCurrentSlot>=0;
-      int y=PY+40;
-      y=SigmaPanelRow("SRV",clockReady ? "NY: "+TimeToString(SigmaNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(SigmaCentral(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
-      y=SigmaPanelRow("BND",live ? StringFormat("Band L %.2f / U %.2f",sigmaLowerBand,sigmaUpperBand) : "Band: waiting for a completed M30 slot",8,CLR_TEXT_MUTED,y);
-      y=SigmaPanelRow("WID",live ? StringFormat("Slot %02d | width %.2f = %.1f x %.2f",sigmaCurrentSlot,width,BandMult,mean) : StringFormat("N=%d x %.1f MAD | band pending",N_Sigma,BandMult),8,CLR_TEXT_INFO,y);
-      y=SigmaPanelRow("OPN",rthOpenReady && rthOpen>0 ? "RTH open "+DoubleToString(rthOpen,2)+" | centre" : "RTH open: pending",8,CLR_TEXT_WARN,y);
-      y=SigmaPanelRow("ENT",StringFormat("Entries %d/%d | retry: %s",entries,SigmaMaxAttempts,
-         retryArmed ? (firstSide>0?"armed long":"armed short") : "off"),8,CLR_TEXT_POS,y);
-      y=SigmaPanelRow("POS",StringFormat("%s | peak %.2fR",OwnPosition()?"Position: open":"Position: flat",barPeakR),8,CLR_TEXT_NEG,y);
-      y=SigmaPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",SigmaCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
-      y=SigmaPanelRow("SIZ",SigmaSizingLabel(),8,CLR_TEXT_WARN,y);
-      y=SigmaPanelRow("SL",state,8,CLR_TEXT_NEG,y);
-      ObjectSetString(gtVisualChart,SigmaPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,SigmaSizingLabel()+" | "+state);
+            int y=PY+40;
+      y=SigmaPanelRow("SRV","New York",clockReady?TimeToString(SigmaNewYork(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=SigmaPanelRow("CT","Central",clockReady?TimeToString(SigmaCentral(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=SigmaPanelRow("BND","Band",live?StringFormat("L %.2f / U %.2f",sigmaLowerBand,sigmaUpperBand):"Waiting for a completed M30 slot",8,CLR_TEXT_MUTED,y);
+      y=SigmaPanelRow("WID","Width",live?StringFormat("Slot %02d | width %.2f = %.1f x %.2f",sigmaCurrentSlot,width,BandMult,mean):StringFormat("N=%d x %.1f MAD | band pending",N_Sigma,BandMult),8,CLR_TEXT_INFO,y);
+      y=SigmaPanelRow("OPN","RTH open",rthOpenReady && rthOpen>0?DoubleToString(rthOpen,2)+" | centre":"Pending",8,CLR_TEXT_WARN,y);
+      y=SigmaPanelRow("ENT","Entries",StringFormat("%d/%d | retry %s",entries,SigmaMaxAttempts,retryArmed?(firstSide>0?"armed long":"armed short"):"off"),8,CLR_TEXT_POS,y);
+      y=SigmaPanelRow("POS","Position",StringFormat("%s | peak %.2fR",OwnPosition()?"Open":"Flat",barPeakR),8,CLR_TEXT_NEG,y);
+      y=SigmaPanelRow("CST","Cost/lot",StringFormat("$%.2f | slip %dp",SigmaCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
+      y=SigmaPanelRow("SIZ","Sizing",SigmaSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=SigmaPanelRow("SL","Status",state,8,CLR_TEXT_NEG,y);
       sigmaPanelHeight=y-PY+2;
    }
    int title=SigmaPanelWidth("Sigma Breakout",9)+44;
@@ -356,6 +422,8 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(!SigmaVisualEnabled())return;
    if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,SigmaVisualPrefix())!=0)
    {sigmaPanelRestack=true;return;}
+   if(id==CHARTEVENT_CHART_CHANGE)
+   {SigmaDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==SigmaPanelPrefix()+"BTN")
    {sigmaPanelCollapsed=!sigmaPanelCollapsed;SigmaDraw();ChartRedraw(gtVisualChart);}
 }

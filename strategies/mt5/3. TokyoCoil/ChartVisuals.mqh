@@ -86,6 +86,9 @@ void TcPanelStart()
 bool tcPanelCollapsed=false;
 void TcPanelRect(string suffix,int x,int y,int width,int height,color bg,color border)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+width>__pb){ width=__pb-y; if(width<1) width=1; }
    string name=tcPanelPrefix+suffix;
    if(ObjectFind(0,name)<0)ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0);
    TcVisualInt(name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
@@ -97,6 +100,9 @@ void TcPanelRect(string suffix,int x,int y,int width,int height,color bg,color b
 }
 void TcPanelLabel(string suffix,int x,int y,string text,int size,color ink)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(size*2)>__lb){ ObjectDelete(0,suffix); return; }
    string name=tcPanelPrefix+suffix;
    if(ObjectFind(0,name)<0)ObjectCreate(0,name,OBJ_LABEL,0,0,0);
    TcVisualInt(name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
@@ -156,19 +162,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(tcPanelPrefix);
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 int    tcPanelW=210,tcPanelH=222,tcContentW=0;
@@ -208,10 +263,10 @@ void TcPush(string &lines[],string text)
 {
    int size=ArraySize(lines); ArrayResize(lines,size+1); lines[size]=text;
 }
-int TcWrap(string text,int size,string &lines[])   // rows wrap instead of running past the frame
+int TcWrap(string text,int size,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(10,TC_PAD);
+   int limit=PanelWrapLimit(10,TC_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){TcPush(lines,text);return 1;}
@@ -234,19 +289,29 @@ int TcWrap(string text,int size,string &lines[])   // rows wrap instead of runni
    if(ArraySize(lines)==0)TcPush(lines,"");
    return ArraySize(lines);
 }
-int TcRow(string key,int x,int y,string text,int size,color ink)
+int TcCapW(string caption,int size)
 {
+   return(caption=="" ? 0 : TcWidth(caption+"  ",size));
+}
+int TcRow(string key,int x,int y,string caption,string text,int size,color ink)
+{
+   int capW=TcCapW(caption,size);
+   if(caption!="")
+   {
+      TcPanelLabel(key+"_C",x+TC_PAD,y,caption,size,CLR_TEXT_MUTED);
+      TcPush(tcEmitted,tcPanelPrefix+key+"_C");
+   }
    string lines[];
-   int count=TcWrap(text,size,lines);
+   int count=TcWrap(text,size,lines,capW);
    for(int i=0;i<count;i++)
    {
       string suffix=key+"_"+IntegerToString(i);
-      TcPanelLabel(suffix,x+TC_PAD,y,lines[i],size,ink);
-      tcContentW=(int)MathMax(tcContentW,TcWidth(lines[i],size));
+      TcPanelLabel(suffix,x+TC_PAD+capW,y,lines[i],size,ink);
+      tcContentW=(int)MathMax(tcContentW,capW+TcWidth(lines[i],size));
       TcPush(tcEmitted,tcPanelPrefix+suffix);
       y += PanelDpi(size * 2 + 1);
    }
-   if(ObjectFind(0,tcPanelPrefix+key+"_0")>=0) TcVisualString(tcPanelPrefix+key+"_0",OBJPROP_TOOLTIP,text);
+   if(ObjectFind(0,tcPanelPrefix+key+"_0")>=0) TcVisualString(tcPanelPrefix+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void TcDropRows()
@@ -287,6 +352,9 @@ void TcPanelRefresh()
    if(!TcVisual())return;
    datetime now=MQLInfoInteger(MQL_TESTER)?TimeCurrent():TimeTradeServer();
    if(now<=0)now=TimeCurrent();
+   static int lastPW=-1,lastPH=-1;
+   int pw=PanelPlotW(),ph=PanelPlotH();
+   if(pw!=lastPW || ph!=lastPH){lastPW=pw;lastPH=ph;tcPanelDirty=true;}
    if(tcPanelSecond==now && !tcPanelDirty)return;
    tcPanelSecond=now;
    ulong writesBefore=tcVisualWrites;
@@ -339,21 +407,23 @@ void TcPanelRefresh()
             if(type==DEAL_TYPE_BUY)buys++;else if(type==DEAL_TYPE_SELL)sells++;
          }
       int ry=y+40;
-      ry=TcRow("SRV",x,ry,"NY Time: "+TimeToString(ny,TIME_SECONDS)+" ["+TimeToString(now,TIME_SECONDS)+"]",8,CLR_TEXT_MUTED);
+      ry=TcRow("SRV",x,ry,"Server",TimeToString(now,TIME_SECONDS),8,CLR_TEXT_MUTED);
+      ry=TcRow("NY",x,ry,"New York",TimeToString(ny,TIME_SECONDS),8,CLR_TEXT_MUTED);
       TcVisualDelete(tcPanelPrefix+"CHART");
-      ry=TcRow("HI",x,ry,"Range High: "+(range?DoubleToString(high,_Digits):"--"),8,CLR_TEXT_POS);
-      ry=TcRow("LO",x,ry,"Range Low: "+(range?DoubleToString(low,_Digits):"--"),8,CLR_TEXT_NEG);
-      ry=TcRow("SZ",x,ry,"Range Size: "+(range?StringFormat("%.3f (%.2f%%)",high-low,(high-low)/high*100):"--"),8,CLR_TEXT_MUTED);
-      ry=TcRow("TRD",x,ry,"Buy Trades: "+(historyReady?IntegerToString(buys):"--")+" | Sell Trades: "+(historyReady?IntegerToString(sells):"--"),8,CLR_TEXT_POS);
-      ry=TcRow("POS",x,ry,!tcRecoveryReady?"Recovery: history wait":!started?"Awaiting new range":forming?"Range forming":range?"Range locked":"Range unavailable",8,CLR_TEXT_POS);
-      ry=TcRow("STOP",x,ry,(position?direction:pending?"PENDING":"FLAT")+" | SL "+(stop>0?DoubleToString(stop,_Digits):"--"),8,CLR_TEXT_NEG);
+      ry=TcRow("HI",x,ry,"Range high",range?DoubleToString(high,_Digits):"--",8,CLR_TEXT_POS);
+      ry=TcRow("LO",x,ry,"Range low",range?DoubleToString(low,_Digits):"--",8,CLR_TEXT_NEG);
+      ry=TcRow("SZ",x,ry,"Range size",range?StringFormat("%.3f (%.2f%%)",high-low,(high-low)/high*100):"--",8,CLR_TEXT_MUTED);
+      ry=TcRow("BUY",x,ry,"Buy trades",historyReady?IntegerToString(buys):"--",8,CLR_TEXT_POS);
+      ry=TcRow("SEL",x,ry,"Sell trades",historyReady?IntegerToString(sells):"--",8,CLR_TEXT_POS);
+      ry=TcRow("POS",x,ry,"Model",!tcRecoveryReady?"Recovery: history wait":!started?"Awaiting new range":forming?"Range forming":range?"Range locked":"Range unavailable",8,CLR_TEXT_POS);
+      ry=TcRow("STOP",x,ry,"Position",(position?direction:pending?"PENDING":"FLAT")+" | SL "+(stop>0?DoubleToString(stop,_Digits):"--"),8,CLR_TEXT_NEG);
       string risk=RiskMoney>0?StringFormat("$%.2f",AccountInfoDouble(ACCOUNT_BALANCE)*BrakeRF(S1)):StringFormat("%.2f%%",BrakeRF(S1)*100);
-      ry=TcRow("RISK",x,ry,"Risk: "+risk+" | Exit 12:00 PM",8,CLR_TEXT_INFO);
+      ry=TcRow("RISK",x,ry,"Risk",risk+" | exit 12:00 PM",8,CLR_TEXT_INFO);
       int n=MathMin(BrakeN,ArraySize(S1.closedR));double sum=0;
       for(int i=ArraySize(S1.closedR)-n;i<ArraySize(S1.closedR);i++)sum+=S1.closedR[i];
-      ry=TcRow("BRAKE",x,ry,StringFormat("Brake %s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,CLR_TEXT_WARN);
+      ry=TcRow("BRAKE",x,ry,"Brake",StringFormat("%s | %d/%d: %.2fR",UseBrake?"ON":"OFF",n,BrakeN,sum),8,CLR_TEXT_WARN);
       string news=NewsGuardStatus();
-      ry=TcRow("NEWS",x,ry,"News guard " + news,8,NewsGuardEntryBlocked()?CLR_TEXT_NEG:CLR_TEXT_POS);
+      ry=TcRow("NEWS",x,ry,"News guard",news,8,NewsGuardEntryBlocked()?CLR_TEXT_NEG:CLR_TEXT_POS);
       tcPanelH=ry-y+2;
    }
    int titleW=TcWidth("Tokyo Coil | "+_Symbol,9)+44;

@@ -135,19 +135,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(FlashPanelPrefix());
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 bool flashPanelCollapsed=false,flashPanelRestack=false;
@@ -190,10 +239,10 @@ void FlashPanelPush(string &lines[],string text)
    ArrayResize(lines,size+1);
    lines[size]=text;
 }
-int FlashPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+int FlashPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(PX,PANEL_PAD);
+   int limit=PanelWrapLimit(PX,PANEL_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){FlashPanelPush(lines,text);return 1;}
@@ -216,18 +265,30 @@ int FlashPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of
    if(ArraySize(lines)==0)FlashPanelPush(lines,"");
    return ArraySize(lines);
 }
-int FlashPanelRow(string key,string text,int fs,color clr,int y)
+int FlashCapW(string caption,int fs)
 {
+   return(caption=="" ? 0 : FlashPanelWidth(caption+"  ",fs));
+}
+int FlashPanelRow(string key,string caption,string text,int fs,color clr,int y)
+{
+   int capW=FlashCapW(caption,fs);
+   if(caption!="")
+   {
+      string cname=FlashPanelPrefix()+key+"_C";
+      FlashPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      FlashPanelPush(flashPanelEmitted,cname);
+   }
    string lines[];
-   int count=FlashPanelWrap(text,fs,lines);
+   int count=FlashPanelWrap(text,fs,lines,capW);
    for(int i=0;i<count;i++)
    {
       string name=FlashPanelPrefix()+key+"_"+IntegerToString(i);
-      FlashPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
-      flashPanelContentWidth=(int)MathMax(flashPanelContentWidth,FlashPanelWidth(lines[i],fs));
+      FlashPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      flashPanelContentWidth=(int)MathMax(flashPanelContentWidth,capW+FlashPanelWidth(lines[i],fs));
       FlashPanelPush(flashPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
+   if(ObjectFind(gtVisualChart,FlashPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,FlashPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void FlashPanelDropRows()
@@ -244,6 +305,9 @@ void FlashPanelDropRows()
 }
 void FlashPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
     if(ObjectFind(gtVisualChart, name) < 0)
     {
         ObjectCreate(gtVisualChart, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -265,6 +329,9 @@ void FlashPanelRect(string name, int x, int y, int w, int h, color bg, color bdr
 
 void FlashPanelLbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
     if(ObjectFind(gtVisualChart, name) < 0)
     {
         ObjectCreate(gtVisualChart, name, OBJ_LABEL, 0, 0, 0);
@@ -334,19 +401,18 @@ void FlashPanelRows(datetime clock,string state)
          ? TimeToString(FlashClockUTC(flashTargetCandleServer),TIME_MINUTES)+"-"+
            TimeToString(FlashClockUTC(flashTargetCandleServer+15*60),TIME_MINUTES)+" UTC"
          : "14:30-14:45 UTC";
-      int y=PY+40;
-      y=FlashPanelRow("SRV",clockReady ? "NY: "+TimeToString(FlashNewYork(clock),TIME_SECONDS)+" UTC: "+TimeToString(FlashClockUTC(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
-      y=FlashPanelRow("TRG",flashTargetReady ? "Trigger high "+DoubleToString(flashTargetHigh,2) : "Trigger high: pending",8,CLR_TEXT_POS,y);
-      y=FlashPanelRow("LOW",flashTargetReady ? "Trigger low "+DoubleToString(flashTargetLow,2)+" = stop" : "Trigger low: pending",8,CLR_TEXT_NEG,y);
-      y=FlashPanelRow("STG","Window "+window,8,CLR_TEXT_INFO,y);
-      y=FlashPanelRow("ENT",StringFormat("Entries %d/%d | one per UTC date",entries,FlashMaxAttempts),8,CLR_TEXT_POS,y);
-      y=FlashPanelRow("POS",OwnPosition()?"Position: open":"Position: flat",8,CLR_TEXT_NEG,y);
-      y=FlashPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",FlashCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
-      y=FlashPanelRow("TRL",StringFormat("Trail %s | peak %.2f | stop %.2f",flashTrailActive?"active":"armed",
-         flashPeakM1High,flashTrailStop),8,CLR_TEXT_WARN,y);
-      y=FlashPanelRow("SIZ",FlashSizingLabel(),8,CLR_TEXT_WARN,y);
-      y=FlashPanelRow("SL",state,8,CLR_TEXT_NEG,y);
-      ObjectSetString(gtVisualChart,FlashPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,FlashSizingLabel()+" | "+state);
+            int y=PY+40;
+      y=FlashPanelRow("SRV","New York",clockReady?TimeToString(FlashNewYork(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=FlashPanelRow("UTC","UTC",clockReady?TimeToString(FlashClockUTC(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=FlashPanelRow("TRG","Trigger high",flashTargetReady?DoubleToString(flashTargetHigh,2):"Pending",8,CLR_TEXT_POS,y);
+      y=FlashPanelRow("LOW","Trigger low",flashTargetReady?DoubleToString(flashTargetLow,2)+" = stop":"Pending",8,CLR_TEXT_NEG,y);
+      y=FlashPanelRow("STG","Window",window,8,CLR_TEXT_INFO,y);
+      y=FlashPanelRow("ENT","Entries",StringFormat("%d/%d | one per UTC date",entries,FlashMaxAttempts),8,CLR_TEXT_POS,y);
+      y=FlashPanelRow("POS","Position",OwnPosition()?"Open":"Flat",8,CLR_TEXT_NEG,y);
+      y=FlashPanelRow("CST","Cost/lot",StringFormat("$%.2f | slip %dp",FlashCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
+      y=FlashPanelRow("TRL","Trail",StringFormat("%s | peak %.2f | stop %.2f",flashTrailActive?"active":"armed",flashPeakM1High,flashTrailStop),8,CLR_TEXT_WARN,y);
+      y=FlashPanelRow("SIZ","Sizing",FlashSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=FlashPanelRow("SL","Status",state,8,CLR_TEXT_NEG,y);
       flashPanelHeight=y-PY+2;
    }
    int title=FlashPanelWidth("Flash Trigger ORB",9)+44;
@@ -359,6 +425,8 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(!FlashVisualEnabled())return;
    if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,FlashPanelPrefix())!=0)
    {flashPanelRestack=true;return;}
+   if(id==CHARTEVENT_CHART_CHANGE)
+   {FlashDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==FlashPanelPrefix()+"BTN")
    {flashPanelCollapsed=!flashPanelCollapsed;FlashDraw();ChartRedraw(gtVisualChart);}
 }

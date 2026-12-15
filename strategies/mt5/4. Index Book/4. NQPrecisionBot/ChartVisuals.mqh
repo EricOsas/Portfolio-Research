@@ -145,19 +145,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(NQPPanelPrefix());
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 bool nqpPanelCollapsed=false,nqpPanelRestack=false;
@@ -200,10 +249,10 @@ void NQPPanelPush(string &lines[],string text)
    ArrayResize(lines,size+1);
    lines[size]=text;
 }
-int NQPPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+int NQPPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(PX,PANEL_PAD);
+   int limit=PanelWrapLimit(PX,PANEL_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){NQPPanelPush(lines,text);return 1;}
@@ -226,18 +275,30 @@ int NQPPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of r
    if(ArraySize(lines)==0)NQPPanelPush(lines,"");
    return ArraySize(lines);
 }
-int NQPPanelRow(string key,string text,int fs,color clr,int y)
+int NQPCapW(string caption,int fs)
 {
+   return(caption=="" ? 0 : NQPPanelWidth(caption+"  ",fs));
+}
+int NQPPanelRow(string key,string caption,string text,int fs,color clr,int y)
+{
+   int capW=NQPCapW(caption,fs);
+   if(caption!="")
+   {
+      string cname=NQPPanelPrefix()+key+"_C";
+      NQPPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      NQPPanelPush(nqpPanelEmitted,cname);
+   }
    string lines[];
-   int count=NQPPanelWrap(text,fs,lines);
+   int count=NQPPanelWrap(text,fs,lines,capW);
    for(int i=0;i<count;i++)
    {
       string name=NQPPanelPrefix()+key+"_"+IntegerToString(i);
-      NQPPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
-      nqpPanelContentWidth=(int)MathMax(nqpPanelContentWidth,NQPPanelWidth(lines[i],fs));
+      NQPPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      nqpPanelContentWidth=(int)MathMax(nqpPanelContentWidth,capW+NQPPanelWidth(lines[i],fs));
       NQPPanelPush(nqpPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
+   if(ObjectFind(nqvVisualChart,NQPPanelPrefix()+key+"_0")>=0) ObjectSetString(nqvVisualChart,NQPPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void NQPPanelDropRows()
@@ -254,6 +315,9 @@ void NQPPanelDropRows()
 }
 void NQPPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
     if(ObjectFind(nqvVisualChart, name) < 0)
     {
         ObjectCreate(nqvVisualChart, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -275,6 +339,9 @@ void NQPPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 
 void NQPPanelLbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
     if(ObjectFind(nqvVisualChart, name) < 0)
     {
         ObjectCreate(nqvVisualChart, name, OBJ_LABEL, 0, 0, 0);
@@ -339,17 +406,19 @@ void NQPPanelRows(datetime clock,string state,double adx,double nub)
    nqpPanelContentWidth=0;
    if(!nqpPanelCollapsed)
    {
-      int y=PY+40;
-      y=NQPPanelRow("SRV",clockReady ? "NY: "+TimeToString(NQPNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(NQPCentral(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
-      y=NQPPanelRow("HI","Range high: "+(orHigh>0?DoubleToString(orHigh,_Digits):"--"),8,CLR_TEXT_POS,y);
-      y=NQPPanelRow("LO","Range low: "+(orLow>0?DoubleToString(orLow,_Digits):"--"),8,CLR_TEXT_NEG,y);
-      y=NQPPanelRow("ATR","ATR: "+DoubleToString(m_atr,2)+" | RVOL: "+DoubleToString(m_rvol,2),8,CLR_TEXT_MUTED,y);
-      y=NQPPanelRow("ENT","Trades "+IntegerToString(entries)+"/1 | "+(OwnPosition() ? (PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY ? "Position: long" : "Position: short") : "Position: flat"),8,CLR_TEXT_POS,y);
-      y=NQPPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",NQPCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
-      y=NQPPanelRow("COV",StringFormat("ATR SL/TP: %.2f / %.2f",InpAtrSlMult,InpAtrTpMult),8,CLR_TEXT_WARN,y);
-      y=NQPPanelRow("SIZ",NQPSizingLabel(),8,CLR_TEXT_WARN,y);
-      y=NQPPanelRow("SL",state,8,CLR_TEXT_NEG,y);
-      ObjectSetString(nqvVisualChart,NQPPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,NQPSizingLabel()+" | "+state);
+            int y=PY+40;
+      y=NQPPanelRow("SRV","New York",clockReady?TimeToString(NQPNewYork(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=NQPPanelRow("CT","Central",clockReady?TimeToString(NQPCentral(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=NQPPanelRow("HI","Range high",orHigh>0?DoubleToString(orHigh,_Digits):"--",8,CLR_TEXT_POS,y);
+      y=NQPPanelRow("LO","Range low",orLow>0?DoubleToString(orLow,_Digits):"--",8,CLR_TEXT_NEG,y);
+      y=NQPPanelRow("ATR","ATR",DoubleToString(m_atr,2),8,CLR_TEXT_MUTED,y);
+      y=NQPPanelRow("RVL","RVOL",DoubleToString(m_rvol,2),8,CLR_TEXT_MUTED,y);
+      y=NQPPanelRow("ENT","Trades",IntegerToString(entries)+"/1",8,CLR_TEXT_POS,y);
+      y=NQPPanelRow("POS","Position",OwnPosition()?(PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY?"Long":"Short"):"Flat",8,CLR_TEXT_POS,y);
+      y=NQPPanelRow("CST","Cost/lot",StringFormat("$%.2f | slip %dp",NQPCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
+      y=NQPPanelRow("COV","ATR bracket",StringFormat("SL %.2f / TP %.2f",InpAtrSlMult,InpAtrTpMult),8,CLR_TEXT_WARN,y);
+      y=NQPPanelRow("SIZ","Sizing",NQPSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=NQPPanelRow("SL","Status",state,8,CLR_TEXT_NEG,y);
       nqpPanelHeight=y-PY+2;
    }
    int title=NQPPanelWidth("NQ Precision",9)+44;
@@ -363,6 +432,8 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(!NQPVisualEnabled())return;
    if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,NQPVisualPrefix())!=0)
    {nqpPanelRestack=true;return;}
+   if(id==CHARTEVENT_CHART_CHANGE)
+   {NQPDraw();ChartRedraw(nqvVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==NQPPanelPrefix()+"BTN")
    {nqpPanelCollapsed=!nqpPanelCollapsed;NQPDraw();ChartRedraw(nqvVisualChart);}
 }

@@ -157,19 +157,68 @@ void PanelThemeApply()
    CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
    CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
 }
-int PanelWrapLimit(const int left,const int pad)
+int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(300);
-   // 60% of the chart keeps one long status line from stretching the panel over most of it.
-   return((int)MathMax(200,(int)MathMin(cw*3/5,320)));
+   if(cw<=0) return(0);
+   int res=56; if(_Digits>3) res+=(_Digits-3)*9;
+   int pw=cw-res;
+   return(pw>40?pw:40);
+}
+int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not ours
+{
+   int ch=(int)ChartGetInteger(0,CHART_HEIGHT_IN_PIXELS);
+   if(ch<=0) return(0);
+   int ph=ch-26;
+   return(ph>40?ph:40);
+}
+// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
+// Cache the painted size per object and fit the frame from it: the width then converges on what
+// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
+long PanelInkW[128],PanelInkH[128];
+int  PanelInkRight=0,PanelInkBottom=0;
+int PanelInkSlot(string name)
+{
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void PanelInkSweep(const string prefix)
+{
+   PanelInkRight=0; PanelInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=PanelInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
+      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
+   }
+}
+int PanelWrapLimit(const int left,const int pad)
+{
+   int pw=PanelPlotW();
+   if(pw<=0) return(300);
+   int room=pw-left-6-2*pad;
+   int limit=(int)MathMin(320,room);
+   return(limit>40?limit:40);
 }
 int PanelFitWidth(const int left,const int content,const int pad,const int title)
 {
+   PanelInkSweep(OBRPanelPrefix());
    int want=(int)MathMax(title,content+2*pad);
-   int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
-   if(cw<=0) return(want);
-   return((int)MathMax(160,(int)MathMin(want,(int)MathMin(cw-left-12,cw*3/5+2*pad))));
+   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
+   if(ink>want) want=ink;
+   int pw=PanelPlotW();
+   if(pw<=0) return(want);
+   int room=pw-left-6;
+   if(room>0 && want>room) want=room;
+   return(want);
 }
 
 bool obrPanelCollapsed=false,obrPanelRestack=false;
@@ -212,10 +261,10 @@ void OBRPanelPush(string &lines[],string text)
    ArrayResize(lines,size+1);
    lines[size]=text;
 }
-int OBRPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of running past the frame
+int OBRPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
 {
    ArrayResize(lines,0);
-   int limit=PanelWrapLimit(PX,PANEL_PAD);
+   int limit=PanelWrapLimit(PX,PANEL_PAD)-indent;
    string words[];
    int n=StringSplit(text,(ushort)' ',words);
    if(n<=0){OBRPanelPush(lines,text);return 1;}
@@ -238,18 +287,30 @@ int OBRPanelWrap(string text,int fs,string &lines[])   // rows wrap instead of r
    if(ArraySize(lines)==0)OBRPanelPush(lines,"");
    return ArraySize(lines);
 }
-int OBRPanelRow(string key,string text,int fs,color clr,int y)
+int OBRCapW(string caption,int fs)
 {
+   return(caption=="" ? 0 : OBRPanelWidth(caption+"  ",fs));
+}
+int OBRPanelRow(string key,string caption,string text,int fs,color clr,int y)
+{
+   int capW=OBRCapW(caption,fs);
+   if(caption!="")
+   {
+      string cname=OBRPanelPrefix()+key+"_C";
+      OBRPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      OBRPanelPush(obrPanelEmitted,cname);
+   }
    string lines[];
-   int count=OBRPanelWrap(text,fs,lines);
+   int count=OBRPanelWrap(text,fs,lines,capW);
    for(int i=0;i<count;i++)
    {
       string name=OBRPanelPrefix()+key+"_"+IntegerToString(i);
-      OBRPanelLbl(name,PX+PANEL_PAD,y,lines[i],fs,clr);
-      obrPanelContentWidth=(int)MathMax(obrPanelContentWidth,OBRPanelWidth(lines[i],fs));
+      OBRPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      obrPanelContentWidth=(int)MathMax(obrPanelContentWidth,capW+OBRPanelWidth(lines[i],fs));
       OBRPanelPush(obrPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
+   if(ObjectFind(gtVisualChart,OBRPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,OBRPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void OBRPanelDropRows()
@@ -266,6 +327,9 @@ void OBRPanelDropRows()
 }
 void OBRPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 {
+   // never paint over the price/time axes: the frame stops at the visible plot edge
+   int __pb=PanelPlotH()-4;
+   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
     if(ObjectFind(gtVisualChart, name) < 0)
     {
         ObjectCreate(gtVisualChart, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
@@ -287,6 +351,9 @@ void OBRPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
 
 void OBRPanelLbl(string name, int x, int y, string text, int fs, color clr)
 {
+   // rows that would sit on the time scale are dropped, never clipped by it
+   int __lb=PanelPlotH()-4;
+   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
     if(ObjectFind(gtVisualChart, name) < 0)
     {
         ObjectCreate(gtVisualChart, name, OBJ_LABEL, 0, 0, 0);
@@ -350,17 +417,18 @@ void OBRPanelRows(datetime clock,string state,double adx,double nub)
    obrPanelContentWidth=0;
    if(!obrPanelCollapsed)
    {
-      int y=PY+40;
-      y=OBRPanelRow("SRV",clockReady ? "NY: "+TimeToString(OBRNewYork(clock),TIME_SECONDS)+" CT: "+TimeToString(OBRCentral(clock),TIME_SECONDS) : "Clock history loading",8,CLR_TEXT_MUTED,y);
-      y=OBRPanelRow("HI","Range high: "+(bias!=0 && orHigh>0?DoubleToString(orHigh,2):"--"),8,CLR_TEXT_POS,y);
-      y=OBRPanelRow("LO","Range low: "+(bias!=0 && orLow>0?DoubleToString(orLow,2):"--"),8,CLR_TEXT_NEG,y);
-      y=OBRPanelRow("ADX",StringFormat("ADX: %.3f / 20 | Bias: %s",adx,bias>0?"Long":bias<0?"Short":"Neutral"),8,CLR_TEXT_MUTED,y);
-      y=OBRPanelRow("ENT","Trades "+IntegerToString(entries)+"/1 | "+(OwnPosition()?"Position: open":"Position: flat"),8,CLR_TEXT_POS,y);
-      y=OBRPanelRow("CST",StringFormat("Comm/lot: $%.2f | Slip: %dp",OBRCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
-      y=OBRPanelRow("COV","BE / Trail: costs covered",8,CLR_TEXT_WARN,y);
-      y=OBRPanelRow("SIZ",OBRSizingLabel(),8,CLR_TEXT_WARN,y);
-      y=OBRPanelRow("SL",state,8,CLR_TEXT_NEG,y);
-      ObjectSetString(gtVisualChart,OBRPanelPrefix()+"SL_0",OBJPROP_TOOLTIP,OBRSizingLabel()+" | "+state);
+            int y=PY+40;
+      y=OBRPanelRow("SRV","New York",clockReady?TimeToString(OBRNewYork(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=OBRPanelRow("CT","Central",clockReady?TimeToString(OBRCentral(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
+      y=OBRPanelRow("HI","Range high",bias!=0 && orHigh>0?DoubleToString(orHigh,2):"--",8,CLR_TEXT_POS,y);
+      y=OBRPanelRow("LO","Range low",bias!=0 && orLow>0?DoubleToString(orLow,2):"--",8,CLR_TEXT_NEG,y);
+      y=OBRPanelRow("ADX","ADX",StringFormat("%.3f / 20 | bias %s",adx,bias>0?"long":bias<0?"short":"neutral"),8,CLR_TEXT_MUTED,y);
+      y=OBRPanelRow("ENT","Trades",IntegerToString(entries)+"/1",8,CLR_TEXT_POS,y);
+      y=OBRPanelRow("POS","Position",OwnPosition()?"Open":"Flat",8,CLR_TEXT_POS,y);
+      y=OBRPanelRow("CST","Cost/lot",StringFormat("$%.2f | slip %dp",OBRCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
+      y=OBRPanelRow("COV","BE / Trail","Costs covered",8,CLR_TEXT_WARN,y);
+      y=OBRPanelRow("SIZ","Sizing",OBRSizingLabel(),8,CLR_TEXT_WARN,y);
+      y=OBRPanelRow("SL","Status",state,8,CLR_TEXT_NEG,y);
       obrPanelHeight=y-PY+2;
    }
    int title=OBRPanelWidth("Overnight Bias Breakout",9)+44;
@@ -376,6 +444,8 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(!OBRVisualEnabled())return;
    if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,OBRVisualPrefix())!=0)
    {obrPanelRestack=true;return;}
+   if(id==CHARTEVENT_CHART_CHANGE)
+   {OBRDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==OBRPanelPrefix()+"BTN")
    {obrPanelCollapsed=!obrPanelCollapsed;OBRDraw();ChartRedraw(gtVisualChart);}
 }
