@@ -4238,7 +4238,6 @@ struct SRec
 };
 SRec g_pos[];
 
-const int PX = 10, PY = 20, PW = 210, PH = 198, HH = 32;
 bool g_panelCollapsed=false;
 bool g_panelRestack=false,g_panelChartConfigured=false;
 long g_savedForeground=0,g_savedObjectEvents=0;

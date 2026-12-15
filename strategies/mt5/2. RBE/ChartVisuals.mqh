@@ -411,6 +411,7 @@ int PanelFitWidth(const int left,const int content,const int pad,const int title
    return(want);
 }
 
+const int PX = 10, PY = 20, PW = 210, PH = 198, HH = 32;
 int    rbPanelW=PW,rbPanelH=PH,rbContentW=0;
 bool   rbMeasureOk=true;
 string rbEmitted[];
