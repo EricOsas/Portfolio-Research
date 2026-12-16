@@ -14,8 +14,8 @@ aggregates. Weekly procedure: `C:\Users\Administrator\Documents\Strategies\WEEKL
 
 | item | state |
 |---|---|
-| Live capture | complete for 12.14 and 12.15 to 15:20 local (main restarted 15:07 local; research 15:05 local) |
-| Tester replay | 12.14 only. MT5 tester history sync caps at the last completed day (12.14); 12.15 replay is pending after 12.16 |
+| Live capture | complete for 12.14 and 12.15 to 15:20 local (main restarted 15:07 local; research 15:05 local); 12.15 post-cutoff OpenDrive trade read from VPS journals on 12.16 |
+| Tester replay | 12.14 and 12.15 replayed on 2026-12-16 (history synced through 12.15). 12.16 replay pending after 12.17 |
 | Balance | 5020.47 at capture (`book_audit.csv`); week-2 report left 4979.57 at 12.11 18:20 server |
 | Holdout | `2024-01-01..2026-08-31` untouched; no rules changed |
 
@@ -85,19 +85,25 @@ exit on its own time deadline. After the 15:05 local restart its journal logged
 protection/deadlines remain managed`, then `TC_RECOVERY_READY owned history
 verified; normal entry checks resumed`.
 
-## Tester replay (12.14 only)
+## Tester replay (12.14 and 12.15)
 
 ### Method
 
 | item | value |
 |---|---|
-| Terminal | isolated `/portable` MT5 copy; live local terminal untouched |
-| Period | `FromDate 2026.12.14`, `ToDate 2026.12.16`; tester history sync stopped at 2026.12.14 (last completed day), so the run covers 12.14 only |
+| Terminal | isolated `/portable` MT5 copy (`Temp\opencode\mt5-wk3-portable`); live local terminal untouched |
+| Period | `FromDate 2026.12.14`, `ToDate 2026.12.17`; history synced through 2026.12.15 (last completed day), so the run covers 12.14 and 12.15 |
 | Model | `Model=0` (every tick generating) |
 | Expert inputs | exact week-3 main-chart `.chr` inputs from `week3-evidence-20261215/main/charts` (`parsed-chart-inputs.json`) |
 | Binaries | deployed VPS hashes verified identical to portable copies: X9 `B3480BC8…`, OpenDrive `FAC5DE8B…`, OBR `C7247454…`, Flash `D7BCE625…`, Tokyo `FA97D564…`, GotobiFix `5EFA55B3…` |
-| Deposit / leverage | 4979.57 request (tester shows 4979.00) / leverage 100 in ini |
+| Deposit / leverage | 5020.47 request (tester shows 5020.00) / leverage 100 in ini |
 | Reports | portable root `wk3_x9.htm`, `wk3_od.htm`, `wk3_obr.htm`, `wk3_flash.htm`, `wk3_tokyo.htm`, `wk3_gotobiE.htm`, `wk3_gotobiU.htm` |
+
+History notes: XAUUSD and EURJPY M1 history had to be downloaded/copied
+(local research terminal `XAUUSD 2025/2026.hcc` copied into the portable
+`Bases` tree); USDJPY and NAS100 synced from the broker. The tester has no
+news calendar (`NewsGuardIsTester()` in `ExecutionRuntime.mqh`), so
+`NEWS_FLATTEN` exits are inert in replay.
 
 Time mapping: tester report timestamps are broker server time (UTC+2); live
 journal timestamps are VPS local time (UTC+1). Live + 1 h = server.
@@ -109,33 +115,59 @@ journal timestamps are VPS local time (UTC+1). Live + 1 h = server.
 | Gold X9 | 0 | 0 | — | — | — | 0.00 | 0.00 | — |
 | Open Drive | 1 | 1 | 1/1 (16:35:00 server) | 0.19 both | 17:48:06 live vs 17:48:40 tester (34 s) | +8.37 | +8.12 | generated-tick price |
 | Tokyo Coil | 1 | 1 | 1/1 (07:43:52 live vs 07:43:29 tester server) | 0.05 live vs 0.04 tester | 19:00:00 both | +8.81 | +5.64 | tester spread model (lot drift) |
-| GotobiFix EURJPY | 1 | 1 | 1/1 (20:00:00 server) | 0.07 both | tester 23:59:58 end-of-test; live 12.15 02:55 server | +7.20 | +2.86 | Dec-15 history missing in tester |
-| GotobiFix USDJPY | 1 | 1 | 1/1 (20:00:00 server) | 0.07 both | tester 23:59:58 end-of-test; live 12.15 02:55 server | +9.25 | +0.87 | Dec-15 history missing in tester |
+| GotobiFix EURJPY | 1 | 1 | 1/1 (20:00:00 server) | 0.07 both | 12.15 02:55 server both | +7.20 | +7.91 | generated-tick price |
+| GotobiFix USDJPY | 1 | 1 | 1/1 (20:00:00 server) | 0.07 both | 12.15 02:55 server both | +9.25 | +6.57 | generated-tick price |
 | Flash ORB | 0 | 0 | — | — | — | 0.00 | 0.00 | — |
 | Overnight Bias ORB | 0 | 0 | — | — | — | 0.00 | 0.00 | — |
-| **Total** | **4** | **4** | **4/4** | **3/4 exact** | **2/4 matched** | **+33.63** | **+17.49** | |
+| **Total** | **4** | **4** | **4/4** | **3/4 exact** | **4/4 matched** | **+33.63** | **+28.24** | |
 
 \*Tester `profit` column as printed by the report parser; gross of broker
 commission.
 
-### Parity verdict (partial)
+### Result (12.15)
 
-- 12.14 live trips: entry minute + direction **4/4**, P&L sign **4/4**, lots
-  **3/4 exact** (Tokyo tester spread model), exits **2/4 matched** (Gotobi
-  exits truncated at end-of-test because 12.15 history is not yet in the
-  tester).
-- 12.15 live trips (GotobiFix USDJPY short, GotobiFix EURJPY short, Tokyo Coil
-  news-flatten) are not yet replayed; run the 12.15 replay after 12.16 when
-  the tester history sync includes 12.15.
-- No execution bug found in the 12.14 replay. The Tokyo research-account
+Live 12.15 trips: GotobiFix USDJPY short, GotobiFix EURJPY short, Tokyo Coil
+news-flatten, OpenDrive short (15:35 local, after the capture cut-off; read
+from VPS journals on 12.16). Gold X9, Flash ORB and OBR had no live fills.
+
+| Sleeve | Live trips 12.15 | Tester trips 12.15 | Entry minute + direction | Lots | Exit | Live gross | Tester profit* | Diff class |
+|---|---:|---:|---|---|---|---:|---:|---|
+| Gold X9 | 0 | 0 | — | — | — | 0.00 | 0.00 | — |
+| Open Drive | 1 | 1 | 1/1 (16:35:00 server) | 0.19 both | 18:24:07 live vs 18:24:27 tester (20 s) | +12.33 | +11.26 | generated-tick price |
+| Tokyo Coil | 1 | 1 | 1/1 (08:32:46 live vs 08:32:38 tester server) | 0.06 live vs 0.05 tester | live 15:25:00 server `NEWS_FLATTEN`; tester 19:00:00 time exit | +4.41 | +0.06 | tester calendar inert (`NewsGuardIsTester`) + spread model |
+| GotobiFix EURJPY | 1 | 1 | 1/1 (02:55:00 server) | 0.07 both | 02:55:00 / 03:30:00 server both | +2.01 | +2.77 | generated-tick price |
+| GotobiFix USDJPY | 1 | 1 | 1/1 (02:55:00 server) | 0.07 both | 02:55:00 / 03:30:00 server both | +3.07 | +2.25 | generated-tick price |
+| Flash ORB | 0 | 0 | — | — | — | 0.00 | 0.00 | — |
+| Overnight Bias ORB | 0 | 0 | — | — | — | 0.00 | 0.00 | — |
+| **Total** | **4** | **4** | **4/4** | **3/4 exact** | **3/4 matched** | **+21.82** | **+16.34** | |
+
+Live OpenDrive 12.15 detail (VPS `term_20261215.log`): deal `#456062453` sell
+0.19 NAS100 @26174.66 at 15:35:00 local (16:35:00 server), closed deal
+`#456170062` buy 0.19 @26109.74 at 17:24:07 local (18:24:07 server); gross
++12.33. Tester: sell 0.19 @26168.91 16:35:00 server, buy 18:24:27 @26109.67.
+
+### Parity verdict
+
+- 12.14 live trips (re-run with 12.15 history): entry minute + direction
+  **4/4**, P&L sign **4/4**, lots **3/4 exact** (Tokyo tester spread model),
+  exits **4/4 matched** (GotobiFix exits now reproduce at 12.15 02:55 server).
+- 12.15 live trips: entry minute + direction **4/4**, P&L sign **4/4**, lots
+  **3/4 exact** (Tokyo tester spread model 0.05 vs live 0.06), exits **3/4
+  matched** (Tokyo Coil differs only because the tester has no news calendar,
+  so `NEWS_FLATTEN` is inert and the tester exits at the 19:00 time deadline).
+- No execution bug found in the 12.14–12.15 replay. The Tokyo research-account
   difference is configuration (`News_Flatten_Before=false`), not a missed
   main-account trade.
 
 ## What this does not establish
 
-- 12.15 live trades are not yet compared against a tester replay.
-- GotobiFix 12.14 exits are truncated in the tester at 23:59:58; the live exits
-  on 12.15 01:55/02:30 local are not yet reproduced.
-- Research-account Tokyo Coil position `647200790` was still open at capture;
-  its final exit is not in this report.
+- 12.16 live trades are not yet compared against a tester replay (server day
+  incomplete at 2026-12-16 18:55 local; replay after 12.17).
+- Tokyo Coil `NEWS_FLATTEN` exits cannot be reproduced in the MT5 tester
+  (calendar is inert in tester mode); compare live news-flatten exits to the
+  EA journal, not to tester exit time.
+- Research-account Tokyo Coil position `647200790` final exit was verified on
+  2026-12-16: closed 12.15 18:00:00 local (19:00 server) `reason=time` deal
+  `#456186387` sell 0.11 @161.930, gross ≈ +1.43; main `647200786` closed
+  14:25:00 local `NEWS_FLATTEN` @162.028, +4.41.
 - No statement was available; P&L is reconstructed, not booked.

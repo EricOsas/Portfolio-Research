@@ -2,6 +2,14 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-16 (later) — Week-3 12.15 replay appended; 12.14 exits now matched
+
+- Appended 12.15 replay to `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-15-week3-live-vs-backtest.md` (isolated `/portable` MT5, deployed hashes, exact week-3 chart inputs, history synced through 12.15).
+- 12.14 re-run with 12.15 history: entry minute+direction 4/4, lots 3/4 (Tokyo spread model), exits 4/4 matched (GotobiFix exits now reproduce at 12.15 02:55 server), P&L sign 4/4.
+- 12.15 live trips (GotobiFix USDJPY short, GotobiFix EURJPY short, TokyoCoil news-flatten, OpenDrive short 15:35 local from VPS journals): entry minute+direction 4/4, lots 3/4 (Tokyo 0.05 vs 0.06), exits 3/4 (Tokyo `NEWS_FLATTEN` inert in tester — `NewsGuardIsTester()`; tester exits 19:00 time), P&L sign 4/4. Live gross +21.82, tester +16.34.
+- Research TokyoCoil `647200790` final exit verified: 12.15 18:00:00 local `reason=time` @161.930, gross ≈ +1.43 (config difference, not missed main trade).
+- No EA code changed; no deploy/restart. 12.16 replay pending after 12.17. Next: rebuild portable tester, run 12.16 replay, append report, commit/push docs.
+
 ## 2026-12-16 — Torch passed to new session based in `Documents\Portfolio\Deplotments`
 
 - Verified this session: `Documents\Strategies` no longer exists; sources under `Documents\Portfolio\Strategies`; SOP/VPS/Trades/automation now under `C:\Users\Administrator\Documents\Portfolio\Deplotments` (`WEEKLY-LIVE-PARITY-SOP.md` 167 lines, `VPS-ACCESS.md`, `vps_read.py`, `vps_automation\`, `Trades\MT5\Five Percent\acc 1\week2-evidence-20261214` and `week3-evidence-20261215`). Repo `main` clean at `30467bd`.
