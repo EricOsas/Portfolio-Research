@@ -2,6 +2,13 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-16 — Torch passed to new session based in `Documents\Portfolio\Deplotments`
+
+- Verified this session: `Documents\Strategies` no longer exists; sources under `Documents\Portfolio\Strategies`; SOP/VPS/Trades/automation now under `C:\Users\Administrator\Documents\Portfolio\Deplotments` (`WEEKLY-LIVE-PARITY-SOP.md` 167 lines, `VPS-ACCESS.md`, `vps_read.py`, `vps_automation\`, `Trades\MT5\Five Percent\acc 1\week2-evidence-20261214` and `week3-evidence-20261215`). Repo `main` clean at `30467bd`.
+- Verified missing since 2026-12-15: isolated tester `Temp\opencode\mt5-wk2-portable`, `wk3_tools.py`, `wk3_replay_results.json`, and `C:\ProgramData\mt5-deploy-backup-20261215`. Must rebuild portable tester before replay.
+- New session continuity brief: `C:\Users\Administrator\Documents\Portfolio\Deplotments\AI-HANDOFF.md` (newest entry 2026-12-16 has full carried-over state, guardrails, key paths, next actions: read-only VPS check, research TokyoCoil `647200790` exit, OBR `OBR_SIGNAL_WAIT`, 12.15 replay now unblocked on 12.16).
+- No EA code changed; no live check or deploy performed this session.
+
 ## 2026-12-15 — OBR/Flash fixes deployed to both VPS terminals; week-3 partial capture/replay; TokyoCoil research-account config note
 
 - `ac65bfa` (OBR ADX read-before-consume + OnDeinit invalidation; Flash CT-day `SetRange`/entry key) compiled clean and pushed. Deployed all 82 `.ex5/.mq5/.mqh` files to both VPS terminals; SHA256 verified zero mismatches; backup `C:\ProgramData\mt5-deploy-backup-20261215`. Restarted research 15:05 UTC, main 15:07 UTC; all 7 sleeves + BookAudit loaded; main 0 positions, 11 pending, balance 5020.47. Main OBR chart `WriteTradeLog=true`.
