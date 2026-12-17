@@ -11,6 +11,7 @@
 2. Read [VARIABLE-CONSTRUCTION.md](VARIABLE-CONSTRUCTION.md).
 3. Read [VARIABLE-REGISTRY.md](VARIABLE-REGISTRY.md) and all applicable family files.
 4. Read [Validation SOP v2.4](VALIDATION-SOP-v2.4.md) and its [MODEL](MODEL-TEMPLATE-v2.4.md) and [RUNLOG](RUNLOG-TEMPLATE-v2.4.md) templates before designing or running research. If a required stage, gate, threshold, or data rule remains unclear, stop the affected stage and report the exact ambiguity. Do not invent a substitute.
+5. For any strategy that enters demo or live deployment, also read [Live Validation and Maintenance v1.0](LIVE-VALIDATION-AND-MAINTENANCE-v1.0.md) and use the [Live Runlog](LIVE-RUNLOG-TEMPLATE-v1.0.md).
 5. Pin the exact SOP version, SOP file hash, SOP Git commit SHA, registry version and registry commit SHA in the strategy specification and every run manifest.
 6. Use the v2.4 MODEL and RUNLOG templates. Keep completed research artifacts, proprietary strategy details and account data in approved private storage.
 
@@ -40,6 +41,8 @@ Do not confuse an export registration with a new-strategy research run.
 ## Canonical documents
 
 - [Full Validation SOP v2.4](VALIDATION-SOP-v2.4.md)
+- [Live Validation and Maintenance v1.0](LIVE-VALIDATION-AND-MAINTENANCE-v1.0.md)
+- [Live Runlog template v1.0](LIVE-RUNLOG-TEMPLATE-v1.0.md)
 - [MODEL template v2.4](MODEL-TEMPLATE-v2.4.md)
 - [RUNLOG template v2.4](RUNLOG-TEMPLATE-v2.4.md)
 - [Stable Validation SOP pointer](VALIDATION-SOP.md)
@@ -51,7 +54,7 @@ Do not confuse an export registration with a new-strategy research run.
 
 ## Repository update policy
 
-The SOP and registry are living standards. Agents may propose and publish new variable types, families and templates when a strategy requires something not already represented.
+The historical SOP, live-maintenance standard and variable registry are living standards. Agents may propose and publish new variable types, families and templates when a strategy requires something not already represented.
 
 - Additive variable/template updates may be authored by an agent without prior owner approval.
 - Every addition needs a stable ID, definition, rationale, applicability, parameter semantics, dependencies, compatibility, evidence and maturity status.
