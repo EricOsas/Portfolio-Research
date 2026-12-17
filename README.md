@@ -131,3 +131,12 @@ GitHub Actions rebuilds the reports when source exports or analysis code change.
 - [All 20 MT5 exports combined](reports/mt5/charts/portfolios/all_strategies.png)
 - [MT5 core 4 shortlist](reports/mt5/charts/portfolios/recommended_strategies.png)
 - [All individual MT5 curves](reports/mt5/charts/individual/)
+
+## Hypothesis-to-strategy research standard
+
+For a new strategy idea, start at the [Research Standard agent entry point](research-standard/README.md). It governs autonomous strategy-variable construction, research-space definition and validation. The owner may provide the core entry hypothesis; agents construct and document applicable exits, stops, targets, trailing rules, filters, sizing, session and execution variables using the versioned registry.
+
+This is separate from [adding an existing exported strategy](analysis/ADDING-A-STRATEGY.md), which only registers an existing NT8/MT5 export for the portfolio-report engines. Do not use export registration as a substitute for strategy research.
+
+SOP and registry files live under `research-standard/**` and must remain outside expensive report-build workflow triggers.
+
