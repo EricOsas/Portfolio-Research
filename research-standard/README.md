@@ -1,18 +1,18 @@
 # Portfolio Research Standard — Agent Entry Point
 
-**Canonical location:** [Portfolio-Research / research-standard](https://github.com/EricOsas/Portfolio-Research/tree/docs/research-sop-entrypoint-2026-12-17/research-standard)  
+**Canonical location:** [Portfolio-Research / research-standard](https://github.com/EricOsas/Portfolio-Research/tree/main/research-standard)  
 **Owner:** Eric  
 **Current validation baseline:** EdgeOS Validation SOP v2.4 (2026-12-17 parity correction)  
-**Status:** Repository entry point and autonomous variable-construction rules established. The complete v2.4 stage/gate text and its matching MODEL/RUNLOG templates are being migrated from the approved working bundle; do not treat this index as a replacement for missing gate details.
+**Status:** Complete repository entry point, autonomous variable-construction rules, full v2.4 stage/gate specification and matching MODEL/RUNLOG templates are present in this branch. Use the linked versioned files as the controlling validation documents.
 
 ## Start here — required for every agent
 
 1. Read this file.
 2. Read [VARIABLE-CONSTRUCTION.md](VARIABLE-CONSTRUCTION.md).
 3. Read [VARIABLE-REGISTRY.md](VARIABLE-REGISTRY.md) and all applicable family files.
-4. Read the current [Validation SOP](VALIDATION-SOP.md) and its linked templates before designing or running research. If a required stage, gate, threshold, or data rule is unavailable, stop that stage and report the missing rule. Do not invent a substitute.
-5. Pin the exact SOP version, registry version and Git commit SHA in the strategy specification and every run manifest.
-6. Use the SOP's MODEL and RUNLOG templates. Keep research artifacts, proprietary strategy details and account data in approved private storage.
+4. Read [Validation SOP v2.4](VALIDATION-SOP-v2.4.md) and its [MODEL](MODEL-TEMPLATE-v2.4.md) and [RUNLOG](RUNLOG-TEMPLATE-v2.4.md) templates before designing or running research. If a required stage, gate, threshold, or data rule remains unclear, stop the affected stage and report the exact ambiguity. Do not invent a substitute.
+5. Pin the exact SOP version, SOP file hash, SOP Git commit SHA, registry version and registry commit SHA in the strategy specification and every run manifest.
+6. Use the v2.4 MODEL and RUNLOG templates. Keep completed research artifacts, proprietary strategy details and account data in approved private storage.
 
 ## What this standard governs
 
@@ -39,10 +39,14 @@ Do not confuse an export registration with a new-strategy research run.
 
 ## Canonical documents
 
+- [Full Validation SOP v2.4](VALIDATION-SOP-v2.4.md)
+- [MODEL template v2.4](MODEL-TEMPLATE-v2.4.md)
+- [RUNLOG template v2.4](RUNLOG-TEMPLATE-v2.4.md)
+- [Stable Validation SOP pointer](VALIDATION-SOP.md)
 - [Variable construction protocol](VARIABLE-CONSTRUCTION.md)
 - [Variable marketplace / registry](VARIABLE-REGISTRY.md)
-- [Validation SOP](VALIDATION-SOP.md)
 - [Change history](CHANGELOG.md)
+- [Migration provenance and hashes](MIGRATION-MANIFEST.md)
 - [Existing export registration instructions](../analysis/ADDING-A-STRATEGY.md)
 
 ## Repository update policy
