@@ -1,0 +1,89 @@
+3. **Hansen Superior Predictive Ability (SPA):** p-value below `0.05` against the predeclared zero-net-return/no-trade benchmark using daily net returns after costs and the frozen candidate set. Pin the SPA implementation, studentization, dependence-preserving bootstrap design, replication count and deterministic seed before reading the result; record them in the manifest. The benchmark and test design cannot be changed after seeing the p-value.
+4. **Dependence-adjusted t-statistic:** at least `3.0` for mean daily net excess return, using a Newey-West heteroskedasticity/autocorrelation-consistent standard error with Bartlett weights. Use the deterministic bandwidth rule `floor(4 × (T/100)^(2/9))`, where `T` is the number of eligible daily observations; record T, lag and statistic. The reference return is the declared benchmark, default zero net return.
+5. **Neighbour stability:** across the existing Stage 3 ±20% neighborhood, the weakest evaluated neighbor must retain at least `70%` of base net expectancy (no more than `30%` deterioration), with positive expectancy and PF at least `1.0`. The existing Stage 3 requirement to retain at least `60%` remains in force; the stricter Stage 3S gate is additive and governs promotion.
+6. **Top-10 concentration:** the sum of the up to ten largest positive net trade results after costs divided by total net P&L after costs must be no greater than `25%`. Calculate on the selected IS configuration. If total net P&L is not positive or the denominator is not meaningful, the strategy already fails the positive-edge requirement and this metric cannot PASS.
+7. **Integrity prerequisites:** no look-ahead, survivorship, timestamp, execution-order or data leakage; feed eligibility and execution/cost assumptions must be verified and pinned. A proven leak or unverified material assumption blocks promotion; it is not offset by a strong statistical score.
+
+For comparison of two parameter candidates—including the selected grid configuration versus a separately specified rule-based/heuristic proposal—run a **paired block bootstrap** on their date-aligned IS daily net-return series: resample the same 20-trading-day blocks for both candidates, jointly, for 1,000 replications. Both candidates must use the same feed revision, dates, instrument, costs, execution assumptions, sizing basis and frozen metric. Report the paired difference, 95% interval and bootstrap probability that the predeclared preferred candidate is superior. The metric, direction and any decision threshold must be declared in MODEL before the comparison. A probability such as 0.80 is informational unless explicitly predeclared as a policy gate; it is not an automatic default threshold. This comparison is an IS-only selection diagnostic; it does not substitute for Stage 6 or the one-shot OOS exam. A proposal created after reviewing the selected result is a new IS trial, increments cumulative N_trials and requires the applicable Stage 3/3S checks. Never compare candidates using OOS or HOLDOUT.
+
+Use the same eligible IS return series and exact identity for all Stage 3S metrics. A statistical gate that is not computable is `INSUFFICIENT` or `NOT APPLICABLE` only under the specific rules above; it is never silently waived. Stage 3S failure stops promotion. A changed model/configuration is a new identity and restarts affected research stages.
+
+## 9. Stage 6 — Walk-forward (refit systems only)
+
+Required only when MODEL declares that production re-selects parameters/configuration on a schedule. Fixed systems skip Stage 6.
+
+Use anchored folds unless MODEL explicitly declares rolling. Minimum train window is three years, or five years where training activity is below 40 trades/year. Each fold trains on data available through year Y-1 and tests once on year Y. Never expose the fold test year to selection.
+
+For every fold, use only the declared MODEL grid. If the full grid exceeds 5,000 configurations, retain the four parameters with the largest Stage 3 one-at-a-time expectancy range and freeze the rest at defaults. No genetic or randomized optimizer.
+
+Candidate eligibility on train: at least 100 trades, positive after-cost expectancy, PF above 1.0 and a valid positive Ulcer denominator. If none qualify, record `NO-SELECTION`; the fold trades nothing and counts as unprofitable.
+
+Select by the fixed smoothed UPI rule: annualized net P&L per unit divided by Ulcer Index, where Ulcer is the root mean squared daily drawdown from the running peak of constant-unit closed-trade equity. Smooth each candidate by the median UPI of itself and its one-step neighbors; ineligible neighbors count as zero. Tie-break by smallest normalized distance to MODEL defaults, then parameter-name order.
+
+**Pass:** at least 70% profitable test folds; walk-forward efficiency at least 0.5; parameter dispersion no more than 0.5 of the allowed range; no more than 40% boundary picks; no fold breaches the applicable reference risk gate. The parameter-wise median of fold picks, snapped to the declared grid, must pass the Stage 3 neighborhood gate on full IS.
+
+Run Stage 6 before Stage 3S and Stage 4. The resulting frozen production config then completes the Stage 3S statistical gate and takes its one-shot OOS exam. Later scheduled refits are separate configs and do not reopen a consumed OOS/HOLDOUT exam.
+
+## 10. Stage 4 — OOS test (one shot)
+
+Run the frozen config once on 2022–2025 OOS. Calculate and record trade count first. If fewer than 100 closed trades, record `INSUFFICIENT` and do not inspect performance columns. Otherwise read and record the full result.
+
+**Pass:** positive net expectancy after costs and PF at least `max(1.0, 0.6 × IS PF)`, with at least 100 closed trades. Failure invalidates that config's OOS result. A different config restarts at Stage 2; do not retest the failed config on the same OOS window.
+
+Report OOS Sharpe on the same daily-return and annualization basis used for the IS Search Sharpe. Generate the OOS report block separately from Search/IS; do not merge its rows, heatmap cells, trials or ranking inputs into Search. Report Stage 3S metrics as frozen IS evidence; do not recompute or re-select them using OOS. Stage 4 performance remains one-shot and cannot be used to tune, rank or debug variants. Apply the standardized performance metrics and cost layers in §18 only after the one-shot trade-count gate permits performance inspection.
+
+## 11. Stage 4b — HOLDOUT (one shot)
+
+Only after Stage 4 passes, run the identical frozen config once on the completed 2026 HOLDOUT. Do not inspect, tune or debug against HOLDOUT before this run. Keep the Stage 4 floor unchanged: at least 100 closed trades, positive net expectancy after costs and PF at least `max(1.0, 0.6 × IS PF)`. Add these holdout requirements: (a) positive net P&L when the pinned spread, slippage and commission components are each stressed to `2.0x`; and (b) Holdout/Search Sharpe retention of at least `0.50`, defined as HOLDOUT annualized daily Sharpe divided by the selected IS-search annualized daily Sharpe on the same return basis. If the Search Sharpe denominator is not positive or either Sharpe cannot be calculated on a valid aligned daily series, the retention metric is unavailable and Stage 4b cannot PASS. If fewer than 100 trades, record `INSUFFICIENT` with performance sealed. After the one-shot HOLDOUT read is complete, render the post-exam Search-versus-HOLDOUT comparison defined in §18. The two eras remain separately labelled and are never summed, pooled, fed back into Search, included in the IS trial universe or used to re-rank configurations. The 2026 HOLDOUT remains inaccessible until the calendar year is closed and the complete eligible feed is finalized; the exam is one-shot.
+
+## 12. Stage 5 — Strategy risk profile
+
+Stage 5 characterizes the strategy's own realized risk. It does not force every strategy into a stop-risk model or determine the final account allocation by itself.
+
+### 12.1 Inputs
+
+Prefer eligible, non-consumed OOS trade and daily-equity records from the exact strategy/version/feed/cost identity. Include actual strategy-native position sizing. Preserve zero-trade days and aggregate P&L by the declared trading-day boundary. Use HOLDOUT only after it has been completed and formally rolled into the eligible historical sample under the annual roll rule; do not mix an untouched holdout into a sizing calculation.
+
+A consumed/legacy OOS period is still usable for a clearly labelled **risk-only profile** when it represents the strategy's actual available history. Actual broker/terminal recorded trades may also support a separate risk-only profile. These records can inform Stage 5b book sizing; they do not create a clean OOS validation verdict and must not be relabelled as untouched research evidence. Preserve each source, feed and implementation separately. Record sample size, date range, completeness, missing intervals, open/floating exposure availability and any known contamination. Where the evidence is thin or incomplete, widen the reported uncertainty and mark the book allocation accordingly; do not invent a clean sample or silently pool unrelated feeds.
+
+### 12.2 Risk model types
+
+MODEL must declare how the strategy sizes. Supported types include:
+
+- fixed lots/contracts;
+- fixed dollar risk or fixed cash amount;
+- fixed-balance sizing (risk calculated from a declared reference balance, without compounding);
+- balance-percentage or compounding sizing;
+- stop-distance/range-based sizing, where lot size changes with the protective stop/range;
+- volatility- or signal-strength-variable sizing;
+- strategy-specific sizing, with exact formula and limits;
+- intentional no-protective-stop sizing/exit logic.
+
+The sizing formula is part of the strategy identity. Do not replace a strategy's declared method with a generic percent-risk calculation. When variable sizing is used, report both the actual size path and normalized per-unit results. Keep fixed-balance and compounding cases distinct.
+
+### 12.3 Risk measures
+
+Report at least:
+
+- net and gross expectancy, PF, win rate and trade count;
+- daily net P&L and daily return on the declared reference balance;
+- maximum closed-equity drawdown, drawdown duration and recovery time;
+- largest loss, loss streaks, worst day/week/month and tail-loss quantiles;
+- P&L-to-drawdown and return-to-drawdown measures;
+- exposure, trade overlap, average/maximum position size and time in market;
+- MAE/MFE or intratrade adverse excursion when the source actually contains it;
+- stop-risk and planned-risk measures where stops exist;
+- actual historical loss behavior for no-stop or signal/time-exit systems.
+
+`R_loss` may be reported as a normalization measure (mean absolute losing net P&L per declared unit size on IS) where a meaningful unit exists. It is not assumed to be the strategy's true per-trade stop risk or a complete risk model. `R_plan` is defined only when the strategy has a protective initial stop and is the planned stop loss including modeled costs. A deliberate no-stop strategy records `R_plan = N/A — intentional no protective stop`; do not label it defective or untradable. For the report's per-trade risk multiple (`R_trade`), use the predeclared native planned cash risk or reference risk unit applicable to that trade at entry. Where a protective stop exists, planned cash risk is the initial stop distance in points × verified point value × actual units/contracts, plus modeled costs. For no-stop or non-stop-native strategies, a separate reference cash-risk unit may be used only when the strategy actually defines it. It must be derived from the actual sizing/risk contract and frozen before the run. Do not substitute `R_loss`, maximum historical loss, a later stop distance or an arbitrary fixed dollar denominator. If a valid per-trade reference unit does not exist, report currency/points and set `R_trade`, mean/median R and SQN-on-R to `N/A` with the reason.
+
+For a dynamic sizing system, define the reference unit and show how actual sizing varies with balance, range, volatility, fixed-dollar rules or other drivers. Never divide variable-sized P&L by an arbitrary lot to create a misleading comparison.
+
+### 12.4 Monte Carlo
+
+Use both methods below on the selected risk-evidence sample. Prefer eligible, non-consumed OOS evidence. For legacy/recorded risk-only profiles, use the explicitly declared actual sample window and retain its evidence label. Path length for the block bootstrap is `round(sample_trade_count × 252 / sample_trading_days)` trades, representing one year of that strategy's observed activity.
+
+**A. Dependence-preserving block bootstrap — future return-path uncertainty.** Run 5,000 deterministic paths using trade-block resampling of lengths 5, 10 and 20 trades; report the most conservative drawdown result. Aggregate to declared trading days for daily-loss and account-level analysis. Compute DD95 as the 95th percentile of path max drawdown. Estimate DD95 uncertainty with 500 outer block-bootstrap samples of the selected risk-evidence sample, using block length 10 trades, and use the 90th percentile of those DD95 estimates as `DD95*`. For Stage 5B, retain its separate joint calendar-day book bootstrap and existing sleeve co-movement rules.
+
+**B. Trade-order permutations — sequence sensitivity only.** Run 10,000 deterministic random permutations without replacement, using the same observed trade-outcome records and changing order only. For fixed-size/fixed-cash systems, reorder the exact realized net P&L records without changing their values, sizes, costs or membership. For balance-dependent, compounding or other path-dependent sizing, permute the normalized per-unit outcome records (for example, the declared return or R unit) and reapply the frozen native sizing formula sequentially to each path; do not simply shuffle dollar P&L if that would detach it from the sizing rule. If the native formula cannot be reconstructed exactly, mark this permutation result `UNAVAILABLE` and explain why rather than substituting an invalid calculation. This estimates sensitivity to ordering of the realized sample. It is not a forward-return model, does not preserve serial dependence or calendar clustering and cannot replace the block bootstrap. Report historical versus shuffled maximum drawdown, the shuffled max-drawdown percentiles `1, 5, 10, 25, 50, 75, 90, 95, 99`, and probabilities of breaching each supplied cumulative account/firm drawdown limit. Do not calculate daily-loss-limit breach probabilities from shuffled trades; retain those calculations in the day-preserving block-bootstrap/book methods. Report losing-streak distributions and trade count to trough/recovery. Do not attach calendar-day timestamps to shuffled paths; calendar days to trough/recovery belong to the historical or date-preserving bootstrap paths. Do not invent a breach limit where no verified account/firm threshold has been supplied.
+
