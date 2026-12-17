@@ -1,0 +1,127 @@
+After the one-shot Stage 4b exam is complete, show a side-by-side **Search / IS versus HOLDOUT** table for the same frozen configuration. Keep OOS as its own separate Stage 4 result block; do not silently relabel OOS as Search. Each era column must show the three cost layers Gross / 1x / 2x. Include at minimum: trade count, net P&L, PF, annualized daily Sharpe, SQN, average net trade (currency and R where available), winning trades and trade hit rate, and maximum drawdown. Include ROI/annualized ROI only where the same predeclared capital denominator is meaningful for both windows.
+
+The table is a post-exam descriptive comparison, not an additional test or a combined score. Do not sum Search and HOLDOUT profit, combine their trade samples, merge heatmaps, add HOLDOUT to Search leaderboards, or use HOLDOUT results to adjust parameters, filters, model rules, statistical selection or N_trials. Before HOLDOUT eligibility, show a sealed-state message and no HOLDOUT performance values. A table may compare completed eras side by side only after the one-shot exam; it never converts HOLDOUT into Search evidence.
+
+### 18.7 Rule-based / heuristic proposal comparison
+
+The Stage 3S paired comparison supports both grid-selected configurations and separately specified rule-based/heuristic proposals. Record each proposal in MODEL with its exact rules, source hash/version, date of definition and parameter values. Freeze both alternatives before the comparison. Use aligned IS daily net returns and the paired 20-trading-day block bootstrap with 1,000 replications from §8.1. Report the frozen metric, paired difference, 95% interval, bootstrap probability of superiority, candidate identities and trial counts.
+
+A rule-based proposal added after viewing the selected grid result is a new trial and must be entered into cumulative `N_trials`; the relevant selection analysis must be rerun before OOS. No proposal comparison may inspect or use OOS/HOLDOUT performance to select the winner. A displayed example threshold such as 0.80 has no gate status unless it was explicitly declared in MODEL before results were seen. This comparison does not amend the DSR/PBO/SPA/HAC, Stage 2, Stage 3, Stage 6, OOS or HOLDOUT gates.
+
+### 18.8 Required warnings and low-sample treatment
+
+Reports and any website rendering of these reports must display the following states prominently and persistently where relevant:
+
+- `CONSUMED — INFORMATIONAL ONLY`: for an era/configuration already used for EdgeOS research discovery, strategy-rule/parameter selection, filtering, strategy-behavior debugging or validation in a way that prevents clean one-shot status. Faithful external `RECON_PARITY` alone is excluded. The report may be displayed for historical understanding, but not presented as an untouched PASS.
+- `POST-HOC FILTER / SPLIT = NEW TRIAL`: adding a filter, subgroup, split, rule or proposal after seeing the result creates another research trial. Add it to cumulative IS `N_trials` and repeat affected selection checks. If the inspected data were OOS/HOLDOUT, the applicable one-shot protection applies; the test cannot be reopened.
+- `LOW SAMPLE — n < 30`: visibly grey/de-emphasize the affected bucket, show its sample count and confidence interval if computable, and exclude it from automated filter/proposal recommendations. This rule applies to hour, weekday, month and any other subgroup shown in the report; it does not suppress a separately valid whole-strategy result.
+- `HOLDOUT ISOLATED`: display when HOLDOUT data are eligible or shown. State that HOLDOUT is never added to Search results, Search rankings, optimization, the IS trial universe or model selection.
+
+If multiple filters or groups are inspected, state that apparent winners may occur by chance across many comparisons. Count the searches/trials; do not present the best-looking subgroup as a validated discovery merely because its displayed result is positive.
+
+### 18.9 Presentation and implementation boundary
+
+The immutable run manifest and RUNLOG remain the authoritative evidence. A screenshot, chart, heatmap, browser-rendered comparison table or showcase page is only a view of that evidence and cannot replace it. The separate `STRATEGY-SHOWCASE-REPORT-DESIGN-v1.md` defines the presentation layout and visual hierarchy. This SOP specifies the required data, labels, warnings and separation rules; it does not authorize website code, backend, database, authentication, API, Worker, data-pipeline or deployment changes.
+
+## 19. Verdicts and recordkeeping
+
+Stage verdicts:
+
+- `PASS`: the specific gate passed for the exact immutable identity.
+- `FAIL`: the specific gate failed; record the failed metric and evidence.
+- `INSUFFICIENT`: sample or data do not support a verdict; record why.
+- `LIMITED`: the applicable rules permit only a constrained/short-history conclusion; state the limit.
+- `VOID`: invalid run or superseded evidence; point to the correction/new Run ID.
+- `INFO`: informational evidence that is not a formal gate.
+- `UNRESOLVED`: the comparison or evidence could not be completed; do not treat as PASS or FAIL.
+
+Do not collapse all stages and lanes into a single “grade”. A Python research result, a platform parity result, a forward-lane result, a ranking score and an operational state each retain their own identity and vocabulary.
+
+Every run gets a unique Run ID and a machine-readable immutable manifest. `RUNLOG-TEMPLATE.md` defines the concise append-only human index. The manifest contains the full identity, input hashes, settings, seed, metrics, warnings, verdict and artifact hashes. A run without a manifest or RUNLOG entry is not an accepted validation run.
+
+A correction or retest creates a new row. Never rewrite prior verdicts. A downstream PASS is voided only when a changed input affects the assumptions it depends on; record the dependency and reason rather than voiding unrelated results.
+
+## Appendix A — Fixed constants
+
+| Constant | Value | Type |
+|---|---:|---|
+| IS / OOS / HOLDOUT | feed start–2021-12-31 / 2022–2025 / 2026 | Policy |
+| Minimum IS for full / LIMITED / insufficient | 5 years / 2–under 5 years / under 2 years | Policy |
+| Stage 2 | 300 trades; PF >1.3; expectancy >0 | Policy |
+| Stage 3 grid | -30,-20,-10,0,+10,+20,+30% | Policy |
+| Stage 3 neighborhood | retain >=60% expectancy; PF >=1.0; no sign flip | Policy |
+| Stage 3S DSR / PBO / SPA / HAC t | DSR >=0.95; PBO <=0.05 where estimable; SPA p<0.05; HAC t>=3.0 | Policy |
+| Stage 3S CSCV | 16 contiguous partitions of as-nearly-equal observation count; all 12,870 half/half assignments | Policy |
+| Stage 3S neighbour / concentration | retain >=70% expectancy across ±20%; top 10 net positive trades <=25% of total net P&L | Policy |
+| Paired candidate/proposal bootstrap | 1,000 paired resamples; 20 trading-day blocks; IS-only | Policy |
+| Report cost layers | Gross / 1x base costs / 2x scalable costs | Reporting |
+| Low-sample subgroup warning | n<30 greyed; no automated filter recommendations | Reporting |
+| Search / OOS / HOLDOUT | separate windows and result blocks; no pooling | Policy |
+| Cost stress | 1.5x spread, slippage and commission in Stage 3; 2.0x in Stage 4b | Policy |
+| Stage 4 / 4b | >=100 trades; expectancy >0; PF >=max(1.0, 0.6 x IS PF); 4b also positive net P&L at 2x costs and Holdout/Search Sharpe >=0.50 | Policy |
+| Monte Carlo paths / horizon | 5,000 block-bootstrap paths / 252 trading days of activity | Policy |
+| Stage 5 methods | 5,000 block-bootstrap paths with 5/10/20-trade blocks; 500 outer samples (10-trade blocks); plus 10,000 trade-order permutations; separate diagnostics | Policy |
+| Stage 5b book blocks | 5, 10, 20 calendar days; most conservative breach/drawdown reported | Policy |
+| Stage 5b outer bootstrap | 500 joint calendar-day resamples; block 10 days; 90th percentile DD95 estimate | Policy |
+| Outer bootstrap | 500 resamples; block 10; 90th percentile DD95 estimate | Policy |
+| Seed | SHA-256 of frozen identity components + stage code, first 8 hex digits | Derived |
+| Stage 6 minimum train | 3 years; 5 years if <40 trades/year | Policy |
+| Stage 6 eligibility | >=100 trades; expectancy >0; PF >1.0 | Policy |
+| Stage 6 gates | >=70% profitable folds; efficiency >=0.5; dispersion <=0.5; boundary <=40% | Policy |
+| Stage 6 grid cap | 5,000; then top four Stage 3-range parameters | Policy |
+| Stage 7/7P entry | >=95% within ±1 bar | Policy |
+| Stage 7/7P exit | >=95% of matched entries within ±1 bar | Policy |
+| Stage 7/7P P&L | >=95% within max(5% reference P&L, 0.05 R_loss) | Policy |
+| Stage 7/7P trade count | difference <=3% | Policy |
+| Stage 7/7P aggregate P&L | abs diff <= 3% × max(abs(platform aggregate), one platform R_loss in account currency) | Policy |
+| Stage 7/7P equity | max aligned closed-equity deviation <=1 declared R unit | Policy |
+| Stage 8 forward floor | >=100 trades and >=6 weeks, whichever later, where applicable | Policy |
+| Dukascopy forward refresh | 6 hours | Product decision |
+| Dukascopy stale flag | >12 hours during open market | Product decision |
+| FORM | Window 100/200, default 100; Source Historical/Live | Product decision |
+
+Any fixed account/firm risk threshold comes from the exact account or official rule set, not a generic percentage ladder in this appendix.
+
+## Appendix B — Known boundaries and outstanding work
+
+1. The previous prop-sizing engine used a first-60%/last-40% export split that could include 2026 in the Monte Carlo sample and did not conform to the OOS-only/IS `R_loss` rules. Existing sizing packs that used this method remain legacy/non-conformant until recalculated under the applicable current SOP version.
+2. Earlier repo notes used “per micro” for NQ risk while parts of the sizing code used mini-contract economics. Verify and document the exact contract multiplier and raw export basis before using any legacy futures sizing result.
+3. Some MT5 CFD histories begin in 2020 and therefore provide only two years of IS under the current era split; those results are `LIMITED` unless an approved historical source extends the same feed identity.
+4. Stage 5 now contains a defined 10,000-permutation trade-order diagnostic alongside, not instead of, the 5,000-path dependence-preserving block bootstrap. Permutations measure sequence sensitivity only; the former ad hoc browser shuffle is superseded and must not be treated as a forecast or a replacement Monte Carlo method.
+5. MT5 provider selection is not yet final. Benchmark IC Markets demo history and any specific MetaQuotes server against identical symbols and date windows. MetaTrader retrieves available history from the connected trade server; it does not guarantee one universal “MetaQuotes dataset”. Dukascopy is excluded from historical validation and reserved for Python live-forward use.
+6. The exact data export and artifact schema for MT5 parity upload, temporary retention and deletion must be implemented separately from this methodology.
+7. EdgeOS trade attribution requires reliable magic/comment capture. Unmatched trades must remain unmatched until mapped.
+8. The future EdgeOS Operations specification must define terminal probe authority, automated exposure changes, suspension/flatten rules, repair/release workflow, permissions and audit. This SOP does not authorize those operations.
+
+---
+
+## Version history
+
+### 2.3 — 2026-12-16
+
+- Standardized the performance report: SQN, average/median R per trade, ROI and annualized returns, trade/day/month hit rates, break-even win rate and average-win/average-loss ratio. These are reporting metrics, not new gates.
+- Added the year-by-month net-P&L matrix and the post-exam Search-versus-HOLDOUT comparison, with separate cost layers and strict era separation.
+- Extended paired IS candidate comparison to separately defined rule-based/heuristic proposals; post-hoc proposals count as new trials.
+- Required persistent CONSUMED, POST-HOC FILTER/NEW TRIAL, LOW SAMPLE and HOLDOUT ISOLATED report warnings.
+- Added the dedicated showcase report presentation contract while keeping website implementation and deployment outside this SOP. Existing Stage 2/3/3S/4/4b/5/5b/6/7/8 gates and 2026 HOLDOUT closure requirement remain unchanged.
+
+### 2.2 — 2026-12-16
+
+- Added the mandatory Stage 3S statistical selection gate: DSR, PBO/CSCV, Hansen SPA, dependence-adjusted t-statistic, stricter neighbor stability, top-10 concentration and integrity prerequisites.
+- Set the PBO gate at <=0.05 using the original Bailey et al. customary rejection threshold; PBO remains a selection-process measure, not a data/backtest correctness test.
+- Added paired 20-trading-day block bootstrap comparison for candidate parameter sets (1,000 paired replications).
+- Preserved the 100-trade OOS/HOLDOUT floor and all prior Stage 2/3/6/OOS gates; added 2x-cost and Holdout/Search Sharpe >=0.50 requirements to the one-shot HOLDOUT.
+- Kept the 5,000-path block bootstrap and added 10,000 trade-order permutations as a separate sequence-sensitivity diagnostic.
+- Expanded Stage 5 reporting: drawdown percentiles/limit breaches, streak and recovery, costs/break-even cost multiple, rolling 63/126-day metrics against a frozen baseline, MAE/MFE, duration, exit reasons and low-sample bucket confidence intervals.
+- Clarified that rolling deviation is diagnostic only and grants no automatic operational action.
+
+### 2.1 — 2026-12-16
+
+- One governing validation SOP for local, remote and EdgeOS execution; no separate on-site/off-site validation standards.
+- Research begins in Python; platform ports are separate implementations and use data-aware parity.
+- Replaced ambiguous dataset-state wording with RAW/STANDARDIZED/READY/LIMITED/BLOCKED states.
+- Reworked Stage 5/5b around actual strategy-native risk, dynamic sizing and deterministic constrained book allocation; removed generic live-risk ladder and blanket minimum-lot rejection.
+- Allowed clearly labelled legacy/recorded risk evidence to inform book sizing without upgrading consumed research history into a clean validation verdict.
+- Defined owner datasets as intended research sources; Dukascopy restricted to Python live-forward, not historical validation.
+- Added same-data and different-feed platform parity, MT5 tester export versioning/temporary retention, and trade attribution.
+- Removed site deployment/terminal operations from the validation scope; separated all EdgeOS grading systems and operational states.
