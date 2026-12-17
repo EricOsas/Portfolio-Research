@@ -1,0 +1,129 @@
+### 1.7 Costs and tester assumptions
+
+Pin spread/bid-ask basis, commission, slippage, swaps/funding, exchange fees, session gaps, order type, fill assumptions and currency conversion. Use the same cost model for points being compared. Cost changes create a new config/run identity and invalidate affected cost-sensitive stages.
+
+Historical gates use 1-minute OHLC. OHLC does not prove intrabar tick ordering or actual fills. MODEL must state tie-break behavior. If stop and target can both be touched in one bar and order is unknown, use the conservative stop-first assumption for risk evaluation and label the ambiguity. Do not claim tick-level execution proof from OHLC data.
+
+## 2. Strategy identity, model and change classification
+
+The permanent research identity is:
+
+**Strategy → Implementation → Version → Config → Run → Feed/Data revision → Validation result → Sleeve → Book.**
+
+- **Strategy:** falsifiable trading idea and hypothesis.
+- **Implementation:** one realization of the idea, initially Python; later a separate MT5, NT8 or other platform implementation.
+- **Version:** frozen signal, exit and sizing logic with source hash.
+- **Config:** parameters, presets and declared execution settings.
+- **Run:** one immutable execution with a complete manifest.
+- **Feed/Data revision:** one provider, instrument, resolution, coverage, clock, transformation and source hash.
+- **Sleeve:** one strategy implementation/config applied to an account under a declared sizing method.
+- **Book:** the sleeves combined in one account/package.
+
+Python is the reference research implementation. A platform implementation is separately versioned and earns its own parity status. A Python research result does not automatically validate MT5 or NT8 code. A platform port does not automatically require the original Python research to be repeated when the research implementation and data have not changed; it requires the applicable platform parity and forward checks.
+
+### 2.1 Change classification
+
+| Class | Meaning | Required response |
+|---|---|---|
+| EXECUTION BUG | Code fails to implement the frozen MODEL. | Fix in a new implementation version; rerun affected execution/parity checks. If the bug changes signals or trade outcomes in historical logic, rerun affected research stages too. |
+| STRATEGY CHANGE | Entry, exit, signal filters, risk logic or hypothesis changes. | New strategy version; restart affected research stages from Stage 2. |
+| SIZING-MODEL CHANGE | Changes the strategy's native position-sizing formula or its parameters. | New config/version as appropriate; repeat Stage 5 and Stage 5b, plus affected strategy stages if sizing changes historical P&L. |
+| ACCOUNT ALLOCATION CHANGE | Changes account size, sleeve mix, allowed exposure, contract choice or firm package without changing strategy logic. | Re-run Stage 5b only, provided sleeve data and strategy identities remain valid. |
+| DATA / COST / SYMBOL CHANGE | Changes feed, data revision, costs, symbol mapping, contract economics or trading clock. | Re-run every affected data-dependent stage; keep old runs intact. |
+| PLATFORM PORT CHANGE | Translates Python research into MT5/NT8/another platform without changing the hypothesis. | New Implementation ID/version; run Stage 7 parity using the same data where possible. |
+
+An idea discovered during a test is recorded as a research note. Do not quietly change the frozen model during a gate.
+
+## 3. Stage overview
+
+| Stage | Name | Main purpose |
+|---|---|---|
+| RP | Reconstruction parity (optional intake lane) | Reproduce an externally demonstrated system for engineering comparison only; does not itself consume an EdgeOS research era or add an IS trial. |
+| 0 | Specification | Write the exact hypothesis, rules, risk model and permitted tunables. |
+| 0D | Data readiness | Confirm the selected feed is standardized and ready for the intended test. |
+| 1 | Freeze | Freeze strategy/version/config/data/costs/engine and test window. |
+| 2 | In-sample | Establish initial after-cost evidence on IS. |
+| 3 | Robustness | Test declared parameter neighborhoods and cost stress on IS only. |
+| 6 | Walk-forward | Test the refit/selection process, if the strategy actually refits. |
+| 3S | Statistical selection gate | Apply after Stage 3 for fixed systems, or after Stage 6 for refit systems; always before OOS. |
+| 4 | OOS | One-shot frozen-config out-of-sample exam. |
+| 4b | HOLDOUT | One-shot final exam after the holdout year closes. |
+| 5 | Strategy risk profile | Build the strategy-level return/loss/drawdown distribution from eligible OOS evidence. |
+| 5b | Book sizing and allocation | Allocate strategies across one account under real account/firm/contract constraints. |
+| 7 | Platform parity | Compare a native platform implementation against Python reference trades. |
+| 8 | Forward evidence | Evaluate live-forward Python signals and/or native terminal forward evidence by lane. |
+
+## 3A. Reconstruction parity lane — external demonstrations and VideoMind
+
+This lane applies when an implementation is reconstructed from a video, article, source fragment, chart, public report or other external demonstration. Its purpose is to determine whether the recreated engine does what the author demonstrated. It is not a strategy-selection stage.
+
+1. Preserve source identity and timestamped evidence. Separate observed visual facts, transcript claims, inferred rules, conflicts and unknowns.
+2. Freeze the author's demonstrated settings and the closest reproducible data/feed/execution assumptions. Record any mismatch between the author's environment and EdgeOS inputs.
+3. Compare rule/parameter fidelity, signal and trade-event alignment, trade count/list, equity/drawdown path and displayed metric values. Predeclare tolerances and units. Classify each difference as evidence-extraction, implementation, data, clock/session, cost, fill-model or unresolved.
+4. Correct reconstruction errors and missing demonstrated settings. Do not optimize alternative strategy parameters or invent rules to force the published outcome.
+5. Record `RECON_PARITY` runs separately from `02_IS`, `03_ROBUST`, `06_WF`, `03_STAT`, `04_OOS` and `04B_HOLDOUT`. Reconstruction-only runs are excluded from `N_trials`.
+6. Freeze the reconstructed MODEL, source hash, config, data identity and parity report. Then begin the normal EdgeOS research lifecycle without inheriting the author's performance claims or validation verdict.
+
+Required reconstruction fields: source/video ID and hash; timecodes; author-stated instrument/timeframe/session; visible settings and analytics; extracted rules; OBSERVED/INFERRED/CONFLICTING/UNKNOWN status; exact implementation/config/data/cost identity; author comparison target; predeclared tolerance; mismatch classification; missing evidence; parity verdict; frozen candidate hash.
+
+**Hard boundary:** Any change whose purpose is to find a better-performing rule/configuration rather than reproduce the demonstrated one is EdgeOS research. It must be versioned and counted under the ordinary IS trial ledger. If the work cannot cleanly distinguish reproduction correction from strategy experimentation, stop the parity-only claim and classify the uncertain work as research trials conservatively.
+
+## 4. Stage 0 — Strategy specification
+
+Create one MODEL document from `MODEL-TEMPLATE.md` before formal testing. The first implementation is Python. The MODEL must describe the strategy's actual research instrument and data feed; it is not assumed to be CME if the strategy is a CFD or another market.
+
+Specify the hypothesis, falsification condition, exact signal/entry/exit rules, session and clock, intentional properties, data dependencies, native position-sizing method, tunables and version. The agent compares the MODEL against the Python implementation. Missing or conflicting rules block Stage 2; the agent does not infer strategy intent from a chart or performance result.
+
+Stage 0 produces a frozen Python research specification. Later platform ports are recorded as separate Implementation IDs and must reference the same parent Strategy ID and the exact Python reference Version ID.
+
+## 5. Stage 0D — Feed readiness
+
+Select one feed for the strategy's intended instrument. Confirm its status, revision, schema, coverage, clock, source provenance, contract mapping and costs. The feed must be at least `STANDARDIZED`; formal gates require `READY`. A `LIMITED` feed may be used for a clearly labelled diagnostic run, but the result cannot claim a full validation pass beyond the documented scope. `BLOCKED` data stop the affected run.
+
+Stage 0D is a readiness check, not a demand to replace an owner dataset with an external vendor. If a known gap or discrepancy does not affect the declared strategy window, document the boundary and continue only where the affected scope is genuinely excluded. Never bridge a missing interval with another provider without creating a new declared feed/revision and methodology.
+
+## 6. Stage 1 — Environment and identity freeze
+
+Before the run, freeze:
+
+- Strategy ID, Implementation ID, Version ID and Config ID;
+- Python source commit/hash and MODEL version/hash;
+- preset/set hash or explicit shipped-default identity;
+- feed ID, data revision/hash, manifest and transformation version;
+- symbol/contract specifications, roll mapping and currency basis;
+- cost-model hash and execution assumptions;
+- engine/runtime version, dependency lock and relevant platform/tester build;
+- 1-minute OHLC setting, timezone map, era window and session boundary;
+- SOP version, stage-code version and derived seed.
+
+If an item that affects the run is not pinned, do not start the gate. A rerun with a changed identity is a new Run ID.
+
+## 7. Stage 2 — In-sample test
+
+Run the frozen candidate once on IS using the pinned feed and costs. Do not optimize in this stage.
+
+**Pass:** at least 300 closed trades, PF greater than 1.3 and positive net expectancy after costs. Fewer than 300 trades is `INSUFFICIENT`, not a pass. A fail returns the strategy to research; any new config is a new identity.
+
+Record trade count, gross/net P&L, expectancy, PF, trade win rate, average win/loss, drawdown, exposure and the exact data/cost basis. The standardized report in §18 adds SQN, risk-multiple trade averages, capital-based returns, active-day/month hit rates, break-even hit rate and the year-by-month result matrix. These are reporting requirements, not new Stage 2 pass/fail gates. All sample and return measures must identify whether they are actual currency, percentage, points, contracts or normalized units.
+
+## 8. Stage 3 — Robustness scan (IS only)
+
+1. Sweep only parameters declared in MODEL.
+2. Continuous numeric parameters use -30/-20/-10/0/+10/+20/+30% around the base, snapped to the legal step.
+3. Categorical/boolean parameters use every declared legal value. Time parameters use the explicitly declared time steps.
+4. Cross the two parameters with the largest one-at-a-time expectancy range and every pair declared in MODEL.
+5. Apply the same feed, date window and cost model to each point. Never use OOS or HOLDOUT.
+6. Classify the response shape: PLATEAU, SPIKE, BOUNDARY or SIGN-FLIP.
+
+**Pass:** within ±20%, retain at least 60% of base expectancy, PF at least 1.0 and no expectancy sign flip. A 1.5x stress on spread, slippage and commission must remain positive after costs. A SPIKE is rejected. A BOUNDARY optimum is expanded once; if it keeps running away, reject. A sign flip inside ±20% rejects unless the parameter is hard-constrained in a new MODEL/version and the affected research restarts.
+
+`N_trials` is every distinct IS configuration evaluated in the Strategy lineage, including manual/AI-generated configurations, discarded variants and walk-forward grid points, counted once per unique configuration. Maintain the cumulative count and preserve the trial ledger. It is an input to the Deflated Sharpe Ratio (DSR). Do not omit failed or abandoned trials. No OOS/HOLDOUT result may enter the trial set, model selection or debugging.
+
+### 8.1 Stage 3S — Statistical selection and robustness gate (IS only)
+
+Stage 3S is mandatory before Stage 4. Run it after Stage 3 and, for refit systems, after Stage 6 has completed and the production configuration is frozen. It evaluates whether the research/selection process has credible statistical support. It does not replace Stage 2, Stage 3 neighborhood checks, Stage 6 walk-forward checks, Stage 4 OOS or Stage 4b HOLDOUT.
+
+**Required gates on the frozen IS selection record:**
+
+1. **Deflated Sharpe Ratio:** DSR probability at least `0.95`, computed from the selected configuration's daily net returns after costs, the observed return distribution's skewness/kurtosis and cumulative Strategy-lineage `N_trials`. Use a zero-Sharpe benchmark unless a different benchmark was declared in MODEL before testing. Record the exact implementation/version and all inputs.
+2. **Probability of Backtest Overfitting:** PBO no greater than `0.05`, estimated with combinatorially symmetric cross-validation (CSCV). Use 16 contiguous time partitions of equal observation count as nearly as possible, and evaluate every symmetric half-in-sample/half-out-of-sample assignment (all 12,870 half/half assignments). For each split, select the best-performing trial in the in-sample half and record whether it ranks below the median of all trial configurations in the paired out-of-sample half. PBO is the fraction of such selection events. The comparison matrix must contain the eligible trial configurations on the same dates, feed revision, instrument, return basis and cost model. Include the entire eligible candidate set, not only the final winner. Include every distinct configuration actually evaluated by manual searches, grid searches and optimizer steps when it belongs to the declared aligned candidate universe; retain discarded/failed configurations in the trial ledger. Do not omit a trial merely because it was an intermediate or non-winning optimizer result. PBO is a selection-process diagnostic, not proof that the backtest assumptions or data are correct. The <=0.05 cutoff follows the original paper’s stated customary rejection approach; it is an EdgeOS policy threshold, not a universal mathematical constant (Bailey et al., “The Probability of Backtest Overfitting,” Journal of Computational Finance, 2017, https://escholarship.org/uc/item/4w1110bb). If there is no multi-configuration selection process (only one eligible configuration and no alternatives), mark PBO `NOT APPLICABLE` with evidence; do not fabricate a value. Otherwise missing candidate coverage or insufficient aligned observations is `INSUFFICIENT`, never PASS.
