@@ -195,3 +195,16 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
   2026.11.30-12.04 against it is the cheapest way to get some.
 - `analysis/build_set_files.py` is the only writer of `.set` content. If a header
   or table looks wrong, fix the generator and regenerate; do not patch the file.
+
+## Research Standard ownership and agent entry point
+
+The canonical hypothesis-to-strategy research instructions live in `research-standard/`. Every agent creating or researching a strategy must begin at `research-standard/README.md`, then read the variable-construction protocol, registry and applicable family definitions before specifying variables or running experiments.
+
+The existing `analysis/ADDING-A-STRATEGY.md` workflow remains exclusively for registering already-existing exported NT8/MT5 systems in `analysis/strategies.json`. It does not authorize strategy redesign or variable optimization.
+
+Agents may add new variable types, families and templates when the registry lacks a needed concept. Additive changes must use stable IDs, document semantics/dependencies/applicability/data/runtime requirements, update the central registry and changelog, and be submitted on a dedicated branch/PR. Do not repurpose or silently delete existing IDs.
+
+Owner approval is still required for changes to validation gates, trial accounting, IS/OOS/HOLDOUT protections, data-consumption rules, verdict thresholds, risk limits or owner hard constraints. Pin the SOP and registry versions/commit SHAs in every strategy specification and run manifest.
+
+SOP-only changes under `research-standard/**` must not trigger the portfolio report rebuild. Do not add this directory to `.github/workflows/build-equity-reports.yml` path filters. Preserve the existing single-writer/main-branch discipline and do not push directly to main unless explicitly authorized.
+

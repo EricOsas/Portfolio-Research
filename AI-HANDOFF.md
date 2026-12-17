@@ -1,3 +1,13 @@
+## 2026-12-17 — Research Standard repository entry point established
+
+- Added `research-standard/` as the agent entry point for hypothesis-to-strategy construction, autonomous variable discovery and validation.
+- Added the initial variable marketplace and family definitions for entry, stops/targets, trailing/management, filters, session/frequency, risk and execution.
+- Agents may add new variable types and templates through stable IDs and reviewed PRs. Validation gates, trial accounting, protected-period rules, data-consumption rules and owner hard constraints remain owner-controlled.
+- Updated root README, REPO-SESSION, analysis README and existing-export registration instructions to distinguish new-strategy research from registering an existing export.
+- SOP-only files remain outside the existing expensive report-build workflow path filters.
+- **Migration limitation:** the full approved Validation SOP v2.4 stage/gate text and exact MODEL/RUNLOG templates are not yet mirrored in this repository. The repository's `research-standard/VALIDATION-SOP.md` explicitly records this; agents must not execute missing gates from memory. Migrate the approved working bundle before treating this repo as the complete SOP source.
+- Branch: `docs/research-sop-entrypoint-2026-12-17`. PR pending.
+
 # AI handoff — Portfolio-Research
 
 Newest entry first. Only what was verified in this session is recorded here.
