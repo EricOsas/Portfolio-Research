@@ -1,0 +1,96 @@
+Use deterministic seeds derived from the frozen identity and method-specific stage code; record the exact concatenation order and encoded inputs in the manifest. No manual seed selection.
+
+Also report mean versus median trade P&L; gross, 1x-cost and 2x-cost results; and the break-even cost multiple at which PF reaches 1.0 (or `UNAVAILABLE` where the cost model cannot be scaled or solved reliably). Report the ten largest drawdowns and their recovery durations. Calculate 63- and 126-trading-day rolling annualized Sharpe and rolling standard deviation of daily net returns. Show the absolute value and ratio versus the frozen full-OOS baseline standard deviation; record the baseline Run ID/hash and never recompute the reference as the window moves. Report MAE/MFE, MFE capture, result versus trade duration and exit-reason P&L where the exact underlying bars/timestamps support them. One-minute OHLC may only approximate intrabar MAE/MFE and cannot resolve unknown intrabar order; label the estimate and its limitations. For hour-of-entry, weekday and month buckets, display the 95% block-bootstrap confidence interval for mean net expectancy after costs, using 5/10/20-trade blocks and showing the most conservative interval, plus sample count. Buckets with fewer than 30 trades are visibly greyed/de-emphasized and excluded from automatic filter recommendations.
+
+Rolling deviation and recovery duration are diagnostic observations against the frozen baseline and may inform a future, separately approved EdgeOS Operations specification. They are not automatic strategy kill, suspension, exposure-reduction or deployment triggers in this SOP.
+
+Seed: `int(sha256(strategy_version + config_hash + feed_revision_hash + cost_hash + stage_code)[:8], 16)`. The exact concatenation order and encoded values are stored in the manifest. No manual seed selection.
+
+For risk-only legacy/recorded profiles, report the evidence class and do not call the results a research validation gate. Keep separate feeds and implementation records separate; do not pool them to make one sample look deeper. A supplementary full-history or IS stress test is allowed but must be labeled NON-GATING.
+
+### 12.5 Stage 5 output
+
+Produce a strategy risk profile/envelope bound to the exact identity and explicitly label its evidence class (`CLEAN-OOS`, `LEGACY-RISK-EVIDENCE`, `RECORDED-EXECUTION` or `LIMITED`). Include both Monte Carlo methods and all required sequence/return-path diagnostics from §12.4. It supplies risk evidence to Stage 5b and later monitoring systems. It does not itself assign a global EdgeOS grade, ranking, prop-fit label or live operating state.
+
+## 13. Stage 5b — Book sizing and allocation
+
+Stage 5b replaces the former generic risk ladder and the former rule that a strategy is automatically unplaceable when a minimum lot exceeds a theoretical one-trade risk number.
+
+Its job is standard portfolio allocation: determine which legal size configuration for each strategy can operate together inside the actual account or firm constraints, using empirical strategy behavior and the joint risk of the book.
+
+### 13.1 When it runs
+
+Run when a book is created or materially changed: account size/currency/limits change, firm/package changes, sleeve is added or removed, execution contract changes, or a material sizing configuration changes. Do not rerun strategy research simply because the book allocation changes.
+
+### 13.2 Inputs
+
+- account size, base currency, equity/balance basis and any external capital movements;
+- actual firm/package rules, including daily loss, overall/static/trailing drawdown, reset clock, consistency, payout and prohibited-practice constraints;
+- account owner-specified daily-loss and overall drawdown limits for non-prop accounts;
+- all sleeve Stage 5 profiles and their daily/trade-level history;
+- each strategy's native sizing formula and current config;
+- execution contract, lot/contract increment, point value, tick value, currency conversion, commission, slippage and margin;
+- trade dates/times and daily P&L needed to preserve co-movement and overlap.
+
+For a prop account, research the official current rules and preserve URL, access date, effective date and package/version. An unverified rule cannot be treated as compliant. Model one chronological daily-start attempt per eligible trading day where the firm rules require attempts; attempts that overlap in calendar time are not independent. For a standard account, the owner supplies the actual risk limits; the agent does not invent a “risk appetite level”.
+
+### 13.3 Portfolio calculation
+
+1. Combine sleeves by calendar day using each sleeve's actual trading-day convention and currency conversion. Preserve days with no trades. For a prop account, use 80% of the binding firm drawdown budget as the working ceiling for simulated drawdown; the remaining reserve covers floating excursions, slippage and overshoot. Never use the reserve to exceed the firm's actual hard limit. For a standard account, use the owner's stated daily-loss and overall-drawdown limits as the hard ceilings; do not invent a risk-appetite percentage.
+2. Resample joint calendar-day blocks of 5, 10 and 20 days so correlated strategies and overlapping market periods remain together. Do not treat sleeves or attempts as independent when they share dates.
+3. Simulate each sleeve's actual declared sizing method, including variable stop/range sizing, fixed-balance sizing, compounding and fixed-size rules. Any portfolio-level exposure adjustment must be an explicit allocation overlay allowed by the MODEL; it must preserve the strategy's native sizing relationships and cannot silently rewrite its logic.
+4. Run at least 5,000 joint book paths over 252 trading days of activity using calendar-day block lengths 5, 10 and 20; report the most conservative breach/drawdown outcome. For book DD95*, take the 95th percentile of path maximum drawdown, repeat this estimate on 500 outer joint-calendar-day block-bootstrap samples of length 10 days, and use the 90th percentile of those estimates. For daily loss, take each path's largest one-day loss and report its 95th percentile. Derive the seed from the frozen book manifest and stage code. The manifest includes each sleeve Run ID, feed/revision, account/firm rule revision, contract economics, allocation grid and solver version.
+5. Respect legal lot/contract increments, margin, max position, account and firm restrictions. Model the execution contract's economics, not only the signal feed's point movement.
+6. Calculate expected net return, maximum drawdown, DD95*, daily-loss quantiles, expected shortfall of daily losses, risk of breach, margin use, concentration and each sleeve's marginal contribution to book risk.
+7. Establish feasibility before optimizing. For standard accounts, the p95 daily-loss estimate must remain within the owner's daily-loss ceiling and DD95* within the owner's overall-drawdown ceiling. For prop accounts, simulate the actual firm's daily and overall loss rules and keep the drawdown working ceiling at 80% of the binding firm budget. Report p99/worst observed outcomes as stress information, not as guaranteed bounds.
+8. Search legal sleeve-size combinations deterministically. First apply a common exposure scale to the permitted allocation overlays and find a feasible starting vector by bisection, rounding down to legal increments. Then perform coordinate ascent in stable sleeve-ID order, increasing one sleeve by one legal increment at a time and keeping a change only when all constraints remain satisfied and the objective improves. Repeat full sweeps until no improvement or 200 iterations. If an overlay is not permitted or a sizing method is not safely scalable, hold its native output fixed and optimize only the other declared controls. Reject only configurations that fail actual constraints, not because a single generalized 1R estimate is too large.
+
+### 13.4 Objective and constraints
+
+For a standard account, maximize expected net portfolio return over the 252-trading-day horizon, subject to the p95 daily-loss, DD95*, margin, legal-size and instrument constraints in §13.3. Use the empirical joint-path distribution, not a normal-return assumption. If two feasible allocations have expected returns within one bootstrap standard error, prefer, in order: lower DD95*, lower expected shortfall of the worst 5% of daily outcomes, lower margin use, then lower concentration. These tie-breaks are applied in the same order every time.
+
+For a prop account, first satisfy every verified firm constraint, including daily loss, trailing/static drawdown, reset clock, consistency and payout eligibility. Where the package has a payout target, maximize probability of reaching the first eligible payout; ties minimize median time to payout, then lower DD95*, daily-loss expected shortfall and margin use. The solver must not relax firm limits or exploit an ambiguity to improve payout odds.
+
+Do not use prefilled conservative/normal/aggressive probability profiles as substitutes for actual constraints. The solver reports the probabilities implied by the proposed allocation. An owner may ask for alternative scenarios, but the active allocation must identify its selected account/firm constraints.
+
+### 13.5 Strategy-specific risk and no-stop systems
+
+A strategy with wide stops, no protective stop, historical-loss sizing, range-based lot sizing, fixed-balance sizing or unusually high nominal per-trade exposure is not automatically rejected. Model its actual historical loss distribution and sizing behavior, including large losses, loss clusters, max drawdown, recovery and portfolio contribution. State limitations when intratrade MAE or floating exposure is unavailable.
+
+A no-stop strategy has no `R_plan`; the book solver uses the realized daily/trade loss distribution, available MAE, position exposure, drawdown path and stress scenarios. Do not invent a stop or force the system into stop-based sizing.
+
+A minimum lot/contract is not an automatic rejection. It becomes `NOT PLACEABLE` only when the smallest legal size fails a binding account/firm/margin constraint under the full simulated book model, or when the instrument cannot be traded under the account rules. Otherwise the solver may use the minimum size and show the resulting exposure and risk.
+
+### 13.6 Futures micros
+
+The solver may use MNQ/MGC contract economics with NQ/GC signal data, where the strategy and venue permit it. It must calculate the micro contract's point/tick value, fees, margin and legal increment separately. A $50k–$100k account is not automatically considered safe; the solver demonstrates the resulting risk distribution and constraints for the chosen contract size.
+
+### 13.7 Stage 5b outputs
+
+Return a versioned book allocation with the selected size per sleeve, allowed sizing method, account/firm constraint set, joint simulation assumptions, expected net return, return-to-drawdown and P&L-to-drawdown ratios, return/risk distributions, breach probabilities, margin/concentration, each sleeve's marginal risk contribution, binding constraints, alternative feasible allocations and reasons for any rejected size. The book artifact references each sleeve's own Strategy/Implementation/Version/Config/Feed/Run IDs. It does not collapse the book into one fake feed or one strategy verdict.
+
+## 14. Stage 7 — Native platform port parity
+
+Python is the reference research implementation. A strategy becomes `PORT-ELIGIBLE` after Python Stages 0, 0D, 1, 2 and 3 pass; Stage 6 must also pass when the MODEL declares refitting; and Stage 4 must pass on an eligible OOS window. A `LIMITED` result may proceed only with the LIMITED label retained. Stage 4b is completed when the holdout year is closed and eligible; it is not run early merely to authorize a port. Platform work is a new Implementation ID and version. It does not require repeating Python historical research when the Python reference, MODEL and data identity remain unchanged.
+
+### 14.1 Same-data parity
+
+The strongest parity condition is that Python and the platform analyzer consume the exact same standardized data revision, instrument mapping, session clock and relevant costs. This is the intended path for an NT8/C# port of an NQ/GC futures strategy when the same CME dataset can be loaded in both environments.
+
+When inputs are identical, compare the trade decisions directly: entry timestamp/bar, direction, exit timestamp/bar and reason, trade count and per-trade P&L/equity after matching execution and cost assumptions. The platform port must reproduce the Python reference within the declared tolerances. No separate Python historical retest is needed merely because the implementation is C#.
+
+### 14.2 Different-feed parity (typically MT5 CFD)
+
+There are two distinct cases:
+
+- **Different feed, same instrument:** compare the input bars over the exact overlap (timestamps, sessions, OHLC, spread/bid-ask, missing bars, clock, symbol specifications and costs). If the platform bars can be exported, load that exact revision into Python and replay the Python reference on it. Then compare both implementations on the same bars. Do not score an unexplained trade mismatch as a code defect until data differences are isolated. If the exact bars cannot be reconstructed, record `DATA-COMPARISON` or `UNRESOLVED`; do not claim six-gate same-data parity.
+- **Different instrument or proxy:** for example, an NQ futures research series later adapted to a USTEC CFD. This is not a same-instrument parity test. Create a separately identified target-instrument implementation and Python reference on that target's own feed, validate the target-instrument behavior to the extent required by the strategy change, and then compare its native platform port against that Python reference. Never demand identical trades between different instruments or treat CFD results as NQ futures validation.
+
+For MT5, the user runs Strategy Tester on the selected demo server/instrument and exports tester results from their PC to EdgeOS. Record server/feed identity, symbol specifications, tester settings, date window, timezone and data revision. Export underlying bars too where the terminal/provider permits it; otherwise state exactly what can and cannot be verified. Each export and retest is versioned.
+
+IC Markets is the first MT5 broker feed to benchmark. A MetaQuotes-branded server is evaluated as a specific server/feed, not assumed to be a universal source. Select the usual MT5 validation provider only after measuring coverage and quality by symbol. Dukascopy remains excluded from historical testing and parity-provider selection; it is reserved for Python live-forward.
+
+### 14.3 Six parity measures
+
+Apply these measures only after the data relationship is established. Use the same denominator and matching algorithm in all runs.
+
