@@ -1,0 +1,126 @@
+# VALIDATION-SOP — Trading System Research and Platform Validation
+
+**Owner:** Eric  
+**Version:** 2.4 — 2026-12-17
+**Supersedes:** 2.3 (including the 2026-12-16 v2.3 working bundle)  
+**Supersedes:** 2.1  
+**Applies to:** strategy research and validation performed locally, on another machine, or through EdgeOS. One SOP governs every location. The runner and artifact storage may differ; the methodology and verdict rules do not.
+
+## What this SOP governs
+
+This is the single validation standard for a strategy from its first Python research implementation through historical testing, robustness, portfolio-risk analysis, platform port parity and forward evidence.
+
+It does not define EdgeOS site operations. Terminal probes, deployment orchestration, scheduled account management, automatic exposure changes, disabling, flattening, repair and release automation belong in a separate EdgeOS Operations specification. This SOP supplies the validation evidence and risk envelopes those systems may consume.
+
+The same SOP applies whether the work is run on the owner's PC, another local machine, or EdgeOS. A local runner and an on-site runner must produce equivalent inputs, manifests, calculations and outputs for the same frozen identity. Location does not change a threshold or verdict.
+
+## 0. Autonomy and core rules
+
+### 0.1 Autonomy
+
+1. The agent applies the fixed rules and constants in this SOP. It does not ask the owner to choose metrics, thresholds, parameter grids, seeds, block sizes, optimization objectives or verdicts.
+2. The owner supplies only facts that cannot be inferred safely: strategy intent where the source is ambiguous, account/book constraints when Stage 5b is triggered, and explicit authorization for consequential platform testing or deployment outside this SOP.
+3. If an input is missing or a rule is silent, record the exact gap and continue independent work. Do not invent a value or silently promote an incomplete result.
+4. Change a constant only through a new owner-approved SOP revision. Old runs retain the SOP version under which they were executed.
+
+### 0.2 Iron rules
+
+1. Run stages in order, except Stage 6 which runs before Stage 4 for refit systems. A failed gate stops promotion; it does not erase earlier evidence.
+2. Every PASS is bound to a complete immutable identity: strategy, implementation, version, config, data revision, costs, platform/engine build and SOP version.
+3. OOS is a one-shot exam. Do not optimize, tune, debug or select a configuration using OOS or HOLDOUT results.
+4. HOLDOUT is opened once per eligible config, only after OOS passes and the holdout period is complete.
+5. Every run is logged. No orphan tests or unreferenced exports.
+6. An execution bug may be fixed without changing the hypothesis, but the affected implementation receives a new version and the required replay/parity checks. A strategy-logic change creates a new strategy version and restarts affected research stages.
+7. Do not change a MODEL and the strategy implementation in the same change set. Keep specification and code review separable.
+8. Historical gate tests use 1-minute OHLC bars. MT5 uses its 1-minute OHLC tester mode; NT8 uses 1-minute bars; Python uses the exact standardized 1-minute OHLCV feed declared in the run manifest. Tick-dependent logic is outside this SOP unless separately specified and approved.
+9. Every random seed is deterministic and derived. Re-running to shop for a better result is forbidden.
+10. Never invent historical bars, fills, account balances, costs, metrics, test coverage or validation evidence. Distinguish simulated results from recorded execution.
+11. Preserve source data and prior revisions. Cleaning and standardization create new outputs; they never overwrite original uploads.
+12. A PASS for one data feed, platform implementation or strategy version does not transfer automatically to another.
+
+## 1. Data, instruments and trading clocks
+
+### 1.1 Source and data-status language
+
+Avoid generic placeholder statuses. Describe the actual condition and use these plain states:
+
+| State | Meaning | Permitted use |
+|---|---|---|
+| `RAW` | Original source as received; not yet normalized. | Preserve and inspect. Do not use for a formal validation run. |
+| `STANDARDIZED` | Converted to the canonical schema and units, with the original source and transformation retained. | Research and testing may proceed with declared limitations. |
+| `READY` | Required integrity, clock, coverage and instrument checks have passed for the intended use. | Eligible for formal research validation on the declared scope. |
+| `LIMITED` | Usable, but one or more known limitations materially constrain the period, claim or comparison. | Labelled diagnostic or limited research only; disclose the exact limitation. |
+| `BLOCKED` | A specific defect prevents reliable use for the declared purpose. | Do not run affected validation stages until resolved. |
+
+A dataset does not need to be replaced just because it differs from another vendor's data. The owner datasets are intended research inputs. External comparison measures and documents quality; it does not automatically veto an owner dataset or force vendor substitution.
+
+The owner's current NQ 1-minute dataset is the designated primary NQ research source and reference format for standardizing the other futures datasets. The owner considers it the best available NQ source. Preserve it and its hash; do not rewrite it. GC Chicago-time data is the intended GC source and must be normalized to the NQ reference schema while preserving its original time basis and raw file. USTEC is considered close to ready and should be checked against the same standardized requirements, not rebuilt unnecessarily. These are owner designations; the run manifest still records the exact file/revision used.
+
+For every feed, state `RAW`, `STANDARDIZED`, `READY`, `LIMITED` or `BLOCKED`, and write the reason. Data availability and the strength of a research verdict are separate questions.
+
+### 1.2 Required data checks
+
+Before formal performance validation, record:
+
+- exact instrument and provider identity;
+- source file/API/server, acquisition date and permitted-use basis;
+- resolution, timezone, source clock, UTC conversion and DST behavior;
+- first and last timestamps, coverage, expected sessions and gaps;
+- duplicates, malformed rows, missing bars, outliers and volume semantics;
+- symbol/contract mapping, tick size, point value, multiplier and currency where applicable;
+- futures contract calendar, roll selection and adjustment method, where applicable;
+- raw-file hash, row count, byte size and first/last source records;
+- standardization code/version, parameters, output hash and revision identity.
+
+The validator is read-only with respect to source files. It must reject path traversal, symlinks/junctions escaping the approved root and ambiguous inputs. It must not silently repair, delete, overwrite or promote data. Any cleaning operation is a separate, reproducible transformation that creates a new revision and records what changed.
+
+For a feed to be `READY` for a formal run, the relevant checks must pass: structure/schema; byte integrity; reproducibility of the standardized output where a builder exists; clock and session interpretation; instrument/contract mapping; and source provenance/usage permissions. A check that does not apply must say why. Exact reproducibility is required where the source builder and inputs exist; otherwise state the precise limitation and whether the run is `LIMITED`.
+
+### 1.3 Source roles and separation
+
+- **Futures research:** use the owner's standardized CME futures datasets for the relevant instrument. NQ and GC price series remain the reference signal data for their respective strategies.
+- **CFD research:** use the selected broker's historical feed for the actual CFD instrument being studied. IC Markets is the first MT5 broker feed to evaluate because it is the owner's current broker reference. Its suitability and coverage must be measured per symbol, not assumed.
+- **MT5 server comparison:** a MetaTrader terminal receives history from the connected trade server. “MetaQuotes data” is not a single guaranteed history set. Treat each actual server/symbol/timeframe as a separate feed and compare its coverage and quality against IC Markets before selecting a default.
+- **Dukascopy:** use only for Python live-forward signal testing on the approved delayed refresh cadence. It is not a historical backtest source and must not be used to validate historical performance or replace the owner's historical datasets.
+- **No blending:** one historical validation run uses one declared feed. Do not splice CME futures, broker CFDs, IC Markets, MetaQuotes-server data or Dukascopy into one synthetic source without an explicitly tested and documented methodology. A CFD proxy never silently becomes a futures contract.
+
+The provider decision for MT5 validation is evidence-based. For each intended symbol, compare available history start/end, session coverage, missing bars, timestamp conventions, spread fields, symbol specifications and reproducibility. Use the same symbols and date windows where possible. Do not claim that IC Markets or a MetaQuotes server has “more data” until the comparison is measured. MetaTrader documentation describes history as being requested from the connected trade server; therefore the exact server is part of the feed identity (https://www.mql5.com/en/docs/series/timeseries_access; https://www.metatrader5.com/en/terminal/help/trading/market_watch).
+
+### 1.4 Futures data and execution contracts
+
+A strategy may use NQ or GC price data as its canonical signal series while the execution contract is NQ/MNQ or GC/MGC. Keep these identities separate:
+
+- **Signal data:** the futures price series and contract/continuous-series construction used by Python research.
+- **Execution instrument:** the actual mini or micro contract used by the platform/account.
+- **Contract economics:** tick size, tick value, point value, multiplier, fees, currency conversion and margin, all versioned for the run date.
+
+MNQ and MGC are valid execution-size choices where supported by account and venue rules. A one-mini basis is not mandatory for deployment or book sizing. Map the micro's economics to the same underlying NQ/GC signal series; do not pretend that the micro has a separate historical signal series when the strategy is using NQ/GC prices.
+
+### 1.5 Eras and one-shot protection
+
+| Era | Window | Use |
+|---|---|---|
+| IS | eligible feed start through 2021-12-31 | research, fitting, sensitivity and walk-forward training |
+| OOS | 2022-01-01 through 2025-12-31 | frozen-config one-shot test; Stage 5 input |
+| HOLDOUT | 2026-01-01 through 2026-12-31 | final one-shot test after the year closes and data are finalized |
+
+Feed start is specific to each feed. Minimum IS length: at least five years for an unrestricted research verdict; two to under five years is `LIMITED`; under two years is `INSUFFICIENT HISTORY`.
+
+An era/configuration is `CONSUMED` for EdgeOS research only when its results have influenced EdgeOS strategy discovery, hypothesis/rule design, parameter or variant selection, filtering, robustness decisions, debugging of strategy behavior, model selection, or a validation decision. Record the exact era, configuration, exposure and reason. Do not infer consumption merely because historical prices or published results have been viewed for a non-research engineering purpose.
+
+**Reconstruction-parity exception:** Historical periods, trade lists, equity curves and published metrics shown by a strategy author may be used solely as reference evidence to reconstruct and reproduce that author's demonstrated implementation. This activity is an engineering parity exercise, not EdgeOS strategy search, variant selection or validation. It does not by itself consume the period for EdgeOS IS/OOS/HOLDOUT, does not increment `N_trials`, and does not disqualify the period from later EdgeOS research. The author’s metrics are comparison targets only; they are not accepted as EdgeOS evidence or a PASS.
+
+To qualify for this exception, the parity work must be explicitly scoped and logged as `RECON_PARITY`, with the source video/material, demonstrated period, author configuration/settings, feed identity, implementation version, comparison targets, tolerances and discrepancies. The parity process may correct transcription, code-recovery, displayed-setting, clock/session, data mapping, cost and execution-semantics mismatches needed to reproduce the demonstrated system. It must not search for alternative strategy rules or optimize parameters to force a metric/equity match. Any such rule/parameter exploration leaves the parity-only lane: record it as a new EdgeOS IS research trial, increment cumulative `N_trials`, and subject it to the normal SOP. Keep parity evidence and EdgeOS research evidence in separate run records and reports.
+
+Once the reconstructed implementation and configuration are frozen, EdgeOS begins its own full research lifecycle on its eligible data: Stage 0/0D/1, IS, robustness, walk-forward where applicable, statistical selection, one-shot OOS, eligible HOLDOUT, risk and later platform/forward stages. No author-published metric or validation method substitutes for any SOP gate. If the author's validation method is shown, record it as `AUTHOR-DEMONSTRATED` for comparison; if not shown, record `NOT SHOWN`. Independently validate the frozen reconstruction under this SOP.
+
+The exception does not override ordinary leakage rules. If the same period was separately used for EdgeOS discovery, selection, filtering, strategy debugging or validation before/during/after parity, mark the affected EdgeOS era/configuration consumed. If reconstruction iterations become strategy experimentation, separate and log those trials. OOS remains a one-shot exam once EdgeOS opens it; HOLDOUT remains sealed until eligible and is opened once only.
+
+At Stage 4, count closed trades first. If fewer than 100, record `INSUFFICIENT` and do not inspect the performance result. Once the EdgeOS OOS performance is inspected, that config's OOS is consumed even if it fails. HOLDOUT is examined once only after Stage 4 passes. As at 2026-12-17, the 2026 HOLDOUT is incomplete; do not run Stage 4b until year-end closure and feed finalization.
+
+### 1.6 Clock rules
+
+Canonical timestamps are UTC instants. Preserve original timestamp, source timezone, UTC offset and DST rule. Display ET (`America/New_York`) as the common display clock; retain the instrument's native clock (for example America/Chicago) where it is used by strategy rules.
+
+Declare each feed's trading-day boundary. Broker rollover, exchange session, 17:00 ET futures session boundary and prop-firm daily reset are distinct. Daily P&L, daily loss, bootstrap grouping and parity use the declared trading-day boundary, not the UI display clock.
+
