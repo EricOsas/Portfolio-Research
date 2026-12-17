@@ -155,3 +155,10 @@ bot commits the regenerated reports as `chore: refresh platform equity reports`.
 - **Custom ledger formats:** if the export is not a standard Deals table, confirm
   the parser maps its realised-PnL column to `net_pnl` and its close time to
   `timestamp`, then verify the summed net PnL against the report's own total.
+
+## Separate workflow: new strategy hypotheses
+
+This document covers only registration of an already-existing exported system for portfolio report analysis. It does not govern creating a strategy from a hypothesis, selecting entry/exit logic, constructing stop/target/trailing variables, optimizing parameters or running independent validation.
+
+For a new strategy idea, use the [Research Standard](../research-standard/README.md). Agents must follow its autonomous variable-construction protocol and versioned registry. Do not alter the export-registration workflow to perform hypothesis research, and do not treat a registered export as a validated strategy.
+
