@@ -57,3 +57,8 @@ The engines intentionally do not re-optimize strategy parameters, redesign strat
 - Realized-loss risk units are training-sample proxies, not verified initial stop risk.
 - Intraday floating losses, broker margin, news restrictions, correlated-product hedging, and instrument-specific lot minima are not fully reconstructed.
 - Read the README and account_rules.json inside each output directory before using its estimates.
+
+## Separate strategy research standard
+
+This directory's export-analysis engines screen existing NT8/MT5 trade exports. They intentionally do not redesign or optimize strategy logic. New strategy hypotheses, autonomous construction of surrounding variables, and independent validation are governed by the [Research Standard](../research-standard/README.md). Keep these workflows separate.
+
