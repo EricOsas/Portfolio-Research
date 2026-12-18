@@ -47,6 +47,7 @@ The manifest must contain, at minimum:
 - sample counts, trade IDs/match counts and any excluded boundary records;
 - deterministic seed and exact derivation inputs;
 - parameters/grid and cumulative N_trials, including the trial ledger or auditable reference;
+- Stage 3X adversarial falsification evidence: causal-input/availability register; source/code audit and timestamp tests; baseline/overlay identity and trade-membership reconciliation; execution evidence tier and quote-side/gap/latency assumptions; matched-null/control definitions and results, dependence design, replications/seeds and complete test family; regime/period/concentration diagnostics; perturbation distributions and rationale; per-test verdicts and artifact hashes;
 - Stage 3S statistical gate evidence: DSR probability and inputs; PBO value, CSCV partition count and exact candidate universe; Hansen SPA benchmark, implementation/resampling settings and p-value; HAC method/lag/t-statistic; neighbor-retention and top-10 concentration calculations; integrity/leakage review;
 - paired candidate/proposal comparison settings, candidate types (grid/rule-based/heuristic), frozen definitions/hashes, paired 20-trading-day block indices/seed, 1,000 replications, predeclared metric/direction/threshold, difference, 95% interval and probability of superiority where Stage 3S comparison is run;
 - Stage 4b 2x-cost results and Holdout/Search Sharpe basis/value;
