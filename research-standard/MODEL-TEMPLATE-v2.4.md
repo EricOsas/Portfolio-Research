@@ -182,6 +182,31 @@ Walk-forward method: anchored / rolling N years (only if justified).
 Production refit schedule, if any:  
 Parameters excluded from optimization and why:
 
+
+### 8.1 Adversarial falsification plan (complete before Stage 3X)
+
+| Test family | Applicable? | Predeclared method/null | Matching or dependence controls | Metric and expected direction | Replications/seed | Evidence source |
+|---|---|---|---|---|---|---|
+| Causal timing / look-ahead audit | mandatory | | | | | |
+| Signal versus risk-overlay isolation | if overlay proposed | | | | | |
+| Execution realism / quote-side fills | mandatory assumption audit | | | | | |
+| Random-entry / matched null | if meaningful | | | | | |
+| Feature/signal permutation or circular shift | if meaningful | | | | | |
+| Signal inversion | if meaningful | | | | | |
+| Feature/filter ablation | if meaningful | | | | | |
+| Regime / exceptional-period concentration | mandatory | | | | | |
+| Measurement/data/parameter perturbation | if material uncertainty exists | | | | | |
+
+**Causal-input register:** for every decision input, state source timestamp, availability timestamp, calculation window, lag, bar-close rule and earliest legal use. Include dynamic stops, ATR/volatility sizing, regime features and quote/order-book inputs.
+
+**Execution evidence tier:** actual reconciled fills / timestamped bid-ask quote replay / tick replay / bar approximation. State missing evidence, order-side pricing, gap/stop treatment, latency model and unverified assumptions.
+
+**Risk-overlay isolation:** baseline signal/entry/exit hashes; overlay hash; trade-membership comparison; size/stop differences; confirmation that the overlay does not silently alter signal logic. If trade membership changes, classify as a new strategy/configuration.
+
+**Regime plan:** objective regime variables, timestamp availability, period buckets, concentration metrics and predeclared treatment of exceptional periods. Any post-hoc filter is a new IS trial.
+
+**Null-test safeguards:** explain why the null is valid, what dependence is preserved, how candidates are matched, the complete test family and multiple-testing treatment. A randomization result is diagnostic unless a gate is declared before testing.
+
 ## 9. Python research record
 
 | Stage | Run ID | Date | Feed revision | Era/window | Config ID | Verdict | Artifact/manifest |
