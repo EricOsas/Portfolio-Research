@@ -19,7 +19,7 @@ run_id | timestamp_utc | strategy_id | implementation_id | version_id | config_i
 | `implementation_id` | Python reference, MT5 implementation, NT8 implementation or another named target. |
 | `version_id` | Frozen implementation/version being tested. |
 | `config_id` | Exact preset/config and hash. |
-| `stage` | `RECON_PARITY`, `00_SPEC`, `00D_DATA`, `01_FREEZE`, `02_IS`, `03_ROBUST`, `03_STAT`, `06_WF`, `04_OOS`, `04B_HOLDOUT`, `05_RISK`, `05B_BOOK`, `07_PARITY`, `08_PYTHON_FORWARD`, `08_MT5_FORWARD`, `08_NT8_FORWARD`, `08_BROKER_RECORD`, `REVAL`, `ROLL`, `ATTRIBUTION`. |
+| `stage` | `RECON_PARITY`, `00_SPEC`, `00D_DATA`, `01_FREEZE`, `02_IS`, `03_ROBUST`, `03_STAT`, `03X_FALSIFY`, `06_WF`, `04_OOS`, `04B_HOLDOUT`, `05_RISK`, `05B_BOOK`, `07_PARITY`, `08_PYTHON_FORWARD`, `08_MT5_FORWARD`, `08_NT8_FORWARD`, `08_BROKER_RECORD`, `REVAL`, `ROLL`, `ATTRIBUTION`. |
 | `era/window` | `IS`, `OOS`, `HOLDOUT`, `FOLD:<id>`, `LIVE:<from..to>` or `—`. Include exact dates in manifest. |
 | `feed_revision` | One feed ID and exact revision/hash for a single-feed run. A book run references each sleeve feed in its manifest; do not write a fake `mixed` feed. |
 | `data_relation` | `SAME-DATA`, `DIFFERENT-FEED-SAME-INSTRUMENT`, `DIFFERENT-INSTRUMENT`, `DATA-COMPARISON`, `DATA-CHECK-PENDING` or `N/A`. A different provider for the same instrument is not the same as a different underlying instrument/proxy. |
