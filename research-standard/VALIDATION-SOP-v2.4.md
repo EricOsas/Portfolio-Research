@@ -172,6 +172,7 @@ An idea discovered during a test is recorded as a research note. Do not quietly 
 | 3 | Robustness | Test declared parameter neighborhoods and cost stress on IS only. |
 | 6 | Walk-forward | Test the refit/selection process, if the strategy actually refits. |
 | 3S | Statistical selection gate | Apply after Stage 3 for fixed systems, or after Stage 6 for refit systems; always before OOS. |
+| 3X | Adversarial falsification | Causal timing, risk-overlay isolation, execution realism, matched null controls and regime/concentration diagnosis before OOS. |
 | 4 | OOS | One-shot frozen-config out-of-sample exam. |
 | 4b | HOLDOUT | One-shot final exam after the holdout year closes. |
 | 5 | Strategy risk profile | Build the strategy-level return/loss/drawdown distribution from eligible OOS evidence. |
@@ -710,6 +711,7 @@ Any fixed account/firm risk threshold comes from the exact account or official r
 6. The exact data export and artifact schema for MT5 parity upload, temporary retention and deletion must be implemented separately from this methodology.
 7. EdgeOS trade attribution requires reliable magic/comment capture. Unmatched trades must remain unmatched until mapped.
 8. The future EdgeOS Operations specification must define terminal probe authority, automated exposure changes, suspension/flatten rules, repair/release workflow, permissions and audit. This SOP does not authorize those operations.
+9. Stage 3X formalizes pre-OOS falsification and execution-realism evidence. It does not make tick/order-book data mandatory where they are unavailable; it requires the strongest available evidence tier and explicit limitations.
 
 ---
 
