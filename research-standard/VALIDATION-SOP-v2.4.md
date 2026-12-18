@@ -263,6 +263,71 @@ For comparison of two parameter candidates—including the selected grid configu
 
 Use the same eligible IS return series and exact identity for all Stage 3S metrics. A statistical gate that is not computable is `INSUFFICIENT` or `NOT APPLICABLE` only under the specific rules above; it is never silently waived. Stage 3S failure stops promotion. A changed model/configuration is a new identity and restarts affected research stages.
 
+
+## 8A. Stage 3X — Adversarial falsification and execution realism (IS only)
+
+Stage 3X is a structured attempt to invalidate the frozen strategy before its one-shot OOS exam. It follows Stage 3S and precedes Stage 4. It supplements, and does not replace, Stage 3, Stage 3S, Stage 6 or any OOS/HOLDOUT gate. All discovery and model-selection experiments use IS only. Record every test, including tests marked NOT APPLICABLE, LIMITED or INSUFFICIENT.
+
+**A. Freeze the claim before trying to break it**
+
+1. Restate the primary edge hypothesis, expected market conditions, known failure conditions and falsification rule from MODEL.
+2. Freeze the signal/entry/exit implementation, hashes, feed identity, costs, execution assumptions and sizing formula.
+3. Classify each test as integrity audit, execution sensitivity, null/control experiment, regime/concentration diagnosis or risk overlay.
+4. Do not change the primary signal, entry, exit or trade membership while claiming to test a risk-only overlay. Such a change creates a new Strategy Version/Config and counts as a new IS trial.
+5. Predeclare each test's null, matching rules, statistic, expected direction, resampling design, replications and seed. Preserve failed tests and the complete test family. Performance-selection experiments count toward the lineage trial ledger; pure integrity checks do not.
+
+**B. Causal and information-timing audit — mandatory**
+
+Audit every value that can influence a decision at time t: signals, filters, volatility estimates, stops, targets, size, regime labels, session state and market-derived features. Record source timestamp, availability timestamp, calculation window, bar-close convention and earliest legal use.
+
+Verify that rolling statistics use only available observations; higher-timeframe bars are closed; ATR/volatility/skew/breadth/order-flow inputs are available before the decision; finalized/revised data and future contract mappings do not leak backward; stops and quantity use information available at order decision; and quote/order-book state is not assumed before its timestamp. Verify timezone, DST, session and event clocks.
+
+Use source/data lineage inspection and timestamp-level tests. Where practical, remove or perturb post-decision data and verify earlier decisions do not change. Any proven future-information dependency is a hard FAIL regardless of performance. Correct it in a new identity and rerun affected stages; never repair a result in place.
+
+**C. Signal-versus-risk-overlay isolation**
+
+Where a proposed improvement changes only risk management, retain the frozen baseline signal and trade opportunities. Compare baseline and overlay on the same dates, feed, signal events, execution model and cost basis. Report unchanged signal/entry/exit hashes, trade-membership reconciliation, size/stop changes by trade, gross/net results, drawdown, tail loss, exposure and account-limit effects.
+
+If the overlay changes eligibility, order timing, fill probability or trade membership, it is not a pure sizing overlay and must be classified as a new strategy/configuration. Risk overlays may use only causal inputs and must be declared in MODEL. Optimizing weak IS periods is permitted only as a predeclared experiment; it does not authorize OOS/HOLDOUT inspection and increases the trial count. Always report the untouched baseline.
+
+**D. Execution realism ladder — mandatory assumption audit**
+
+Reconcile the backtest fill model against the strongest eligible execution evidence available:
+1. Actual reconciled executions for the exact implementation/account.
+2. Timestamped bid/ask quote replay with correct order-side pricing.
+3. Tick/trade replay with bounded spread and fill assumptions.
+4. Bar approximation with conservative same-bar and gap handling.
+
+State the strongest level available and what remains unproven. Test market and stop orders separately where applicable. Include spread, commission, exchange/broker fees, slippage, gaps, partial fills, latency, rejection and price improvement only where supported. Buys require ask-side evidence and sells require bid-side evidence; do not assume fills at unavailable mid/last prices. Stops must account for gaps and adverse execution rather than assuming a fill at the stop price. OHLC does not establish order-book depth, queue position or fill probability.
+
+Report base, adverse and severe-but-plausible execution scenarios with their evidence. Human/latency delay must use a measured or explicitly bounded delay model, not an arbitrary universal penalty. If quote/tick/order-book data are absent, retain the lower evidence tier and mark execution realism LIMITED. If changed fills alter trade membership, create a separate Run/Config rather than a cost-only recalculation.
+
+**E. Matched null and negative-control experiments — conditional**
+
+Use only controls meaningful to the hypothesis and valid for the data structure. Examples: random entries matched on eligible session/time, direction opportunity, holding/exit rule and costs; signal-label/direction permutation where exchangeability is defensible; circular shifts or block permutations of explanatory features; signal inversion as a directional diagnostic; and one-at-a-time feature/filter ablation.
+
+Define the null, matching constraints, replication count, block/shift design, seed and statistic before execution. Preserve serial dependence where relevant. Naively pairing one day's feature with another day's price, shuffling individual minutes or independently randomizing correlated observations can create an invalid null.
+
+Report the observed statistic against the null distribution, finite-sample-corrected empirical tail probability, uncertainty where available and complete test universe. Failure to beat one chosen null does not prove an edge; passing a null test does not prove causality or execution feasibility. Controls are diagnostic unless a MODEL-declared gate says otherwise. Disclose the complete family and multiple-testing treatment; never report only the most favorable test.
+
+**F. Regime, period and concentration diagnosis — mandatory**
+
+Investigate exceptional years, months, sessions and market conditions without selecting a favorable narrative after seeing results. Use objectively measurable, timestamp-valid regime definitions. Report year/month/session/regime P&L, expectancy, sample count and uncertainty; contribution of largest positive days/trades; worst periods; results with exceptional periods removed (diagnostic only); and whether the regime can be identified in real time.
+
+Do not infer causality from a calendar label. A post-hoc regime split or filter is a new IS trial and must be declared, counted and revalidated. OOS/HOLDOUT cannot be used to invent or tune regime definitions.
+
+**G. Parameter, data and noise sensitivity — reconcile with existing gates**
+
+Stage 3 already requires parameter-neighborhood tests and Stage 3S records the complete selection universe. Do not duplicate those sweeps. Where MODEL identifies material data/measurement uncertainty, run bounded perturbations based on documented uncertainty: timestamp jitter within known clock error, price/feature noise within measured precision, legal parameter perturbations, or alternate eligible feed revisions as separate identities.
+
+Do not inject arbitrary noise levels or claim robustness because many random variants remain profitable. State the perturbation distribution, magnitude, dependence structure, seed and rationale. Report the full distribution and failures, not only the median or best case. New feeds, transformations, signals or configurations receive new identities and trial accounting.
+
+**Stage 3X outcome**
+
+Record each test as PASS, FAIL, LIMITED, NOT APPLICABLE or INSUFFICIENT with evidence and reason. A proven causal leak is FAIL and blocks promotion. An unverified material execution assumption is LIMITED and cannot be described as execution-validated. A failed diagnostic null is not automatically a strategy failure unless its gate was predeclared. Missing required evidence cannot become PASS.
+
+Stage 3X does not permit early OOS/HOLDOUT inspection. Proceed to Stage 4 only if all existing gates and hard integrity requirements pass. Any corrective code/config/data change creates a new identity and restarts affected stages. Keep baseline, overlays, null controls and execution scenarios as separate immutable runs.
+
 ## 9. Stage 6 — Walk-forward (refit systems only)
 
 Required only when MODEL declares that production re-selects parameters/configuration on a schedule. Fixed systems skip Stage 6.
@@ -649,6 +714,14 @@ Any fixed account/firm risk threshold comes from the exact account or official r
 ---
 
 ## Version history
+
+### 2.4 addendum — 2026-12-18
+
+- Added pre-OOS Stage 3X for causal/look-ahead audit and regime/period/concentration diagnosis.
+- Formalized signal-versus-risk-overlay isolation, evidence-tiered execution realism and conditional matched-null/negative-control experiments.
+- Clarified that randomization/noise tests require a defensible null, preserve dependence where relevant, disclose the complete test family and do not independently prove an edge.
+- Added bounded, evidence-based perturbation guidance without duplicating Stage 3/3S parameter and selection gates.
+
 
 ### 2.3 — 2026-12-16
 
