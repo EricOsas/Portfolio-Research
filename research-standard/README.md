@@ -2,8 +2,8 @@
 
 **Canonical location:** [Portfolio-Research / research-standard](https://github.com/EricOsas/Portfolio-Research/tree/main/research-standard)  
 **Owner:** Eric  
-**Current validation baseline:** EdgeOS Validation SOP v2.4 (2026-12-17 parity correction)  
-**Status:** Complete repository entry point, autonomous variable-construction rules, full v2.4 stage/gate specification and matching MODEL/RUNLOG templates are present in this branch. Use the linked versioned files as the controlling validation documents.
+**Current validation baseline:** EdgeOS Validation SOP v2.4 (2026-12-17 parity correction), with Stage 3X adversarial falsification addendum (2026-12-18)  
+**Status:** Complete repository entry point, autonomous variable-construction rules, full v2.4 stage/gate specification, Stage 3X falsification addendum and matching MODEL/RUNLOG templates are present in this branch. Use the linked versioned files as the controlling validation documents.
 
 ## Start here — required for every agent
 
