@@ -18,3 +18,11 @@
 - Reserved owner approval for changes to validation gates, trial accounting, protected periods, data-consumption policy, thresholds and hard constraints.
 - Kept existing exported-strategy registration as a separate workflow.
 - Confirmed SOP-only files must remain outside expensive report-build workflow path filters.
+
+
+## 2026-12-18 — Stage 3X adversarial falsification addendum
+
+- Added a pre-OOS falsification stage covering causal timing/look-ahead, risk-overlay isolation, execution realism, matched null/negative controls, regime/concentration diagnosis and evidence-based perturbation.
+- Updated MODEL and RUNLOG templates to require predeclared test plans and immutable evidence manifests.
+- Existing Stage 3/3S, OOS/HOLDOUT, Monte Carlo and live-validation requirements remain in force; Stage 3X supplements rather than replaces them.
+- No strategy result was tested or changed by this documentation update.
