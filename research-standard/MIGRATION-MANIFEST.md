@@ -40,3 +40,18 @@ The approved MODEL source has a single stale identity-table row, `| SOP version 
 - The MODEL and RUNLOG were transferred in full; their assembled repository Git blob SHAs match the expected locally computed Git blob SHAs. MODEL has only the explicit one-line version normalization described above.
 - Temporary transfer chunks are not part of the intended final repository layout and are removed before the pull request is opened.
 - Only public methodology, blank templates and provenance metadata are included. No completed strategy MODEL, account export, credential or private validation artifact is included.
+
+
+## 2026-12-18 additive Stage 3X amendment
+
+The 2026-12-17 migration hashes above describe the original byte-preserved migration snapshot. They are retained as historical provenance and are not the current file hashes after this additive amendment.
+
+Stage 3X — Adversarial falsification and execution realism — was added to the v2.4 SOP on 2026-12-18. The MODEL and RUNLOG templates were extended to capture its predeclared tests and immutable evidence. The original source bundle was not modified; these are repository-authored additions.
+
+| Current amended repository file | Git blob SHA after amendment |
+|---|---|
+| `research-standard/VALIDATION-SOP-v2.4.md` | `a4d82d0432053a7d5e505ec6f5e38e5e7457b8cb` |
+| `research-standard/MODEL-TEMPLATE-v2.4.md` | `4771c54b8c0d262d78c7fc90ff75b91ac3520f8f` |
+| `research-standard/RUNLOG-TEMPLATE-v2.4.md` | `bff7167d510001699c5545467d48cf5eab4f840a` |
+
+The Git blob SHAs above identify the exact amended contents. They are not represented as SHA-256 file-content hashes. No strategy was run or revalidated as part of this documentation amendment.
