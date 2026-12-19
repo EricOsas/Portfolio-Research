@@ -18,9 +18,11 @@
 - V1 backups (all 15 `ChartVisuals.mqh` + edited engines/mq5) in
   `C:\Users\Administrator\AppData\Local\Temp\opencode\panel_v1_backup\`.
 - Not run / unverified: no backtest, live deployment, trades, or screenshot audit; visual pixel audit still
-  blocked (MT5 MCP 401, `MetaTrader5` IPC -10003, `agent-desktop screenshot` timeout). `portfolio-research`
-  mirror not re-synced this turn; no commit/push.
-- Next: visual screenshot audit of the v2 panels on a portable terminal, then re-sync `portfolio-research`.
+  blocked (MT5 MCP 401, `MetaTrader5` IPC -10003, `agent-desktop screenshot` timeout).
+- `portfolio-research`: `analysis/sync_experts.py` mirrored terminal Experts -> `strategies/mt5` (212 files, in sync);
+  committed `cd2c41f` and pushed to `main` (only the 15 EA panel files, edited engine/mq5 and ex5, plus the
+  mirrored `AI-HANDOFF.md`; untracked terminal stock Examples/Free Robots left unstaged).
+- Next: visual screenshot audit of the v2 panels on a portable terminal.
 
 ## Forty-sixth pass - 2026-12-19: v2 panel standard synced; X9 mirror replaced; push 56a5914
 
