@@ -4,10 +4,16 @@ on:
   push:
     branches: [main]
     paths:
-      # Current source layout. Broad parent pattern also catches future subfolders.
+      # Only inputs the report engines actually consume. Docs, research-standard,
+      # handoff notes and unrelated workflow edits must NOT trigger the 180-minute
+      # Monte Carlo rebuild. Engines read via repo-root-relative paths, so no
+      # directory moves are needed for new docs to live safely elsewhere.
       - "trades/**"
-      - "analysis/**"
-      - ".github/workflows/**"
+      - "analysis/*.py"
+      - "analysis/strategies.json"
+      - "analysis/requirements.txt"
+      - "strategies/mt5/**"
+      - ".github/workflows/build-equity-reports.yml"
   workflow_dispatch:
 
 permissions:
