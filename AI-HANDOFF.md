@@ -1,3 +1,10 @@
+## 2026-12-19 — Experts mirror synced; X9 mirror replaced; v2 panel standard in force
+
+- `analysis/sync_experts.py` mirrored terminal `MQL5\Experts` -> `strategies/mt5`: 34 changed files across all 15 EAs (explanatory tooltips, canonical toggle click contract, X9 v2 panel) plus rebuilt `.ex5`.
+- `strategies/mt5/1. X9` deleted and replaced with terminal `1. X9`: `Gold_X9_v6_3.mq5/.ex5` -> `Gold_X9.mq5/.ex5`, `docs/ChartVisuals.mqh`, retained `docs/README.md`.
+- Pushed commit `56a5914` to `origin main` (`a09dfe3..56a5914`). Lint `16/16 files PASS`, 0 FAIL, 1 WARN (stale X9 docs copy).
+- Not run: no backtest, live deployment, trades, or screenshot audit. Next: visual pixel-scan audit of X9 v2 panel.
+
 # AI handoff — Portfolio-Research
 
 Newest entry first. Only what was verified in this session is recorded here.

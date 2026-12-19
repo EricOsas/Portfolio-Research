@@ -1,3 +1,12 @@
+## Forty-sixth pass - 2026-12-19: v2 panel standard synced; X9 mirror replaced; push 56a5914
+
+- `PANEL_STANDARD.md` now carries the v2 panel rules from `PANEL_STANDARD_v2.md` (four fixed sections: status badge + display clock, 2-column account grid, risk block with tiered bar, 6-column strategy table; title `Segoe UI Semibold` 9 pt, body `Consolas` 8 pt; `InpPanelTimezone`; semantic `Row_<key>` + per-pass unseen-row sweep; `PK_RULE`/`PK_TRACK`/`PK_TEXT_CELL`/`PK_BADGE_*` palette; explanatory `<field>: <meaning>\nCurrent: <value>` tooltips). `PANEL_STANDARD_v2.md` marked PROMOTED/provenance.
+- Updated local (untracked) reference files under `Documents\Portfolio\Strategies\Building & Testing\templates\mt5\EA_Standards`: `PanelKit.mqh`, `PanelTemplate.mq5`, `PANEL_TEMPLATE.md`, `tests\mql5\PanelKitProbe.mq5`; `tools\panel_lint.py` adds PK-15 (`Current:` explanatory tooltip, FAIL), PK-16 (v2 `Row_` sweep, WARN), PK-17 (canonical toggle `OBJPROP_STATE` clear, FAIL).
+- This turn: `panel_lint.py --all <terminal>\MQL5\Experts` -> 16/16 files PASS, 0 FAIL, 1 WARN (PK-16 on stale `1. X9\docs\ChartVisuals.mqh`; root X9 clean). `PanelTemplate.mq5` and `PanelKitProbe.mq5` compiled `0 errors, 0 warnings`; all 15 EA shells compiled clean earlier this session.
+- `portfolio-research`: `sync_experts.py` mirrored terminal Experts -> `strategies/mt5`; `strategies/mt5/1. X9` deleted and replaced with terminal `1. X9` (`Gold_X9.mq5`, `Gold_X9.ex5`, `docs/ChartVisuals.mqh`; old `Gold_X9_v6_3.mq5/.ex5` removed). Commit `56a5914` pushed to `origin main` (`a09dfe3..56a5914`).
+- Not run / unverified: no backtest, live deployment, trades, or screenshot audit; v2 visual pixel-scan audit remains pending. No compile was run after the final mirror sync.
+- Next: live/tester screenshot audit of Gold X9 v2 panel (dark/light, collapsed/expanded, narrow chart, each `InpPanelTimezone`, risk bar present/absent).
+
 ## Forty-fifth pass - 2026-12-19: explanatory tooltips all 15 EAs + canonical toggle contract; compile/lint clean
 
 - Applied explanatory tooltip helpers to every panel row of all 15 EAs (`<PFX>FieldMeaning`, `FieldTip`, `TitleTip`, `ToggleTip`): tooltip is `<field>: <meaning>\nCurrent: <value>` and is attached to the caption (`_C`) and every wrapped value object (`_0..N`), plus `TTL` and `BTN`. Replaced raw/echo tooltips in NQPrecisionBot, OpeningShockContinuation, SigmaBreakout, FlashTriggerORB, NoiseBandMomentum, FVG Duo, VWAPPullback, TuesdayTurnaround, GotobiFix; earlier passes covered X9, RBE, TokyoCoil, VaultBreak, OBR, OpenDrive.
