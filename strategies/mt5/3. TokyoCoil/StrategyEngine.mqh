@@ -5168,7 +5168,7 @@ void OnTradeTransaction(const MqlTradeTransaction &transaction,const MqlTradeReq
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==tcPanelPrefix+"BTN")
-   {tcPanelCollapsed=!tcPanelCollapsed;tcPanelDirty=true;TcPanelRefresh();ChartRedraw(0);return;}
+   {ObjectSetInteger(0,sparam,OBJPROP_STATE,false);tcPanelCollapsed=!tcPanelCollapsed;tcPanelDirty=true;TcPanelRefresh();ChartRedraw(0);return;}
    if(id==CHARTEVENT_OBJECT_CREATE && StringFind(sparam,tcPanelPrefix)!=0)
    {
       tcPanelDirty=true;

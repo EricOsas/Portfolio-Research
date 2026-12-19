@@ -264,6 +264,51 @@ int SigmaPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wr
    if(ArraySize(lines)==0)SigmaPanelPush(lines,"");
    return ArraySize(lines);
 }
+string SigmaFieldMeaning(string field)
+{
+   if(field=="New York")                      return "Current New York time used to locate the RTH open and M30 slot bands.";
+   if(field=="Central")                       return "Current Central time aligned with the RTH session.";
+   if(field=="Band")                          return "Current slot upper and lower volatility band prices around the RTH open.";
+   if(field=="Width")                         return "Current slot index, band width, MAD multiple and mean absolute displacement.";
+   if(field=="RTH open")                      return "Regular-trading-hours opening price used as the centre of the volatility bands.";
+   if(field=="Entries")                       return "Entries taken today versus allowed attempts and the retry arm side.";
+   if(field=="Position")                      return "Current position state and peak open R multiple.";
+   if(field=="Cost/lot")                      return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="Sizing")                        return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")                        return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")                   return "Broker deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")               return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")             return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")             return "Broker execution entry price for the owned position.";
+   if(field=="RTH open line")                 return "Horizontal line at the regular-trading-hours opening price.";
+   if(field=="Slot upper band line")          return "Upper volatility band for this M30 slot; solid when live, dashed when historical.";
+   if(field=="Slot lower band line")          return "Lower volatility band for this M30 slot; solid when live, dashed when historical.";
+   if(field=="Slot divider")                  return "Vertical marker at the start of an M30 volatility slot.";
+   if(field=="Cutoff divider")                return "Vertical marker at the strategy session cutoff time.";
+   if(field=="Synthetic SL")                  return "Simulated stop-loss level for a chart-only trade.";
+   if(field=="Synthetic TP")                  return "Simulated take-profit level for a chart-only trade.";
+   if(field=="Entry")                         return "Live position entry price.";
+   if(field=="Stop")                          return "Live position protective stop-loss price.";
+   if(field=="Target")                        return "Live position take-profit price.";
+   if(field=="Last entry (reference)")        return "Reference entry price of the most recent resolved bracket.";
+   if(field=="Last stop (reference)")         return "Reference stop price of the most recent resolved bracket.";
+   if(field=="Last target (reference)")       return "Reference target price of the most recent resolved bracket.";
+   return "Sigma Breakout dashboard value. Current value is shown to the right.";
+}
+string SigmaFieldTip(string field,string value)
+{
+   return field + ": " + SigmaFieldMeaning(field) + "\nCurrent: " + value;
+}
+string SigmaTitleTip(bool collapsed)
+{
+   return "Sigma Breakout dashboard: RTH open slot bands, entries, position and sizing controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string SigmaToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int SigmaCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : SigmaPanelWidth(caption+"  ",fs));
@@ -271,10 +316,12 @@ int SigmaCapW(string caption,int fs)
 int SigmaPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=SigmaCapW(caption,fs);
+   string tip=SigmaFieldTip(caption,text);
    if(caption!="")
    {
       string cname=SigmaPanelPrefix()+key+"_C";
       SigmaPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(gtVisualChart,cname,OBJPROP_TOOLTIP,tip);
       SigmaPanelPush(sigmaPanelEmitted,cname);
    }
    string lines[];
@@ -283,11 +330,11 @@ int SigmaPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=SigmaPanelPrefix()+key+"_"+IntegerToString(i);
       SigmaPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(gtVisualChart,name,OBJPROP_TOOLTIP,tip);
       sigmaPanelContentWidth=(int)MathMax(sigmaPanelContentWidth,capW+SigmaPanelWidth(lines[i],fs));
       SigmaPanelPush(sigmaPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(gtVisualChart,SigmaPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,SigmaPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void SigmaPanelDropRows()
@@ -359,6 +406,7 @@ void SigmaPanelShell()
     SigmaPanelRect(SigmaPanelPrefix()+"HDR",  PX,   PY,   sigmaPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     SigmaPanelRect(SigmaPanelPrefix()+"HAIR", PX,   PY+HH, sigmaPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     SigmaPanelLbl(SigmaPanelPrefix()+"TTL",   PX+8, PY+8, "Sigma Breakout", 9, CLR_TEXT_BODY);
+    ObjectSetString(gtVisualChart,SigmaPanelPrefix()+"TTL",OBJPROP_TOOLTIP,SigmaTitleTip(sigmaPanelCollapsed));
     string button=SigmaPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -378,6 +426,7 @@ void SigmaPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,sigmaPanelCollapsed ? "+" : "-");
+    ObjectSetString(gtVisualChart,button,OBJPROP_TOOLTIP,SigmaToggleTip(sigmaPanelCollapsed));
     if(sigmaPanelCollapsed)
     {
         ArrayResize(sigmaPanelEmitted,0);
@@ -425,7 +474,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {SigmaDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==SigmaPanelPrefix()+"BTN")
-   {sigmaPanelCollapsed=!sigmaPanelCollapsed;SigmaDraw();ChartRedraw(gtVisualChart);}
+   {ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);sigmaPanelCollapsed=!sigmaPanelCollapsed;SigmaDraw();ChartRedraw(gtVisualChart);}
 }
 
 datetime SigmaHistoryFloor=0,SigmaHistoryRendered=0;
@@ -449,7 +498,9 @@ void SigmaTradeBox(string key,datetime left,datetime right,double entry,double e
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Sigma Breakout | Broker execution | "+key);
+   string keyRole=(StringFind(key," risk")>0 ? "risk" : (StringFind(key," profit")>0 ? "profit" : "entry"));
+   string keyName=(keyRole=="risk" ? "Broker risk box" : (keyRole=="profit" ? "Broker profit box" : "Broker entry line"));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void SigmaPaintBrokerTrades(datetime now)
 {
@@ -535,7 +586,7 @@ void SigmaDrawFill(int side,datetime time,double price,string label)
    if(!SigmaVisualDataEnabled()) return;
    string id=SigmaVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(gtVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -566,8 +617,12 @@ void SigmaLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOL
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(gtVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   string lineLabel=key;
+   if(StringFind(key,"Replay ")==0 || StringFind(key,"Broker ")==0) lineLabel="Broker entry line";
+   else if(key=="RTH open") lineLabel="RTH open line";
+   else if(StringFind(key,"upper")>0) lineLabel="Slot upper band line";
+   else if(StringFind(key,"lower")>0) lineLabel="Slot lower band line";
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaFieldTip(lineLabel,StringFormat("%s | %.*f | %s to %s (broker time)",key,_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void SigmaVLine(string key,datetime at)
 {
@@ -582,7 +637,7 @@ void SigmaVLine(string key,datetime at)
    ObjectSetInteger(gtVisualChart,id,OBJPROP_HIDDEN,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,key);
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,SigmaFieldTip(StringFind(key,"Slot ")==0 ? "Slot divider" : "Cutoff divider",key+" | "+TimeToString(at,TIME_DATE|TIME_MINUTES)+" (broker time)"));
 }
 // The traded mechanic: today's RTH open is the band centre, and each completed M30 slot carries its own
 // pair at mean|slot close - RTH open| of the previous N_Sigma sessions x BandMult. Older ORB-template
@@ -610,8 +665,8 @@ void SigmaBandVisual()
       string window=TimeToString(SigmaNewYork(left),TIME_MINUTES)+"-"+TimeToString(SigmaNewYork(right),TIME_MINUTES)+" ET";
       string tip=StringFormat("%s | slot %d %s | width %.2f = %.1f x %.2f | mean |close-open| %.2f",
          SigmaDisplayName,s,window,2*(upper-rthOpen),BandMult,(upper-rthOpen)/BandMult,upper-rthOpen);
-      ObjectSetString(gtVisualChart,SigmaVisualPrefix()+tag+"upper",OBJPROP_TOOLTIP,tip);
-      ObjectSetString(gtVisualChart,SigmaVisualPrefix()+tag+"lower",OBJPROP_TOOLTIP,tip);
+      ObjectSetString(gtVisualChart,SigmaVisualPrefix()+tag+"upper",OBJPROP_TOOLTIP,SigmaFieldTip("Slot upper band line",tip));
+      ObjectSetString(gtVisualChart,SigmaVisualPrefix()+tag+"lower",OBJPROP_TOOLTIP,SigmaFieldTip("Slot lower band line",tip));
       SigmaVLine("Slot "+IntegerToString(s),left);
    }
    SigmaVLine("Cutoff",anchor+cutoff*60);

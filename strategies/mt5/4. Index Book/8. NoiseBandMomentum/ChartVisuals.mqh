@@ -235,14 +235,54 @@ int NBMVCapW(string caption, int fs)
 {
    return(caption == "" ? 0 : NBMVWidth(caption + "  ", fs));
 }
+string NBMVFieldMeaning(string field)
+{
+   if(field=="Model")             return "Active Noise Band model name and chart timeframe.";
+   if(field=="Session")           return "Current session window and timezone used by the model.";
+   if(field=="Geometry")          return "Checkpoint schedule, bar length and band geometry settings.";
+   if(field=="Checkpoint")        return "Current checkpoint clock and the next K-level to be evaluated.";
+   if(field=="Levels")            return "Session reference close and current ATR used to build the bands.";
+   if(field=="Band")              return "Next checkpoint band multiple in ATR and its upper and lower prices.";
+   if(field=="Move")              return "Current session move from reference in ATR versus the next threshold.";
+   if(field=="Position")          return "Open position side, volume, entry, stop and open R multiple, or flat state.";
+   if(field=="Open PnL")          return "Live unrealized profit or loss on the open position in account currency.";
+   if(field=="Risk")              return "Configured risk per trade as a percentage of current account balance.";
+   if(field=="State")             return "Current strategy state or the latest entry-blocking reason.";
+   if(field=="Hidden rows")       return "Detail rows omitted because the panel did not fit the chart height.";
+   if(field=="Session reference") return "Reference price: close of the bar before the model session starts.";
+   if(field=="Upper noise band")  return "Upper checkpoint band at reference plus the ATR threshold for this K level.";
+   if(field=="Lower noise band")  return "Lower checkpoint band at reference minus the ATR threshold for this K level.";
+   if(field=="Checkpoint divider")return "Vertical divider marking a model checkpoint time.";
+   if(field=="Trade box")         return "Shaded open and closed trade span from entry to exit or current price.";
+   if(field=="Entry line")        return "Trade entry level for the position.";
+   if(field=="Fill marker")       return "Arrow marking the trade entry side, time and price.";
+   if(field=="Initial stop line") return "Initial protective stop price recorded for the trade.";
+   if(field=="Target line")       return "Take-profit price recorded for the trade.";
+   return "Noise Band Momentum dashboard value. Current value is shown to the right.";
+}
+string NBMVFieldTip(string field,string value)
+{
+   return field + ": " + NBMVFieldMeaning(field) + "\nCurrent: " + value;
+}
+string NBMVTitleTip(bool collapsed)
+{
+   return "Noise Band Momentum dashboard: checkpoint clock, session bands, position and risk state.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string NBMVToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int NBMVRow(int x, int y, string key, string caption, string text, int fs, color ink, int step)
 {
    int capW = NBMVCapW(caption, fs);
+   string tip = NBMVFieldTip(caption, text);
    if(caption != "")
    {
       string cname = NBMVPrefix() + "PANEL_" + key + "_C";
       NBMVText(cname, x, y, caption, fs, NBMV_MUTED);
-      ObjectSetString(0, cname, OBJPROP_TOOLTIP, caption);
+      ObjectSetString(0, cname, OBJPROP_TOOLTIP, tip);
       nbmVContentW = (int)MathMax(nbmVContentW, capW);
       NBMVPush(nbmVEmitted, cname);
    }
@@ -252,7 +292,7 @@ int NBMVRow(int x, int y, string key, string caption, string text, int fs, color
    {
       string name = NBMVPrefix() + "PANEL_" + key + "_" + IntegerToString(i);
       NBMVText(name, x + capW, y, lines[i], fs, ink);
-      ObjectSetString(0, name, OBJPROP_TOOLTIP, caption == "" ? text : caption + " " + text);
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, tip);
       nbmVContentW = (int)MathMax(nbmVContentW, capW + NBMVWidth(lines[i], fs));
       NBMVPush(nbmVEmitted, name);
       y += step;
@@ -471,8 +511,8 @@ void NBMVBand()
       if(drawEnd <= nbmVSessions[i].start) continue;
       NBMVLine(NBMVPrefix() + "REF_" + tag, nbmVSessions[i].start, nbmVSessions[i].ref,
                drawEnd, nbmVSessions[i].ref, NBMV_REF, 1, STYLE_DOT,
-               StringFormat("reference | close of the bar before %s | %s", NBMVHhMm(NBMVStartMinute()),
-                            DoubleToString(nbmVSessions[i].ref, _Digits)));
+               NBMVFieldTip("Session reference", StringFormat("close of the bar before %s | %s", NBMVHhMm(NBMVStartMinute()),
+                            DoubleToString(nbmVSessions[i].ref, _Digits))));
       for(int k = g_firstK; k <= g_lastK; k++)
       {
          datetime t0 = nbmVSessions[i].start + (datetime)((k - 1) * barSec);
@@ -485,9 +525,9 @@ void NBMVBand()
          double dn = nbmVSessions[i].ref - thr;
          color  ink = (k == g_lastK ? NBMV_BANDHI : NBMV_BAND);
          NBMVLine(NBMVPrefix() + "UP_" + tag + "_" + IntegerToString(k), t0, up, t1, up, ink, 1,
-                  STYLE_SOLID, StringFormat("K%d upper | %.2f ATR | %s", k, NBMThreshold(k), DoubleToString(up, _Digits)));
+                  STYLE_SOLID, NBMVFieldTip("Upper noise band", StringFormat("K%d | %.2f ATR | %s", k, NBMThreshold(k), DoubleToString(up, _Digits))));
          NBMVLine(NBMVPrefix() + "DN_" + tag + "_" + IntegerToString(k), t0, dn, t1, dn, ink, 1,
-                  STYLE_SOLID, StringFormat("K%d lower | %.2f ATR | %s", k, NBMThreshold(k), DoubleToString(dn, _Digits)));
+                  STYLE_SOLID, NBMVFieldTip("Lower noise band", StringFormat("K%d | %.2f ATR | %s", k, NBMThreshold(k), DoubleToString(dn, _Digits))));
       }
    }
 }
@@ -518,8 +558,8 @@ void NBMVCheckpoints()
          ObjectSetInteger(0, ck, OBJPROP_BACK, true);
          ObjectSetInteger(0, ck, OBJPROP_TIMEFRAMES, OBJ_ALL_PERIODS);
          ObjectSetString(0, ck, OBJPROP_TOOLTIP,
-                          StringFormat("checkpoint K%d | %s | band %.2f ATR", k,
-                                       NBMVHhMm((NBMVStartMinute() + k * g_barMin) % 1440), NBMThreshold(k)));
+                          NBMVFieldTip("Checkpoint divider", StringFormat("K%d | %s | band %.2f ATR", k,
+                                       NBMVHhMm((NBMVStartMinute() + k * g_barMin) % 1440), NBMThreshold(k))));
       }
    }
 }
@@ -616,15 +656,18 @@ int NBMVCollectTrades(NBMVTrade &out[], const datetime floorTime)
    return(ArraySize(out));
 }
 
-string NBMVTradeTip(const NBMVTrade &tr)
+string NBMVTradeTip(const NBMVTrade &tr, string kind = "Trade box")
 {
    string side = (tr.side > 0 ? "LONG" : "SHORT");
    string text = StringFormat("%s %.2f lots @ %s", side, tr.vol, DoubleToString(tr.pin, _Digits));
-   if(tr.open) return(text + " | open");
-   double risk = (tr.sl > 0.0 ? MathAbs(tr.pin - tr.sl) : 0.0);
-   double r = (risk > 0.0 ? (tr.pout - tr.pin) * tr.side / risk : 0.0);   // no risk distance, no R
-   text += StringFormat(" -> %s | %+.2fR", DoubleToString(tr.pout, _Digits), r);
-   return(text);
+   if(!tr.open)
+   {
+      double risk = (tr.sl > 0.0 ? MathAbs(tr.pin - tr.sl) : 0.0);
+      double r = (risk > 0.0 ? (tr.pout - tr.pin) * tr.side / risk : 0.0);   // no risk distance, no R
+      text += StringFormat(" -> %s | %+.2fR", DoubleToString(tr.pout, _Digits), r);
+   }
+   else text += " | open";
+   return NBMVFieldTip(kind, text);
 }
 
 void NBMVTrades()
@@ -643,14 +686,17 @@ void NBMVTrades()
       datetime tout = (list[i].open ? now : list[i].tout);
       double   pout = (list[i].open ? SymbolInfoDouble(_Symbol, list[i].side > 0 ? SYMBOL_BID : SYMBOL_ASK) : list[i].pout);
       if(pout <= 0.0) pout = list[i].pin;
-      NBMVBox(NBMVPrefix() + "BOX_" + id, list[i].tin, list[i].pin, tout, pout, ink, NBMVTradeTip(list[i]));
+      NBMVBox(NBMVPrefix() + "BOX_" + id, list[i].tin, list[i].pin, tout, pout, ink, NBMVTradeTip(list[i], "Trade box"));
       NBMVLine(NBMVPrefix() + "EL_" + id, list[i].tin, list[i].pin, tout, list[i].pin, ink, 1, STYLE_DOT,
-               NBMVTradeTip(list[i]));
+               NBMVTradeTip(list[i], "Entry line"));
       if(list[i].sl > 0.0)
-         NBMVLine(NBMVPrefix() + "SL_" + id, list[i].tin, list[i].sl, tout, list[i].sl, NBMV_BAD, 1, STYLE_DOT, "initial stop");
+         NBMVLine(NBMVPrefix() + "SL_" + id, list[i].tin, list[i].sl, tout, list[i].sl, NBMV_BAD, 1, STYLE_DOT,
+                  NBMVFieldTip("Initial stop line", DoubleToString(list[i].sl, _Digits)));
       if(list[i].tp > 0.0)
-         NBMVLine(NBMVPrefix() + "TP_" + id, list[i].tin, list[i].tp, tout, list[i].tp, NBMV_GOOD, 1, STYLE_DOT, "target");
-      NBMVArrow(NBMVPrefix() + "AR_" + id, list[i].tin, list[i].pin, list[i].side > 0 ? 233 : 234, ink, NBMVTradeTip(list[i]));
+         NBMVLine(NBMVPrefix() + "TP_" + id, list[i].tin, list[i].tp, tout, list[i].tp, NBMV_GOOD, 1, STYLE_DOT,
+                  NBMVFieldTip("Target line", DoubleToString(list[i].tp, _Digits)));
+      NBMVArrow(NBMVPrefix() + "AR_" + id, list[i].tin, list[i].pin, list[i].side > 0 ? 233 : 234, ink,
+                NBMVTradeTip(list[i], "Fill marker"));
    }
 }
 
@@ -714,7 +760,7 @@ void NBMVPanel()
    NBMVRectLabel(p + "HDR", NBMV_PX, NBMV_PY, nbmVPanelW, NBMV_HH, NBMV_HDR, NBMV_EDGE);
    NBMVRectLabel(p + "HAIR", NBMV_PX, NBMV_PY + NBMV_HH, nbmVPanelW, 1, NBMV_EDGE, NBMV_EDGE);
    NBMVText(p + "TTL", NBMV_PX + NBMV_PAD_X, NBMV_PY + 7, title, 9, NBMV_TITLE);
-   ObjectSetString(0, p + "TTL", OBJPROP_TOOLTIP, "Noise Band Momentum");
+   ObjectSetString(0, p + "TTL", OBJPROP_TOOLTIP, NBMVTitleTip(nbmVCollapsed));
 
    string button = p + "BTN";
    if(ObjectFind(0, button) < 0)
@@ -734,6 +780,7 @@ void NBMVPanel()
    ObjectSetInteger(0, button, OBJPROP_BORDER_COLOR, (long)NBMV_EDGE);
    ObjectSetInteger(0, button, OBJPROP_ZORDER, 10002);
    ObjectSetString(0, button, OBJPROP_TEXT, nbmVCollapsed ? "+" : "-");
+   ObjectSetString(0, button, OBJPROP_TOOLTIP, NBMVToggleTip(nbmVCollapsed));
    if(nbmVCollapsed)
    {
       NBMVDropRows();
@@ -856,7 +903,8 @@ void NBMVPanel()
    if(dropped > 0)
    {
       y = NBMVRow(NBMV_PX + NBMV_PAD_X, y, "MORE", "", StringFormat("... +%d hidden", dropped), 8, NBMV_MUTED, step);
-      if(ObjectFind(0, p + "PANEL_MORE_0") >= 0) ObjectSetString(0, p + "PANEL_MORE_0", OBJPROP_TOOLTIP, hidden);
+      if(ObjectFind(0, p + "PANEL_MORE_0") >= 0) ObjectSetString(0, p + "PANEL_MORE_0", OBJPROP_TOOLTIP,
+         NBMVFieldTip("Hidden rows", IntegerToString(dropped) + " rows | " + hidden));
    }
    nbmVPanelH = (rc == 0 ? NBMV_HH : y - NBMV_PY + 2);
    nbmVPanelW = (int)PanelFitWidth(NBMV_PX, nbmVContentW, NBMV_PAD_X, titleW);
@@ -886,6 +934,7 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
    }
    if(id == CHARTEVENT_OBJECT_CLICK && sparam == NBMVPrefix() + "PANEL_BTN")
    {
+      ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
       nbmVCollapsed = !nbmVCollapsed;
       NBMVPanel();
       ChartRedraw(0);

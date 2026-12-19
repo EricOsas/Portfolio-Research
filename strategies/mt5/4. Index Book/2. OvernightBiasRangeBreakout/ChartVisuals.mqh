@@ -287,6 +287,54 @@ int OBRPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap
    if(ArraySize(lines)==0)OBRPanelPush(lines,"");
    return ArraySize(lines);
 }
+string OBRFieldMeaning(string field)
+{
+   if(field=="New York")                      return "Current New York time used to anchor the overnight bias and opening range.";
+   if(field=="Central")                       return "Current Central time aligned with the opening range session.";
+   if(field=="Range high")                    return "High of the New York opening range used as the long breakout trigger.";
+   if(field=="Range low")                     return "Low of the New York opening range used as the short breakout trigger.";
+   if(field=="ADX")                           return "M15 ADX trend strength versus the 20 threshold and the overnight bias direction.";
+   if(field=="Trades")                        return "Number of entries taken today versus the daily cap of one.";
+   if(field=="Position")                      return "Whether this EA currently owns an open overnight-bias position.";
+   if(field=="Cost/lot")                      return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="BE / Trail")                    return "Whether break-even and trailing logic have covered trading costs.";
+   if(field=="Sizing")                        return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")                        return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")                   return "Broker deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")               return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")             return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")             return "Broker execution entry price for the owned position.";
+   if(field=="History line")                  return "Source-bar session history level used for prior-session context.";
+   if(field=="Overnight high")                return "High of the overnight session used for range bias thirds.";
+   if(field=="Overnight low")                 return "Low of the overnight session used for range bias thirds.";
+   if(field=="Bias upper third")              return "Upper third of the overnight range; bullish bias boundary.";
+   if(field=="Bias lower third")              return "Lower third of the overnight range; bearish bias boundary.";
+   if(field=="Opening range high")            return "High of the New York opening range used as the long breakout reference.";
+   if(field=="Opening range low")             return "Low of the New York opening range used as the short breakout reference.";
+   if(field=="Synthetic SL")                  return "Simulated chart-only stop-loss level for the first trade.";
+   if(field=="Synthetic TP")                  return "Simulated chart-only take-profit level for the first trade.";
+   if(field=="Entry")                         return "Live position entry price.";
+   if(field=="Stop")                          return "Live position protective stop-loss price.";
+   if(field=="Target")                        return "Live position take-profit price.";
+   if(field=="Last entry (reference)")        return "Reference entry price of the most recent resolved bracket.";
+   if(field=="Last stop (reference)")         return "Reference stop price of the most recent resolved bracket.";
+   if(field=="Last target (reference)")       return "Reference target price of the most recent resolved bracket.";
+   return "Overnight Bias Breakout dashboard value. Current value is shown to the right.";
+}
+string OBRFieldTip(string field,string value)
+{
+   return field + ": " + OBRFieldMeaning(field) + "\nCurrent: " + value;
+}
+string OBRTitleTip(bool collapsed)
+{
+   return "Overnight Bias Breakout dashboard: overnight bias, New York range and trade controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string OBRToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int OBRCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : OBRPanelWidth(caption+"  ",fs));
@@ -294,10 +342,12 @@ int OBRCapW(string caption,int fs)
 int OBRPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=OBRCapW(caption,fs);
+   string tip=OBRFieldTip(caption,text);
    if(caption!="")
    {
       string cname=OBRPanelPrefix()+key+"_C";
       OBRPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(gtVisualChart,cname,OBJPROP_TOOLTIP,tip);
       OBRPanelPush(obrPanelEmitted,cname);
    }
    string lines[];
@@ -306,11 +356,11 @@ int OBRPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=OBRPanelPrefix()+key+"_"+IntegerToString(i);
       OBRPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(gtVisualChart,name,OBJPROP_TOOLTIP,tip);
       obrPanelContentWidth=(int)MathMax(obrPanelContentWidth,capW+OBRPanelWidth(lines[i],fs));
       OBRPanelPush(obrPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(gtVisualChart,OBRPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,OBRPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void OBRPanelDropRows()
@@ -382,6 +432,7 @@ void OBRPanelShell()
     OBRPanelRect(OBRPanelPrefix()+"HDR",  PX,   PY, obrPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     OBRPanelRect(OBRPanelPrefix()+"HAIR", PX,   PY+HH, obrPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     OBRPanelLbl(OBRPanelPrefix()+"TTL",   PX+8, PY+8, "Overnight Bias Breakout", 9, CLR_TEXT_BODY);
+    ObjectSetString(gtVisualChart,OBRPanelPrefix()+"TTL",OBJPROP_TOOLTIP,OBRTitleTip(obrPanelCollapsed));
     string button=OBRPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -401,6 +452,7 @@ void OBRPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,obrPanelCollapsed ? "+" : "-");
+    ObjectSetString(gtVisualChart,button,OBJPROP_TOOLTIP,OBRToggleTip(obrPanelCollapsed));
     if(obrPanelCollapsed)
     {
         ArrayResize(obrPanelEmitted,0);
@@ -447,7 +499,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {OBRDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==OBRPanelPrefix()+"BTN")
-   {obrPanelCollapsed=!obrPanelCollapsed;OBRDraw();ChartRedraw(gtVisualChart);}
+   {ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);obrPanelCollapsed=!obrPanelCollapsed;OBRDraw();ChartRedraw(gtVisualChart);}
 }
 
 datetime OBRHistoryFloor=0,OBRHistoryRendered=0;
@@ -471,7 +523,9 @@ void OBRTradeBox(string key,datetime left,datetime right,double entry,double edg
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Overnight Bias Breakout | Broker execution | "+key);
+   string keyRole=(StringFind(key," risk")>0 ? "risk" : (StringFind(key," profit")>0 ? "profit" : "entry"));
+   string keyName=(keyRole=="risk" ? "Broker risk box" : (keyRole=="profit" ? "Broker profit box" : "Broker entry line"));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,OBRFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void OBRPaintBrokerTrades(datetime now)
 {
@@ -557,7 +611,7 @@ void OBRDrawFill(int side,datetime time,double price,string label)
    if(!OBRVisualDataEnabled()) return;
    string id=OBRVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(gtVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,OBRDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,OBRFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -590,8 +644,7 @@ void OBRLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(gtVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,OBRDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,OBRFieldTip(key,StringFormat("%.*f | %s to %s (broker time)",_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 
 void OBRHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
@@ -604,7 +657,7 @@ void OBRHistoryLine(string key,datetime left,double a,datetime right,double b,co
    ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,OBRFieldTip("History line",key+StringFormat(" | %.*f to %.*f | %s to %s",_Digits,a,_Digits,b,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void OBRHistoricalSessions(datetime now)
 {

@@ -22,6 +22,8 @@ ulong   g_lastVisualRefreshMs = 0;
 int     g_gradientWidth = 0;
 int     g_gradientHeight = 0;
 color   g_gradientColor = clrNONE;
+string  g_spreadIndicatorObjName = "X9_SpreadInd";
+double  g_panelPeakEquity = 0.0;
 
 //+------------------------------------------------------------------+
 //| Panel theme                                                      |
@@ -34,9 +36,24 @@ enum ENUM_PANEL_THEME {
    PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
    PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
 };
+// Panel clock timezone: presentation only. The EA's own session logic stays on New York time.
+enum ENUM_PANEL_TZ {
+   PANEL_TZ_NY        = 0,   // New York (EST/EDT) - default
+   PANEL_TZ_LAGOS     = 1,   // Lagos (WAT, UTC+1)
+   PANEL_TZ_LOCAL     = 2,   // Local / PC time
+   PANEL_TZ_LONDON    = 3,   // London (GMT/BST)
+   PANEL_TZ_FRANKFURT = 4,   // Frankfurt (CET/CEST)
+   PANEL_TZ_DUBAI     = 5,   // Dubai (GST, UTC+4)
+   PANEL_TZ_KOLKATA   = 6,   // Kolkata (IST, UTC+5:30)
+   PANEL_TZ_SHANGHAI  = 7,   // Shanghai (CST, UTC+8)
+   PANEL_TZ_TOKYO     = 8,   // Tokyo (JST, UTC+9)
+   PANEL_TZ_SYDNEY    = 9    // Sydney (AEST/AEDT)
+};
 input group " "
 input group "Panel"
 input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+input ENUM_PANEL_TZ    InpPanelTimezone = PANEL_TZ_NY;   // Dashboard clock timezone; display only, never affects sessions or signals
+const int X9_PANEL_FONT_PT = 8;   // panel body text size in points (fixed standard; not an input)
 
 color CLR_PANEL_BG      = C'18,22,28';    // header band
 color CLR_PANEL_CARD    = clrBlack;       // body card
@@ -48,19 +65,35 @@ color CLR_TEXT_BODY     = C'190,210,236';
 color CLR_TEXT_MUTED    = C'140,158,185';
 color CLR_TEXT_POS      = C'93,202,165';
 color CLR_TEXT_NEG      = C'226,75,74';
+color CLR_RULE          = C'30,38,52';    // section hairlines
+color CLR_TRACK         = C'30,38,52';    // risk bar track
+color CLR_TEXT_CELL     = C'196,206,222'; // strategy-table cells (one step below key values)
+color CLR_BADGE_BG[3], CLR_BADGE_TX[3], CLR_BADGE_BD[3];   // 0 = red, 1 = amber, 2 = green
 
 void PanelThemeApply() {
     bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
-    CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
-    CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
-    CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
+    CLR_PANEL_CARD   = light ? C'251,252,254' : C'13,17,24';
+    CLR_PANEL_BG     = light ? C'238,241,246' : C'21,27,38';
+    CLR_PANEL_BORDER = light ? C'205,212,224' : C'40,50,68';
     CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
     CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
-    CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
-    CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
-    CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
-    CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
-    CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
+    CLR_TEXT_TITLE   = light ? C'170,98,0'    : C'240,180,41';
+    CLR_TEXT_BODY    = light ? C'28,35,48'    : C'228,234,244';
+    CLR_TEXT_MUTED   = light ? C'106,118,138' : C'122,135,156';
+    CLR_TEXT_POS     = light ? C'14,138,78'   : C'61,220,132';
+    CLR_TEXT_NEG     = light ? C'201,48,48'   : C'255,92,92';
+    CLR_RULE         = light ? C'228,232,239' : C'30,38,52';
+    CLR_TRACK        = light ? C'222,227,236' : C'30,38,52';
+    CLR_TEXT_CELL    = light ? C'58,68,86'    : C'196,206,222';
+    CLR_BADGE_BG[0]  = light ? C'253,230,230' : C'58,21,23';
+    CLR_BADGE_TX[0]  = light ? C'176,32,32'   : C'255,122,122';
+    CLR_BADGE_BD[0]  = light ? C'232,165,165' : C'107,34,38';
+    CLR_BADGE_BG[1]  = light ? C'255,243,214' : C'52,40,12';
+    CLR_BADGE_TX[1]  = light ? C'150,98,0'    : C'240,180,41';
+    CLR_BADGE_BD[1]  = light ? C'232,200,120' : C'100,78,20';
+    CLR_BADGE_BG[2]  = light ? C'222,245,232' : C'16,48,34';
+    CLR_BADGE_TX[2]  = light ? C'16,120,64'   : C'61,220,132';
+    CLR_BADGE_BD[2]  = light ? C'160,208,180' : C'30,90,60';
 }
 
 //+------------------------------------------------------------------+
@@ -138,6 +171,77 @@ void DeleteGradientBackground() {
     g_gradientWidth = 0;
     g_gradientHeight = 0;
     g_gradientColor = clrNONE;
+}
+
+//+------------------------------------------------------------------+
+//| Part 4 dashboard data helpers (read-only; never touch orders)    |
+//+------------------------------------------------------------------+
+bool X9PanelMarketClosed() {
+    if ((bool)MQLInfoInteger(MQL_TESTER)) return false;
+    if (SymbolInfoInteger(TradeSym, SYMBOL_TRADE_MODE) == SYMBOL_TRADE_MODE_DISABLED) return true;
+    return !X9MarketOpen();
+}
+
+string GetStatusText() {
+    if (!(bool)TerminalInfoInteger(TERMINAL_TRADE_ALLOWED)) return "Algo trading off (toolbar)";
+    if (!(bool)MQLInfoInteger(MQL_TRADE_ALLOWED))           return "Algo trading off (EA settings)";
+    if (!(bool)AccountInfoInteger(ACCOUNT_TRADE_ALLOWED))   return "Trading disabled (account)";
+    if (X9PanelMarketClosed())                              return "Market closed";
+    return "Trading active";
+}
+
+string TradeFrequencyLabel() {
+    switch (TradeFrequency) {
+        case Extremely_Low:             return "Extremely Low";
+        case Low:                       return "Low";
+        case Moderate:                  return "Moderate";
+        case High:                      return "High";
+        case Very_High:                 return "Very High";
+        case Manual_Strategy_Selection: return "Manual Strategy Selection";
+    }
+    return EnumToString(TradeFrequency);
+}
+
+string LotsizingMethodLabel() {
+    switch (Lotsizing_Method) {
+        case Manual_Lotsize:   return "Fixed Lots";
+        case Tiered_Lotsizing: return "Tiered Lot Sizing";
+        case RiskScaleFactor:  return "Risk Scaling Factor (%)";
+    }
+    return EnumToString(Lotsizing_Method);
+}
+
+string RiskRowLabel() {
+    switch (Lotsizing_Method) {
+        case Tiered_Lotsizing: return "Risk Meter";
+        case RiskScaleFactor:  return "Risk Scaling";
+    }
+    return "Fixed Lots";
+}
+
+string RiskRowValue() {
+    switch (Lotsizing_Method) {
+        case Tiered_Lotsizing: return DoubleToString(TieredLotEff, 0) + " / 100";
+        case RiskScaleFactor:  return DoubleToString(RiskScaling, 2) + "%";
+    }
+    return SepLotSize ? "Individually Defined" : DoubleToString(FixedLots, 2);
+}
+
+void UpdateSpreadIndicator() {
+    double spreadPoints = (SymbolInfoDouble(TradeSym, SYMBOL_ASK) - SymbolInfoDouble(TradeSym, SYMBOL_BID)) / PipFactor;
+    string text = "Spread " + DoubleToString(spreadPoints, 0);
+    double textPrice = SymbolInfoDouble(TradeSym, SYMBOL_BID) - 10 * SymPoint;
+    if (ObjectFind(0, g_spreadIndicatorObjName) < 0) {
+        ObjectCreate(0, g_spreadIndicatorObjName, OBJ_TEXT, 0, 0, 0);
+        ObjectSetInteger(0, g_spreadIndicatorObjName, OBJPROP_FONTSIZE, 10);
+        ObjectSetString(0, g_spreadIndicatorObjName, OBJPROP_FONT, "Courier New");
+        ObjectSetInteger(0, g_spreadIndicatorObjName, OBJPROP_SELECTABLE, false);
+        ObjectSetInteger(0, g_spreadIndicatorObjName, OBJPROP_COLOR, clrLavender);
+    }
+    ObjectMove(0, g_spreadIndicatorObjName, 0, iTime(TradeSym, PERIOD_CURRENT, 0) + PeriodSeconds(PERIOD_CURRENT), textPrice);
+    ObjectSetString(0, g_spreadIndicatorObjName, OBJPROP_TEXT, text);
+    ObjectSetString(0, g_spreadIndicatorObjName, OBJPROP_TOOLTIP,
+        "Current spread: " + text + "\nBid-ask difference in points, shown at the latest bar price.");
 }
 
 //+------------------------------------------------------------------+
@@ -228,6 +332,46 @@ void PanelAccLabel(string name, int slot, int &right, int &bottom) {
     if (ly + h > bottom) bottom = (int)(ly + h);
 }
 
+string X9FieldMeaning(string field) {
+    if (field == "Status")                  return "EA state: whether new entries are currently allowed.";
+    if (field == "New York")                return "Current New York time used by the EA session clock.";
+    if (field == "Panel clock")             return "Display-only clock in the timezone chosen in the EA settings. Sessions and signals still use New York time.";
+    if (field == "Trading Frequency")       return "Active trading frequency or manual strategy selection.";
+    if (field == "Lotsizing Method")        return "Position sizing mode used for new trades.";
+    if (field == "Risk Meter")              return "Current risk setting for the active sizing mode.";
+    if (field == "Fixed Lots")              return "Fixed lot size used when manual sizing is selected.";
+    if (field == "Risk Scaling")            return "Risk percentage applied to the balance when risk scaling is selected.";
+    if (field == "Balance")                 return "Account balance in the account currency.";
+    if (field == "Equity")                  return "Account equity including floating profit and loss.";
+    if (field == "Max allowed DD")          return "Configured daily and total drawdown limits; Disabled means no limit.";
+    if (field == "Current DD (Equity)")     return "Current equity drawdown from the panel equity peak.";
+    if (field == "Open P/L")                return "Floating profit or loss on this EA's open trades.";
+    if (field == "Realized P/L")            return "Closed net profit or loss including commission and swap.";
+    if (field == "Total Trades")            return "Sum of closed trades across all strategies.";
+    if (field == "Total Win")               return "Winning percentage across all closed trades.";
+    if (field == "Total Net")               return "Realized net profit or loss for all strategies including costs.";
+    if (field == "Total Lots")              return "Sum of configured lots for enabled strategies.";
+    return "Panel value shown on the Gold X9 dashboard.";
+}
+
+string X9Tip(string field, string value) {
+    return field + ": " + X9FieldMeaning(field) + "\nCurrent: " + value;
+}
+
+string X9ColumnMeaning(string field) {
+    if (field == "#")      return "Strategy slot number in the portfolio.";
+    if (field == "Magic")  return "Broker magic number that tags the strategy's orders and deals.";
+    if (field == "Trades") return "Number of closed trades counted for the strategy.";
+    if (field == "Win")    return "Percentage of closed trades that were profitable.";
+    if (field == "Net")    return "Realized net profit or loss including commission and swap.";
+    if (field == "Lots")   return "Current lot size allocated to the strategy.";
+    return X9FieldMeaning(field);
+}
+
+string X9CellTip(string field, string strategy, string value) {
+    return field + " for " + strategy + ": " + X9ColumnMeaning(field) + "\nCurrent: " + value;
+}
+
 void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
     if (ObjectFind(0, name) < 0) {
         ObjectCreate(0, name, OBJ_BUTTON, 0, 0, 0);
@@ -246,16 +390,23 @@ void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
     ObjectSetInteger(0, name, OBJPROP_FONTSIZE, 12);
     ObjectSetInteger(0, name, OBJPROP_COLOR, CLR_TEXT_BODY);
     ObjectSetInteger(0, name, OBJPROP_BGCOLOR, CLR_PANEL_BG);
-    ObjectSetInteger(0, name, OBJPROP_BORDER_COLOR, CLR_PANEL_BORDER);
+    ObjectSetInteger(0, name, OBJPROP_BORDER_COLOR, CLR_PANEL_BG);   // flat: no visible box, just the +/- glyph
     ObjectSetString(0, name, OBJPROP_TEXT, text);
 }
 
+void ToggleX9PanelCollapsed() {
+    g_panelCollapsed = !g_panelCollapsed;
+    g_lastVisualRefreshMs = 0; // Force immediate redraw
+}
+
 void PollX9PanelButton() {
-    // Visual Tester does not reliably deliver EA OnChartEvent callbacks.
+    // Visual Tester does not reliably deliver EA OnChartEvent callbacks. In the live terminal
+    // the click event is reliable; polling there can consume a press before the queued click
+    // event arrives, toggling twice and leaving the panel expanded on the first tap.
+    if (!(bool)MQLInfoInteger(MQL_TESTER)) return;
     if (ObjectGetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE) != 0) {
         ObjectSetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE, false);
-        g_panelCollapsed = !g_panelCollapsed;
-        g_lastVisualRefreshMs = 0;
+        ToggleX9PanelCollapsed();
     }
 }
 
@@ -309,8 +460,256 @@ void X9PanelFrame(int x, int y, int w, int h) {
 }
 
 void X9PanelTitle(int x, int y, int w, string text) {
-    CreatePanelLabel(X9PFX() + "Header", x + 8, y + 8, text, 9, CLR_TEXT_BODY);
-    CreatePanelButton(X9PFX() + "PanelToggle", x + w - 29, y + 5, 22, 22, g_panelCollapsed ? "+" : "-");
+    string hdr = X9PFX() + "Header";
+    string btn = X9PFX() + "PanelToggle";
+    CreatePanelLabel(hdr, x + 8, y + 8, text, 9, CLR_TEXT_BODY);
+    ObjectSetString(0, hdr, OBJPROP_TOOLTIP,
+        "Gold X9 panel for " + _Symbol + ": live EA state, account risk and strategy results.\n"
+        "Use the minus/plus button to collapse or expand.");
+    CreatePanelButton(btn, x + w - 29, y + 5, 22, 22, g_panelCollapsed ? "+" : "-");
+    ObjectSetString(0, btn, OBJPROP_TOOLTIP, g_panelCollapsed
+        ? "Expand panel: show account metrics and the strategy grid."
+        : "Collapse panel: hide account metrics and the strategy grid.");
+}
+
+//+------------------------------------------------------------------+
+//| Panel layout helpers: grid-aligned header, risk bar, status pill  |
+//| Every dynamic object is named GoldX9_Row_<key>. Objects that were  |
+//| not drawn in the current pass are swept at the end of the pass.    |
+//+------------------------------------------------------------------+
+string g_x9Seen[];
+int    g_x9SeenN = 0;
+
+// ---- Panel clock (display only) ------------------------------------------------------------
+// nth = 1..4 for the nth Sunday of the month, -1 for the last Sunday. Returns 00:00 of that day.
+datetime X9SundayOfMonth(int year, int month, int nth) {
+    MqlDateTime d;
+    ZeroMemory(d);
+    if (nth > 0) {
+        d.year = year; d.mon = month; d.day = 1;
+        datetime first = StructToTime(d);
+        TimeToStruct(first, d);
+        int add = (7 - d.day_of_week) % 7;   // day_of_week: 0 = Sunday
+        return first + (datetime)((add + (nth - 1) * 7) * 86400);
+    }
+    d.year = (month == 12) ? year + 1 : year;
+    d.mon  = (month == 12) ? 1 : month + 1;
+    d.day  = 1;
+    datetime lastDay = StructToTime(d) - 86400;
+    TimeToStruct(lastDay, d);
+    return lastDay - (datetime)(d.day_of_week * 86400);
+}
+
+// European summer time: last Sunday of March 01:00 UTC to last Sunday of October 01:00 UTC.
+bool X9EuDstActive(datetime utc) {
+    MqlDateTime d;
+    TimeToStruct(utc, d);
+    datetime start = X9SundayOfMonth(d.year, 3, -1) + 3600;
+    datetime end   = X9SundayOfMonth(d.year, 10, -1) + 3600;
+    return (utc >= start && utc < end);
+}
+
+// Sydney summer time: first Sunday of October 02:00 AEST to first Sunday of April 03:00 AEDT (= 02:00 AEST).
+bool X9SydneyDstActive(datetime utc) {
+    datetime stdLocal = utc + 10 * 3600;
+    MqlDateTime d;
+    TimeToStruct(stdLocal, d);
+    datetime endApr   = X9SundayOfMonth(d.year, 4, 1) + 2 * 3600;
+    datetime startOct = X9SundayOfMonth(d.year, 10, 1) + 2 * 3600;
+    return (stdLocal < endApr || stdLocal >= startOct);
+}
+
+string X9PanelTzName(ENUM_PANEL_TZ tz) {
+    switch (tz) {
+        case PANEL_TZ_LAGOS:     return "Lagos";
+        case PANEL_TZ_LOCAL:     return "Local";
+        case PANEL_TZ_LONDON:    return "London";
+        case PANEL_TZ_FRANKFURT: return "Frankfurt";
+        case PANEL_TZ_DUBAI:     return "Dubai";
+        case PANEL_TZ_KOLKATA:   return "Kolkata";
+        case PANEL_TZ_SHANGHAI:  return "Shanghai";
+        case PANEL_TZ_TOKYO:     return "Tokyo";
+        case PANEL_TZ_SYDNEY:    return "Sydney";
+    }
+    return "New York";
+}
+
+// UTC offset and zone tag right now. Returns false for zones handled elsewhere (New York, Local).
+bool X9PanelZoneNow(ENUM_PANEL_TZ tz, datetime utc, int &offSec, string &tag) {
+    bool dst = false;
+    switch (tz) {
+        case PANEL_TZ_LAGOS:     offSec = 3600;  tag = "WAT, UTC+1";   return true;
+        case PANEL_TZ_DUBAI:     offSec = 14400; tag = "GST, UTC+4";   return true;
+        case PANEL_TZ_KOLKATA:   offSec = 19800; tag = "IST, UTC+5:30"; return true;
+        case PANEL_TZ_SHANGHAI:  offSec = 28800; tag = "CST, UTC+8";   return true;
+        case PANEL_TZ_TOKYO:     offSec = 32400; tag = "JST, UTC+9";   return true;
+        case PANEL_TZ_LONDON:
+            dst = X9EuDstActive(utc);
+            offSec = dst ? 3600 : 0;
+            tag = dst ? "BST, UTC+1" : "GMT, UTC+0";
+            return true;
+        case PANEL_TZ_FRANKFURT:
+            dst = X9EuDstActive(utc);
+            offSec = dst ? 7200 : 3600;
+            tag = dst ? "CEST, UTC+2" : "CET, UTC+1";
+            return true;
+        case PANEL_TZ_SYDNEY:
+            dst = X9SydneyDstActive(utc);
+            offSec = dst ? 39600 : 36000;
+            tag = dst ? "AEDT, UTC+11" : "AEST, UTC+10";
+            return true;
+    }
+    return false;
+}
+
+// Caption, time text ("HH:MM" or "clock unresolved") and tooltip for the chosen display zone.
+// New York keeps using the EA's own clock string so the default looks exactly as before.
+void X9PanelClock(string &cap, string &val, string &tip) {
+    ENUM_PANEL_TZ tz = InpPanelTimezone;
+    cap = X9PanelTzName(tz);
+    if (tz == PANEL_TZ_NY) {
+        val = GetNYTimeString();
+        int n = StringLen(val);
+        if (n > 3 && StringSubstr(val, n - 3) == " NY") val = StringSubstr(val, 0, n - 3);
+        tip = X9Tip("New York", val);
+        return;
+    }
+    if (tz == PANEL_TZ_LOCAL) {
+        val = TimeToString(TimeLocal(), TIME_MINUTES);
+        tip = X9Tip("Panel clock", "Local / PC time " + val);
+        return;
+    }
+    datetime utc = TimeGMT();
+    int off = 0;
+    string tag = "";
+    if (utc <= 0 || !X9PanelZoneNow(tz, utc, off, tag)) {
+        val = "clock unresolved";
+        tip = X9Tip("Panel clock", cap + ": " + val);
+        return;
+    }
+    val = TimeToString(utc + off, TIME_MINUTES);
+    tip = X9Tip("Panel clock", cap + " " + val + " (" + tag + ")");
+}
+
+string X9Mono() { return "Consolas"; }
+
+double g_x9Scale = 1.0;   // spacing scale: panel text size / 9 pt (the design size)
+int PanelS(int px) { return PanelDpi((int)MathRound(px * g_x9Scale)); }
+
+string X9RowName(string key) {
+    string n = X9PFX() + "Row_" + key;
+    if (g_x9SeenN >= ArraySize(g_x9Seen)) ArrayResize(g_x9Seen, g_x9SeenN + 64);
+    g_x9Seen[g_x9SeenN++] = n;
+    return n;
+}
+
+int PanelTextWidthF(string text, int fontSize, string font) {
+    uint w = 0, h = 0;
+    if (!TextSetFont(font, -fontSize * 10) || !TextGetSize(text, w, h) || w == 0)
+        return PanelDpi((int)(StringLen(text) * fontSize * 0.75));
+    return PanelDpi((int)w) + 2;
+}
+
+int PanelTextH(int fontSize) { return PanelDpi((int)MathRound(fontSize * 1.75)); }
+
+void PanelLabelAt(string key, int x, int y, string text, int fontSize, color clr,
+                  ENUM_ANCHOR_POINT anchor, string tip = "") {
+    if (text == "") return;                      // an empty OBJ_LABEL paints the word "Label"
+    string name = X9RowName(key);
+    if (ObjectFind(0, name) < 0) {
+        ObjectCreate(0, name, OBJ_LABEL, 0, 0, 0);
+        ObjectSetInteger(0, name, OBJPROP_CORNER, CORNER_LEFT_UPPER);
+        ObjectSetInteger(0, name, OBJPROP_SELECTABLE, false);
+        ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
+        ObjectSetInteger(0, name, OBJPROP_BACK, false);
+    }
+    ObjectSetString(0, name, OBJPROP_FONT, X9Mono());
+    ObjectSetInteger(0, name, OBJPROP_ANCHOR, anchor);
+    ObjectSetInteger(0, name, OBJPROP_XDISTANCE, x);
+    ObjectSetInteger(0, name, OBJPROP_YDISTANCE, y);
+    ObjectSetString(0, name, OBJPROP_TEXT, text);
+    ObjectSetInteger(0, name, OBJPROP_FONTSIZE, fontSize);
+    ObjectSetInteger(0, name, OBJPROP_COLOR, clr);
+    ObjectSetString(0, name, OBJPROP_TOOLTIP, (tip == "") ? text : tip);
+}
+
+void PanelRectAt(string key, int x, int y, int w, int h, color bg, color bdr, string tip = "\n") {
+    if (w <= 0 || h <= 0) return;
+    string name = X9RowName(key);
+    CreatePanelRect(name, x, y, w, h, bg, bdr);
+    ObjectSetString(0, name, OBJPROP_TOOLTIP, tip);   // "\n" = no hover tooltip
+}
+
+// Caption on the left edge of its cell, value on the right edge, same bottom line.
+void PanelKV(string key, int cellX, int cellW, int yBottom, string cap, string val, color valClr,
+             int capFont, int valFont, string tipField, string tipVal) {
+    string tip = X9Tip(tipField, tipVal);
+    PanelLabelAt(key + "k", cellX,         yBottom, cap, capFont, CLR_TEXT_MUTED, ANCHOR_LEFT_LOWER,  tip);
+    PanelLabelAt(key + "v", cellX + cellW, yBottom, val, valFont, valClr,         ANCHOR_RIGHT_LOWER, tip);
+}
+
+// 1234.5 -> "1,234.50"; sign=true adds "+" to positives. A value that rounds to 0.00 has no sign.
+string X9Money(double v, bool sign) {
+    bool isNeg = (v <= -0.005);
+    bool isPos = (v >=  0.005);
+    string s   = DoubleToString(MathAbs(v), 2);
+    int dot    = StringFind(s, ".");
+    string ip  = (dot >= 0) ? StringSubstr(s, 0, dot) : s;
+    string fp  = (dot >= 0) ? StringSubstr(s, dot)    : "";
+    string out = "";
+    int n = StringLen(ip);
+    for (int i = 0; i < n; i++) {
+        if (i > 0 && (n - i) % 3 == 0) out += ",";
+        out += StringSubstr(ip, i, 1);
+    }
+    return (isNeg ? "-" : ((sign && isPos) ? "+" : "")) + out + fp;
+}
+
+string X9BadgeText(string s) {
+    string d = ShortToString(183);   // middle dot
+    if (s == "Algo trading off (toolbar)")     return "ALGO OFF " + d + " toolbar";
+    if (s == "Algo trading off (EA settings)") return "ALGO OFF " + d + " EA settings";
+    if (s == "Trading disabled (account)")     return "DISABLED " + d + " account";
+    if (s == "Market closed")                  return "MARKET CLOSED";
+    if (s == "Trading active")                 return "ACTIVE";
+    return s;   // breach / news states are already upper case
+}
+
+string X9FreqShort() {
+    switch (TradeFrequency) {
+        case Extremely_Low:             return "Extremely low";
+        case Low:                       return "Low";
+        case Moderate:                  return "Moderate";
+        case High:                      return "High";
+        case Very_High:                 return "Very high";
+        case Manual_Strategy_Selection: return "Manual";
+    }
+    return EnumToString(TradeFrequency);
+}
+
+string X9LotShort() {
+    switch (Lotsizing_Method) {
+        case Manual_Lotsize:   return "Fixed lots";
+        case Tiered_Lotsizing: return "Tiered";
+        case RiskScaleFactor:  return "Risk scaling";
+    }
+    return EnumToString(Lotsizing_Method);
+}
+
+string X9RiskCap() {
+    switch (Lotsizing_Method) {
+        case Tiered_Lotsizing: return "Risk meter";
+        case RiskScaleFactor:  return "Risk scaling";
+    }
+    return "Fixed lots";
+}
+
+string X9RiskTipField() {
+    switch (Lotsizing_Method) {
+        case Tiered_Lotsizing: return "Risk Meter";
+        case RiskScaleFactor:  return "Risk Scaling";
+    }
+    return "Fixed Lots";
 }
 
 //+------------------------------------------------------------------+
@@ -329,10 +728,13 @@ void RenderInfoPanel() {
     int chartWidth = PanelPlotW();
     int chartHeight = PanelPlotH();
     if (chartWidth <= 0 || chartHeight <= 0) return;
+    double equityNow = AccountInfoDouble(ACCOUNT_EQUITY);
+    if (g_panelPeakEquity <= 0.0 || equityNow > g_panelPeakEquity) g_panelPeakEquity = equityNow;
     g_lastVisualRefreshMs = tick;
     if (restack) RestackPanelObjects();
     int x = 15, y = 15;
-    int bodyFont = (chartWidth < 500) ? 8 : 9;
+    int bodyFont = X9_PANEL_FONT_PT;
+    if (chartWidth < 500) bodyFont = MathMin(bodyFont, 8);
     int rowHeight = PanelDpi(bodyFont * 2 + 2);
 
     // Collapsed the frame is exactly the title plus the toggle; expanded it grows to the widest
@@ -407,8 +809,26 @@ void RenderInfoPanel() {
         }
     }
 
-    string statusStr = "NORMAL";
-    color statusClr = CLR_TEXT_POS;
+    double maxAllowedDD = 0.0;
+    string maxDDText = "Disabled";
+    if (MaxDailyDDPercent > 0.0 && MaxTotalDDPercent > 0.0) {
+        maxDDText = DoubleToString(MaxDailyDDPercent, 1) + "% daily / " + DoubleToString(MaxTotalDDPercent, 1) + "% total";
+        maxAllowedDD = MaxTotalDDPercent;
+    } else if (MaxTotalDDPercent > 0.0) {
+        maxDDText = DoubleToString(MaxTotalDDPercent, 1) + "%";
+        maxAllowedDD = MaxTotalDDPercent;
+    } else if (MaxDailyDDPercent > 0.0) {
+        maxDDText = DoubleToString(MaxDailyDDPercent, 1) + "%";
+        maxAllowedDD = MaxDailyDDPercent;
+    }
+    color maxDDColor = (maxAllowedDD > 0.0) ? CLR_TEXT_TITLE : CLR_TEXT_MUTED;
+    double currentDD = (g_panelPeakEquity > 0.0) ? (g_panelPeakEquity - equity) / g_panelPeakEquity * 100.0 : 0.0;
+    if (currentDD < 0.0) currentDD = 0.0;
+    color ddClr = (maxAllowedDD <= 0.0) ? CLR_TEXT_MUTED
+                : ((currentDD > maxAllowedDD * 0.66) ? CLR_TEXT_NEG : CLR_TEXT_POS);
+
+    string statusStr = GetStatusText();
+    color statusClr = (statusStr == "Trading active") ? CLR_TEXT_POS : CLR_TEXT_NEG;
 
     if (g_totalBreached)     { statusStr = "TOTAL DD BREACH"; statusClr = CLR_TEXT_NEG; }
     else if (g_dailyBreached){ statusStr = "DAILY DD BREACH"; statusClr = CLR_TEXT_NEG; }
@@ -416,140 +836,274 @@ void RenderInfoPanel() {
     else if (News_Flatten_Before && NewsGuardPreRelease()) { statusStr = "PRE-NEWS FLATTEN"; statusClr = CLR_TEXT_TITLE; }
     else if (NewsGuardBlackout())  { statusStr = "NEWS BLACKOUT"; statusClr = CLR_TEXT_TITLE; }
 
-    string rowCaps[6] = {"Status", "New York", "Balance", "Equity", "Open P/L", "Realized P/L"};
-    string rowVals[6];
-    color rowColors[6];
-    rowVals[0] = statusStr; rowColors[0] = statusClr;
-    rowVals[1] = GetNYTimeString(); rowColors[1] = CLR_TEXT_MUTED;
-    rowVals[2] = StringFormat("%s%.2f", accountCurrency, balance); rowColors[2] = CLR_TEXT_BODY;
-    rowVals[3] = StringFormat("%s%.2f", accountCurrency, equity); rowColors[3] = CLR_TEXT_BODY;
-    rowVals[4] = StringFormat("%s%.2f", accountCurrency, openPL);
-    rowColors[4] = (openPL < 0.0 || totalRealizedPL < 0.0) ? CLR_TEXT_BODY : CLR_TEXT_POS;
-    rowVals[5] = StringFormat("%s%.2f", accountCurrency, totalRealizedPL); rowColors[5] = rowColors[4];
-    int lineCount = ArraySize(rowVals);
-    for (int i = 0; i < lineCount; i++) {
-        int capW = PanelTextWidth(rowCaps[i] + "  ", bodyFont);
-        panelWidth = MathMax(panelWidth, capW + PanelTextWidth(rowVals[i], bodyFont) + 16);
-    }
 
-    // Strategy grid: one row per strategy. A narrow chart drops whole columns by priority
-    // instead of splitting every record across two lines. The Magic column stays: it is how
-    // the user tells which strategy is actually trading on the account.
-    string headings[5]   = {"#", "Magic", "Trades", "Win", "Net"};
-    bool   rightAlign[5] = {false, true, true, true, true};
-    string cells[45];
+    // ------------------------------------------------------------------
+    // Layout: status row | account grid | risk block | strategy table
+    // ------------------------------------------------------------------
+    g_x9SeenN = 0;
+    g_x9Scale = bodyFont / 9.0;
+    color  clrRule  = CLR_RULE;
+    color  clrTrack = CLR_TRACK;
+    color  clrCell  = CLR_TEXT_CELL;
+    int    capFont  = bodyFont;
+    int    valFont  = bodyFont;
+    int    padX     = PanelS(12);
+    int    pad      = PanelDpi(8);
+    int    colGap   = PanelS(20);
+    int    kvGap    = PanelS(8);
+    int    rowH     = PanelDpi(20);   // fixed row pitch: vertical rhythm does not shrink with the font
+    int    thV      = PanelTextH(valFont);
+    string dotStr   = ShortToString(183);
+    int    headH    = 33;   // header band (32) + hairline (1), drawn by X9PanelFrame
+
+    // ---- status badge colours (red = off/breach, amber = warning, green = active)
+    int   bi  = (statusClr == CLR_TEXT_POS) ? 2 : ((statusClr == CLR_TEXT_TITLE) ? 1 : 0);
+    color bBg = CLR_BADGE_BG[bi], bTx = CLR_BADGE_TX[bi], bBd = CLR_BADGE_BD[bi];
+    string badgeText = X9BadgeText(statusStr);
+
+    // ---- session clock (value is amber only while the clock is unresolved)
+    string sessK = "", nyVal = "", sessTip = "";
+    X9PanelClock(sessK, nyVal, sessTip);
+    string sessV   = dotStr + " " + nyVal;
+    color  sessClr = (StringFind(nyVal, "unresolved") >= 0) ? CLR_TEXT_TITLE : CLR_TEXT_MUTED;
+
+    // ---- account grid (row-major: Balance | Open P/L, Equity | Realized P/L)
+    color openClr = (openPL > 0.005) ? CLR_TEXT_POS : ((openPL < -0.005) ? CLR_TEXT_NEG : CLR_TEXT_BODY);
+    color realClr = (totalRealizedPL > 0.005) ? CLR_TEXT_POS : ((totalRealizedPL < -0.005) ? CLR_TEXT_NEG : CLR_TEXT_BODY);
+    string acK[4], acV[4], acTipField[4], acTipVal[4];
+    color  acC[4];
+    acK[0] = "Balance";      acV[0] = X9Money(balance, false);         acC[0] = CLR_TEXT_BODY; acTipField[0] = "Balance";
+    acK[1] = "Open P/L";     acV[1] = X9Money(openPL, true);           acC[1] = openClr;       acTipField[1] = "Open P/L";
+    acK[2] = "Equity";       acV[2] = X9Money(equity, false);          acC[2] = CLR_TEXT_BODY; acTipField[2] = "Equity";
+    acK[3] = "Realized P/L"; acV[3] = X9Money(totalRealizedPL, true);  acC[3] = realClr;       acTipField[3] = "Realized P/L";
+    for (int i = 0; i < 4; i++) acTipVal[i] = accountCurrency + " " + acV[i];
+
+    // ---- risk block
+    bool   tiered   = (Lotsizing_Method == Tiered_Lotsizing);
+    string rkCap    = X9RiskCap();
+    string rkVal    = RiskRowValue();
+    double rkPct    = MathMax(0.0, MathMin(100.0, TieredLotEff));
+    string maxDDShort = maxDDText;
+    if (MaxDailyDDPercent > 0.0 && MaxTotalDDPercent > 0.0)
+        maxDDShort = DoubleToString(MaxDailyDDPercent, 1) + "% / " + DoubleToString(MaxTotalDDPercent, 1) + "%";
+    string gK[4], gV[4], gTipField[4], gTipVal[4];
+    color  gC[4];
+    gK[0] = "Max allowed DD"; gV[0] = maxDDShort;                              gC[0] = maxDDColor;
+    gTipField[0] = "Max allowed DD"; gTipVal[0] = maxDDText;
+    gK[1] = "Current DD";     gV[1] = DoubleToString(currentDD, 1) + "%";      gC[1] = (maxAllowedDD <= 0.0) ? CLR_TEXT_BODY : ddClr;
+    gTipField[1] = "Current DD (Equity)"; gTipVal[1] = gV[1];
+    gK[2] = "Frequency";      gV[2] = X9FreqShort();                           gC[2] = CLR_TEXT_BODY;
+    gTipField[2] = "Trading Frequency"; gTipVal[2] = TradeFrequencyLabel();
+    gK[3] = "Lot sizing";     gV[3] = X9LotShort();                            gC[3] = CLR_TEXT_BODY;
+    gTipField[3] = "Lotsizing Method"; gTipVal[3] = LotsizingMethodLabel();
+
+    // ---- strategy table data
+    string headings[6] = {"#", "Magic", "Trades", "Win", "Net", "Lots"};
+    string cells[54];
+    string totalCells[6];
+    int    totalTrades = 0, totalWins = 0;
+    double totalPL = 0.0, totalLots = 0.0;
     for (int i = 0; i < 9; i++) {
-        bool traded = (stratTrades[i] > 0);
-        cells[i * 5 + 0] = "S" + IntegerToString(i + 1);
-        cells[i * 5 + 1] = IntegerToString(InpMagic + i + 1);
-        cells[i * 5 + 2] = IntegerToString(stratTrades[i]);
-        cells[i * 5 + 3] = traded ? StringFormat("%.0f%%", (double)stratWins[i] / stratTrades[i] * 100.0) : "-";
-        cells[i * 5 + 4] = traded ? StringFormat("%s%.2f", accountCurrency, stratPL[i]) : "-";
+        bool traded  = (stratTrades[i] > 0);
+        bool enabled = StratEnabled[i];
+        totalTrades += stratTrades[i];
+        totalWins   += stratWins[i];
+        totalPL     += stratPL[i];
+        if (enabled) totalLots += StrategyLots[i];
+        cells[i * 6 + 0] = "S" + IntegerToString(i + 1);
+        cells[i * 6 + 1] = IntegerToString(InpMagic + i + 1);
+        cells[i * 6 + 2] = IntegerToString(stratTrades[i]);
+        cells[i * 6 + 3] = traded ? StringFormat("%.0f%%", (double)stratWins[i] / stratTrades[i] * 100.0) : "-";
+        cells[i * 6 + 4] = traded ? X9Money(stratPL[i], false) : "-";
+        cells[i * 6 + 5] = enabled ? DoubleToString(StrategyLots[i], 2) : "-";
     }
-    int columnWidths[5] = {0};
-    for (int c = 0; c < 5; c++) columnWidths[c] = PanelTextWidth(headings[c], bodyFont);
-    for (int i = 0; i < 9; i++)
-        for (int c = 0; c < 5; c++)
-            columnWidths[c] = MathMax(columnWidths[c], PanelTextWidth(cells[i * 5 + c], bodyFont));
+    totalCells[0] = "Total";
+    totalCells[1] = "";
+    totalCells[2] = IntegerToString(totalTrades);
+    totalCells[3] = (totalTrades > 0) ? StringFormat("%.0f%%", (double)totalWins / totalTrades * 100.0) : "-";
+    totalCells[4] = X9Money(totalPL, false);
+    totalCells[5] = DoubleToString(totalLots, 2);
 
-    // Drop order: Magic, Trades, Win, index. Net P/L and the index survive last.
-    int dropOrder[5] = {1, 2, 3, 0, 4};
-    bool dropped[5];
+    int columnWidths[6];
+    for (int c = 0; c < 6; c++) columnWidths[c] = PanelTextWidthF(headings[c], capFont, X9Mono());
+    for (int i = 0; i < 9; i++)
+        for (int c = 0; c < 6; c++)
+            columnWidths[c] = MathMax(columnWidths[c], PanelTextWidthF(cells[i * 6 + c], valFont, X9Mono()));
+    for (int c = 0; c < 6; c++)
+        columnWidths[c] = MathMax(columnWidths[c], PanelTextWidthF(totalCells[c], valFont, X9Mono()));
+
+    // Narrow chart: drop whole columns by priority (Magic, Win, Trades, Lots, #, Net)
+    int dropOrder[6] = {1, 3, 2, 5, 0, 4};
+    bool dropped[6];
     ArrayInitialize(dropped, false);
     int tableWidth = 0, visibleColumns = 0;
-    for (int pass = 0; pass < 5; pass++) {
+    for (int pass = 0; pass < 6; pass++) {
         tableWidth = 0; visibleColumns = 0;
-        for (int c = 0; c < 5; c++) if (!dropped[c]) { tableWidth += columnWidths[c]; visibleColumns++; }
+        for (int c = 0; c < 6; c++) if (!dropped[c]) { tableWidth += columnWidths[c]; visibleColumns++; }
         tableWidth += (visibleColumns - 1) * 10;
-        if (tableWidth <= chartWidth - 2 * x - 16 || visibleColumns <= 3) break;
+        if (tableWidth <= chartWidth - 2 * x - 2 * padX || visibleColumns <= 3) break;
         int victim = dropOrder[pass];
         if (!dropped[victim]) dropped[victim] = true;
     }
-    panelWidth = MathMax(panelWidth, tableWidth + 16);
 
-    panelWidth = MathMax(panelWidth, titleWidth);
+    // ---- panel width: the widest block decides, never below the 380 px design width
+    int kvNeed = 0;
+    for (int i = 0; i < 4; i++) {
+        kvNeed = MathMax(kvNeed, PanelTextWidthF(acK[i], capFont, X9Mono()) + kvGap + PanelTextWidthF(acV[i], valFont, X9Mono()));
+        kvNeed = MathMax(kvNeed, PanelTextWidthF(gK[i],  capFont, X9Mono()) + kvGap + PanelTextWidthF(gV[i],  valFont, X9Mono()));
+    }
+    int badgeW  = PanelTextWidthF(badgeText, capFont, X9Mono()) + PanelS(16);
+    int sessVW  = PanelTextWidthF(sessV, valFont, X9Mono());
+    int sessKW  = PanelTextWidthF(sessK, valFont, X9Mono());
+    int widthA  = 2 * padX + badgeW + PanelS(16) + sessKW + PanelS(6) + sessVW;
+    int widthKV = 2 * padX + 2 * kvNeed + colGap;
+    int widthRk = 2 * padX + PanelTextWidthF(rkCap, capFont, X9Mono()) + kvGap + PanelTextWidthF(rkVal, valFont, X9Mono());
+    int hdrRight = 0, hdrBottom = 0;
+    PanelAccLabel(X9PFX() + "Header", 0, hdrRight, hdrBottom);
+    panelWidth = MathMax(titleWidth, PanelS(380));
+    panelWidth = MathMax(panelWidth, MathMax(widthA, MathMax(widthKV, widthRk)));
+    panelWidth = MathMax(panelWidth, tableWidth + 2 * padX);
+    if (hdrRight > 0) panelWidth = MathMax(panelWidth, (hdrRight - x) + 8 + 29 + 8);
     if (panelWidth > chartWidth - 2 * x) panelWidth = chartWidth - 2 * x;
-    int gridGap = 10;
-    int panelHeight = 40 + lineCount * rowHeight + gridGap + 10 * rowHeight + 8;
+
+    // ---- section heights (computed first so the frame is created before any row object)
+    int secA = PanelDpi(36);
+    int secB = 2 * pad + 2 * rowH;
+    int secC = tiered ? (pad + rowH + PanelDpi(2) + PanelDpi(4) + PanelDpi(8) + 2 * rowH + pad)
+                      : (pad + rowH + PanelDpi(4) + 2 * rowH + pad);
+    int tableH = rowH + 1 + PanelDpi(2) + 9 * rowH + PanelDpi(2) + 1 + PanelDpi(2) + rowH + PanelDpi(8);
+    int panelHeight = headH + secA + secB + secC + tableH;
+
     X9PanelFrame(x, y, panelWidth, panelHeight);
     X9PanelTitle(x, y, panelWidth, headerText);
-    int currY = y + 40;
-    int row = 0;
-    for (int i = 0; i < lineCount; i++) {
-        int capW = PanelTextWidth(rowCaps[i] + "  ", bodyFont);
-        CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), x + 8, currY, rowCaps[i], bodyFont, CLR_TEXT_MUTED);
-        string vname = X9PFX() + "Row_" + IntegerToString(row++);
-        CreatePanelLabel(vname, x + 8 + capW, currY, rowVals[i], bodyFont, rowColors[i]);
-        ObjectSetString(0, vname, OBJPROP_TOOLTIP, rowCaps[i] + " " + rowVals[i]);
-        currY += rowHeight;
-    }
 
-    // Fit the frame to what the account lines actually paint. PanelTextWidth under-reports on a
-    // scaled display, so the drawn label extents decide the outer width and height. The grid is
-    // laid out afterwards against that finished width.
-    int fitRight = 0, fitBottom = 0, hdrRight = 0, hdrBottom = 0;
-    PanelAccLabel(X9PFX() + "Header", 0, hdrRight, hdrBottom);
-    for (int i = 0; i < row; i++) PanelAccLabel(X9PFX() + "Row_" + IntegerToString(i), i + 1, fitRight, fitBottom);
-    if (fitRight > 0 && fitBottom > 0) {
-        panelWidth  = MathMax(panelWidth,  (fitRight - x) + 8);
-        panelWidth  = MathMax(panelWidth,  (hdrRight - x) + 8 + 29 + 8);
-        panelHeight = MathMax(panelHeight, (fitBottom - y) + 8);
-        if (panelWidth > chartWidth - 2 * x) panelWidth = chartWidth - 2 * x;
-        X9PanelFrame(x, y, panelWidth, panelHeight);
-        X9PanelTitle(x, y, panelWidth, headerText);
-    }
+    int innerW = panelWidth - 2 * padX;
+    int cellW  = (innerW - colGap) / 2;
+    int leftX  = x + padX;
+    int rightX = x + padX + cellW + colGap;
+    int edgeR  = x + panelWidth - padX;
 
-    // Grid: quiet header and neutral activity columns keep strategy identity and Net P/L
-    // as the two strongest scan targets. Columns stretch to the panel's inner right edge.
-    int visCol[5], colLeft[5], visible = 0;
-    for (int c = 0; c < 5; c++) {
+    // ---- A: status badge (left) and session clock (right)
+    int secTop = y + headH;
+    int badgeH = PanelDpi(20);
+    int badgeY = secTop + (secA - badgeH) / 2;
+    PanelRectAt("badge", leftX, badgeY, badgeW, badgeH, bBg, bBd, X9Tip("Status", statusStr));
+    PanelLabelAt("badgeT", leftX + badgeW / 2, badgeY + badgeH / 2, badgeText, capFont, bTx, ANCHOR_CENTER, X9Tip("Status", statusStr));
+    int sessYb = secTop + (secA + thV) / 2;
+    PanelLabelAt("sessV", edgeR, sessYb, sessV, valFont, sessClr, ANCHOR_RIGHT_LOWER, sessTip);
+    PanelLabelAt("sessK", edgeR - sessVW - PanelS(6), sessYb, sessK, valFont, CLR_TEXT_BODY, ANCHOR_RIGHT_LOWER, sessTip);
+    PanelRectAt("ruleA", x + 1, secTop + secA - 1, panelWidth - 2, 1, clrRule, clrRule);
+
+    // ---- B: account grid
+    int topB = secTop + secA;
+    for (int r = 0; r < 2; r++) {
+        int yb = topB + pad + r * rowH + rowH - PanelDpi(2);
+        int li = r * 2, ri = r * 2 + 1;
+        PanelKV("a" + IntegerToString(li), leftX,  cellW, yb, acK[li], acV[li], acC[li], capFont, valFont, acTipField[li], acTipVal[li]);
+        PanelKV("a" + IntegerToString(ri), rightX, cellW, yb, acK[ri], acV[ri], acC[ri], capFont, valFont, acTipField[ri], acTipVal[ri]);
+    }
+    PanelRectAt("ruleB", x + 1, topB + secB - 1, panelWidth - 2, 1, clrRule, clrRule);
+
+    // ---- C: risk row, bar (tiered sizing only), drawdown / settings grid
+    int topC   = topB + secB;
+    int rkTop  = topC + pad;
+    int rkYb   = rkTop + rowH - PanelDpi(2);
+    PanelKV("rk", leftX, innerW, rkYb, rkCap, rkVal, CLR_TEXT_BODY, capFont, valFont, X9RiskTipField(), rkVal);
+    int gridTop;
+    if (tiered) {
+        int barY = rkTop + rowH + PanelDpi(2);
+        int barH = PanelDpi(4);
+        string barTip = X9Tip("Risk Meter", rkVal);
+        PanelRectAt("rbT", leftX, barY, innerW, barH, clrTrack, clrTrack, barTip);
+        int fillW = (int)MathRound(innerW * rkPct / 100.0);
+        PanelRectAt("rbF", leftX, barY, fillW, barH, CLR_TEXT_POS, CLR_TEXT_POS, barTip);
+        gridTop = barY + barH + PanelDpi(8);
+    } else {
+        gridTop = rkTop + rowH + PanelDpi(4);
+    }
+    for (int r = 0; r < 2; r++) {
+        int yb = gridTop + r * rowH + rowH - PanelDpi(2);
+        int li = r * 2, ri = r * 2 + 1;
+        PanelKV("g" + IntegerToString(li), leftX,  cellW, yb, gK[li], gV[li], gC[li], capFont, valFont, gTipField[li], gTipVal[li]);
+        PanelKV("g" + IntegerToString(ri), rightX, cellW, yb, gK[ri], gV[ri], gC[ri], capFont, valFont, gTipField[ri], gTipVal[ri]);
+    }
+    PanelRectAt("ruleC", x + 1, topC + secC - 1, panelWidth - 2, 1, clrRule, clrRule);
+
+    // ---- D: strategy table. Columns spread evenly, first column left, the rest right-aligned.
+    int visCol[6], colLeft[6], visible = 0;
+    for (int c = 0; c < 6; c++) {
         if (dropped[c]) continue;
         visCol[visible++] = c;
     }
-    // Two groups. Identity (strategy + magic) hugs the left edge, the metric block
-    // (trades, win%, net) hugs the right edge, and the slack collapses into one gutter
-    // between them. A row then reads as a single record instead of four scattered pieces.
+    int visibleSumW = 0;
+    for (int k = 0; k < visible; k++) visibleSumW += columnWidths[visCol[k]];
     int gapPx = 10;
-    int idCount = 0, mCount = 0, idWidth = 0, mWidth = 0;
+    if (visible > 1) gapPx = MathMax(10, (innerW - visibleSumW) / (visible - 1));
+    int cursor = leftX;
     for (int k = 0; k < visible; k++) {
-        int c = visCol[k];
-        if (c <= 1) { idCount++; idWidth += columnWidths[c]; }
-        else        { mCount++;  mWidth  += columnWidths[c]; }
-    }
-    int rightEdge = x + panelWidth - 8;
-    int metricLeft = rightEdge - mWidth - (mCount - 1) * gapPx;
-    int idEnd = x + 8 + idWidth + (idCount > 0 ? (idCount - 1) * gapPx : 0);
-    int gutter = MathMax(gapPx, metricLeft - idEnd);
-    int cursor = x + 8;
-    for (int k = 0; k < visible; k++) {
-        int c = visCol[k];
-        if (c > 1 && (k == 0 || visCol[k - 1] <= 1)) cursor = idEnd + gutter;
         colLeft[k] = cursor;
-        cursor += columnWidths[c] + gapPx;
+        cursor += columnWidths[visCol[k]] + gapPx;
     }
-    currY += gridGap;
+    if (visible > 0) colLeft[visible - 1] = edgeR - columnWidths[visCol[visible - 1]];
+
+    int tblTop = topC + secC;
+    int hdrYb  = tblTop + rowH - PanelDpi(2);
     for (int k = 0; k < visible; k++) {
         int c = visCol[k];
-        int hw = PanelTextWidth(headings[c], bodyFont);
-        int hx = (c == 0 || !rightAlign[c]) ? colLeft[k] : colLeft[k] + columnWidths[c] - hw;
-        CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), hx, currY, headings[c], bodyFont, CLR_TEXT_TITLE);
+        int ax = (c == 0) ? colLeft[k] : colLeft[k] + columnWidths[c];
+        PanelLabelAt("h" + IntegerToString(c), ax, hdrYb, headings[c], capFont, CLR_TEXT_TITLE,
+                     (c == 0) ? ANCHOR_LEFT_LOWER : ANCHOR_RIGHT_LOWER,
+                     headings[c] + ": " + X9ColumnMeaning(headings[c]));
     }
-    currY += rowHeight;
+    PanelRectAt("ruleH", x + 1, tblTop + rowH, panelWidth - 2, 1, clrRule, clrRule);
+
+    int rowsTop = tblTop + rowH + 1 + PanelDpi(2);
     for (int i = 0; i < 9; i++) {
-        bool active = (stratTrades[i] > 0);
-        color netClr = !active ? CLR_TEXT_MUTED
-                      : (stratPL[i] > 0.0 ? CLR_TEXT_POS : (stratPL[i] < 0.0 ? CLR_TEXT_NEG : CLR_TEXT_BODY));
+        bool traded = (stratTrades[i] > 0);
+        color netClr = !traded ? CLR_TEXT_MUTED
+                     : (stratPL[i] > 0.0 ? CLR_TEXT_POS : (stratPL[i] < 0.0 ? CLR_TEXT_NEG : CLR_TEXT_BODY));
+        string stratName = "Strategy " + cells[i * 6 + 0] + " (Magic " + cells[i * 6 + 1] + ")";
+        int yb = rowsTop + i * rowH + rowH - PanelDpi(2);
         for (int k = 0; k < visible; k++) {
             int c = visCol[k];
-            int index = i * 5 + c;
-            int cw = PanelTextWidth(cells[index], bodyFont);
-            int px = (c == 0 || !rightAlign[c]) ? colLeft[k] : colLeft[k] + columnWidths[c] - cw;
-            color cellClr = (c == 0) ? CLR_TEXT_BODY : ((c == 4) ? netClr : (active ? CLR_TEXT_BODY : CLR_TEXT_MUTED));
-            CreatePanelLabel(X9PFX() + "Row_" + IntegerToString(row++), px, currY, cells[index], bodyFont, cellClr);
+            string txt = cells[i * 6 + c];
+            color cellClr = (c == 4) ? netClr : ((txt == "-") ? CLR_TEXT_MUTED : clrCell);
+            int ax = (c == 0) ? colLeft[k] : colLeft[k] + columnWidths[c];
+            PanelLabelAt("c" + IntegerToString(i) + "_" + IntegerToString(c), ax, yb, txt, valFont, cellClr,
+                         (c == 0) ? ANCHOR_LEFT_LOWER : ANCHOR_RIGHT_LOWER,
+                         X9CellTip(headings[c], stratName, txt));
         }
-        currY += rowHeight;
     }
-    for (int i = row; i < 64; i++) ObjectDelete(0, X9PFX() + "Row_" + IntegerToString(i));
+
+    int totRuleY = rowsTop + 9 * rowH + PanelDpi(2);
+    PanelRectAt("ruleT", x + 1, totRuleY, panelWidth - 2, 1, clrRule, clrRule);
+    int totYb = totRuleY + 1 + PanelDpi(2) + rowH - PanelDpi(2);
+    color totalNetClr = (totalPL > 0.0) ? CLR_TEXT_POS : (totalPL < 0.0 ? CLR_TEXT_NEG : CLR_TEXT_BODY);
+    for (int k = 0; k < visible; k++) {
+        int c = visCol[k];
+        if (totalCells[c] == "") continue;   // Magic column stays blank on the Total row
+        int ax = (c == 0) ? colLeft[k] : colLeft[k] + columnWidths[c];
+        string tip = (c == 0) ? "Total: Aggregated metrics for all nine strategies."
+                   : (c == 2) ? X9Tip("Total Trades", totalCells[c])
+                   : (c == 3) ? X9Tip("Total Win", totalCells[c])
+                   : (c == 4) ? X9Tip("Total Net", totalCells[c])
+                   :            X9Tip("Total Lots", totalCells[c]);
+        PanelLabelAt("t" + IntegerToString(c), ax, totYb, totalCells[c], valFont,
+                     (c == 4) ? totalNetClr : clrCell,
+                     (c == 0) ? ANCHOR_LEFT_LOWER : ANCHOR_RIGHT_LOWER, tip);
+    }
+
+    // Sweep: remove every old Row_ object that this pass did not draw (previous layout, dropped
+    // columns, the bar when sizing is not tiered), plus the retired "Rule" object.
+    ObjectDelete(0, X9PFX() + "Rule");
+    string pfxRow = X9PFX() + "Row_";
+    for (int oi = ObjectsTotal(0, 0, -1) - 1; oi >= 0; oi--) {
+        string objName = ObjectName(0, oi, 0, -1);
+        if (StringFind(objName, pfxRow) != 0) continue;
+        bool keep = false;
+        for (int s = 0; s < g_x9SeenN; s++) if (g_x9Seen[s] == objName) { keep = true; break; }
+        if (!keep) ObjectDelete(0, objName);
+    }
     ChartRedraw(0);
 }
 
@@ -573,13 +1127,18 @@ void DeleteInfoPanel() {
 void ProcessVisualChartEvent(const int id, const long& lparam, const double& dparam, const string& sparam) {
     if (id == CHARTEVENT_OBJECT_CLICK) {
         if (sparam == X9PFX() + "PanelToggle") {
-            ObjectSetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE, false);
-            g_panelCollapsed = !g_panelCollapsed;
-            g_lastVisualRefreshMs = 0; // Force immediate redraw
+            // Only a still-pending press toggles here; the Visual Tester poll may have
+            // already consumed it and cleared the button state.
+            if (ObjectGetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE) != 0) {
+                ObjectSetInteger(0, X9PFX() + "PanelToggle", OBJPROP_STATE, false);
+                ToggleX9PanelCollapsed();
+            }
+            g_lastVisualRefreshMs = 0;
             RenderInfoPanel();
         }
     } else if (id == CHARTEVENT_CHART_CHANGE) {
         DrawGradientBackground();
+        if (ShowSpreadIndicator) UpdateSpreadIndicator();
         g_lastVisualRefreshMs = 0;
         RenderInfoPanel();
     } else if (id == CHARTEVENT_OBJECT_CREATE) {

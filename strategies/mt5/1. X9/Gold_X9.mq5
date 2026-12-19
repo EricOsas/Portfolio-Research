@@ -1,12 +1,12 @@
 //+------------------------------------------------------------------+
-//|                                                   Gold_X9_v6_3.mq5|
+//|                                                        Gold_X9.mq5|
 //|        Copyright 2026-2027, Osamwonyi Eric (@You_FoundEric)      |
 //|                                      https://x.com/You_FoundEric |
 //+------------------------------------------------------------------+
 #property copyright   "Copyright 2026-2027, Osamwonyi Eric (@You_FoundEric)"
 #property link        "https://x.com/You_FoundEric"
-#property version     "6.30"
-#property description "Gold X9 v6.3 - Institutional Multi-Strategy Portfolio Expert Advisor"
+#property version     "6.40"
+#property description "Gold X9 v6.4 - Institutional Multi-Strategy Portfolio Expert Advisor"
 #property strict
 
 //--- Lot sizing
@@ -152,6 +152,7 @@ input group " "
 input group "7 - Chart Display"
 input bool  ShowInfoPanel    = true;                      // Show collapsible X9 information panel (live / visual test)
 input bool  ShowGradientBg   = true;                      // Show Navy chart gradient (live / visual test)
+input bool  ShowSpreadIndicator = true;                  // Show the spread indicator on the chart
 input color GradientEndColor = C'18,42,76';               // Gradient colour - Navy by default
 
 input group " "
@@ -176,9 +177,20 @@ int OnInit() {
    SymInitOk = false;
    if(!X9AccountSupported())
    {
-      Print("X9_INIT_FAIL: use a retail hedging account; multi-strategy positions cannot be isolated on netting. "
-            "Existing inventory, recovery state and broker protection are retained.");
-      return INIT_FAILED;
+      // Terminal start: account info is not synchronized yet, so ACCOUNT_MARGIN_MODE still reads 0
+      // (netting) even on a hedging account. Wait for real account data before refusing to run.
+      if(!MQLInfoInteger(MQL_TESTER) && !X9AccountInfoReady())
+         for(int wait=0; wait<80 && !X9AccountSupported() && !X9AccountInfoReady(); wait++) Sleep(250);
+      if(!X9AccountSupported())
+      {
+         PrintFormat("X9_INIT_FAIL: use a retail hedging account; multi-strategy positions cannot be isolated on netting. "
+                     "mode=%d expected=%d infoReady=%d connected=%d login=%I64d. "
+                     "Existing inventory, recovery state and broker protection are retained.",
+                     (int)AccountInfoInteger(ACCOUNT_MARGIN_MODE), (int)ACCOUNT_MARGIN_MODE_RETAIL_HEDGING,
+                     (int)X9AccountInfoReady(), (int)TerminalInfoInteger(TERMINAL_CONNECTED),
+                     AccountInfoInteger(ACCOUNT_LOGIN));
+         return INIT_FAILED;
+      }
    }
    int clockInit = ClkInit();
    if (clockInit != INIT_SUCCEEDED) return clockInit;
@@ -294,8 +306,9 @@ int OnInit() {
    if(!EventSetTimer(1))return INIT_FAILED;
    SymInitOk = true;
    DrawGradientBackground();
+   if (ShowSpreadIndicator) UpdateSpreadIndicator();
    RenderInfoPanel();
-   PrintFormat("[INIT] Gold X9 v6.3 initialized. BaseMagic=%d, Sym=%s, LotMode=%d, TieredLotEff=%.1f, DDTierDivisor=%.2f, PipFactor=%.5f",
+   PrintFormat("[INIT] Gold X9 v6.4 initialized. BaseMagic=%d, Sym=%s, LotMode=%d, TieredLotEff=%.1f, DDTierDivisor=%.2f, PipFactor=%.5f",
                InpMagic, TradeSym, (int)Lotsizing_Method, TieredLotEff, DDTierDivisor, PipFactor);
    return INIT_SUCCEEDED;
 }
@@ -310,6 +323,7 @@ void OnTick() {
       ActivateStrategyContext(i);
       RunStrategyTick(i);
    }
+   if (ShowSpreadIndicator) UpdateSpreadIndicator();
 }
 
 void OnTimer() {
@@ -319,6 +333,7 @@ void OnTimer() {
    EvaluateDrawdownControls();
    X9RestoreCancelledPendingOrders();
    DrawGradientBackground();
+   if (ShowSpreadIndicator) UpdateSpreadIndicator();
    RenderInfoPanel();
 }
 
@@ -331,7 +346,7 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
 }
 
 void ExportDealLedger() {
-   int file = FileOpen("Gold_X9_v6_3_Deals.csv", FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ",");
+   int file = FileOpen("Gold_X9_Deals.csv", FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ",");
    if (file == INVALID_HANDLE || !HistorySelect(0, TimeCurrent() + 86400)) {
       if (file != INVALID_HANDLE) FileClose(file);
       return;
@@ -368,7 +383,8 @@ void OnDeinit(const int reason) {
    }
    ExportDealLedger();
    DeleteGradientBackground();
+   ObjectDelete(0, g_spreadIndicatorObjName);
    DeleteInfoPanel();
-   PrintFormat("[DEINIT] Gold X9 v6.3 exiting, reason=%d", reason);
+   PrintFormat("[DEINIT] Gold X9 v6.4 exiting, reason=%d", reason);
    if(StrategyLease!=INVALID_HANDLE){FileClose(StrategyLease);StrategyLease=INVALID_HANDLE;}
 }

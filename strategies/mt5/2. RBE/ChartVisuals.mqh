@@ -117,17 +117,17 @@ void RBEVisualTrade(string tag,const RBEViewTrade &t,datetime now,double level)
     string origin=t.actual ? "Broker execution" : "Synthetic chart touch (no broker order)";
     string entry=DoubleToString(t.entry,_Digits),limit=DoubleToString(level,_Digits);
     string anchor=TimeToString(t.fillTime,TIME_MINUTES);
-    RBETip(tag+"_ENTRY",origin+" | "+side+" entry "+entry+" at "+anchor+
-           " | range "+(t.buy ? "high " : "low ")+limit);
-    RBETip(tag+"_SL",origin+" | "+side+" initial stop "+DoubleToString(t.initialSL,_Digits)+
+    RBETip(tag+"_ENTRY",RBEFieldTip("Entry line",origin+" | "+side+" entry "+entry+" at "+anchor+
+           " | range "+(t.buy ? "high " : "low ")+limit));
+    RBETip(tag+"_SL",RBEFieldTip("Stop-loss zone",origin+" | "+side+" initial stop "+DoubleToString(t.initialSL,_Digits)+
            (t.resolved && result<=0 ? " | loss area ends at actual exit "+DoubleToString(t.exitPrice,_Digits)
-                                   : " | projected risk area from entry "+entry));
+                                   : " | projected risk area from entry "+entry)));
     if(t.resolved && result>0) RBEBox(tag+"_TP",t.fillTime,right,t.entry,t.exitPrice,C'22,55,120',false);
     else ObjectDelete(0,tag+"_TP");
-    if(t.resolved && result>0) RBETip(tag+"_TP",origin+" | "+side+" profit area | entry "+entry+
-                                       " | exit "+DoubleToString(t.exitPrice,_Digits));
+    if(t.resolved && result>0) RBETip(tag+"_TP",RBEFieldTip("Take-profit zone",origin+" | "+side+" profit area | entry "+entry+
+                                       " | exit "+DoubleToString(t.exitPrice,_Digits)));
     if(t.trailing) HLine(tag+"_TRAIL",t.stop,C'162,138,88',STYLE_DOT,1,t.trailTime,right);
-    if(t.trailing) RBETip(tag+"_TRAIL",origin+" | latest trailing stop "+DoubleToString(t.stop,_Digits));
+    if(t.trailing) RBETip(tag+"_TRAIL",RBEFieldTip("Trailing stop line",origin+" | latest trailing stop "+DoubleToString(t.stop,_Digits)));
     string marker=tag+"_FILL";
     if(ObjectFind(0,marker)<0)
     {
@@ -141,9 +141,9 @@ void RBEVisualTrade(string tag,const RBEViewTrade &t,datetime now,double level)
     {
         ObjectSetInteger(0,marker,OBJPROP_COLOR,markerColor);
     }
-    RBETip(marker,origin+" | "+side+" at "+entry+" on "+anchor+
+    RBETip(marker,RBEFieldTip("Fill marker",origin+" | "+side+" at "+entry+" on "+anchor+
            " | range "+(t.buy ? "high " : "low ")+limit+
-           " | difference "+DoubleToString(t.entry-level,_Digits));
+           " | difference "+DoubleToString(t.entry-level,_Digits)));
 }
 void RBERender(datetime now)
 {
@@ -155,28 +155,28 @@ void RBERender(datetime now)
         if(g_view[slot].high<=g_view[slot].low) continue;
         datetime right=g_view[slot].locked ? g_view[slot].lock+59 : RBEAnchorBarEnd(now);
         RBEBox(keep[slot]+"BOX",g_view[slot].open,right,g_view[slot].high,g_view[slot].low,Range_Color);
-        RBETip(keep[slot]+"BOX","NY range "+TimeToString(ServerToNewYork(g_view[slot].open),TIME_MINUTES)+
+        RBETip(keep[slot]+"BOX",RBEFieldTip("Range box","NY range "+TimeToString(ServerToNewYork(g_view[slot].open),TIME_MINUTES)+
                " to "+TimeToString(ServerToNewYork(g_view[slot].lock),TIME_MINUTES)+
                " | broker "+TimeToString(g_view[slot].open,TIME_MINUTES)+
                " to "+TimeToString(g_view[slot].lock,TIME_MINUTES)+" | high "+DoubleToString(g_view[slot].high,_Digits)+
-               " | low "+DoubleToString(g_view[slot].low,_Digits));
+               " | low "+DoubleToString(g_view[slot].low,_Digits)));
         bool expired=now>=g_view[slot].cutoff;
         if(Max_Buy>0 && (!expired || g_view[slot].buy.filled))
         {
             HLine(keep[slot]+"HI",g_view[slot].high,C'214,218,224',g_view[slot].buy.filled ? STYLE_SOLID : STYLE_DASH,1,
                   RBEBarStart(g_view[slot].highTime),g_view[slot].buy.filled ? (datetime)((long)g_view[slot].buy.fillTime/60*60+59) : RBEBarStart(now)+2*PeriodSeconds()-1);
-            RBETip(keep[slot]+"HI","Buy-side range high "+DoubleToString(g_view[slot].high,_Digits)+
+            RBETip(keep[slot]+"HI",RBEFieldTip("Buy trigger line","Buy-side range high "+DoubleToString(g_view[slot].high,_Digits)+
                    (g_view[slot].buy.filled ? " | first touch "+TimeToString(g_view[slot].buy.fillTime,TIME_MINUTES)
-                                            : " | not touched in replay"));
+                                            : " | not touched in replay")));
         }
         else ObjectDelete(0,keep[slot]+"HI");
         if(Max_Sell>0 && (!expired || g_view[slot].sell.filled))
         {
             HLine(keep[slot]+"LO",g_view[slot].low,C'214,218,224',g_view[slot].sell.filled ? STYLE_SOLID : STYLE_DASH,1,
                   RBEBarStart(g_view[slot].lowTime),g_view[slot].sell.filled ? (datetime)((long)g_view[slot].sell.fillTime/60*60+59) : RBEBarStart(now)+2*PeriodSeconds()-1);
-            RBETip(keep[slot]+"LO","Sell-side range low "+DoubleToString(g_view[slot].low,_Digits)+
+            RBETip(keep[slot]+"LO",RBEFieldTip("Sell trigger line","Sell-side range low "+DoubleToString(g_view[slot].low,_Digits)+
                     (g_view[slot].sell.filled ? " | first touch "+TimeToString(g_view[slot].sell.fillTime,TIME_MINUTES)
-                                             : " | not touched in replay"));
+                                             : " | not touched in replay")));
         }
         else ObjectDelete(0,keep[slot]+"LO");
         RBEVisualTrade(keep[slot]+"BUY",g_view[slot].buy,now,g_view[slot].high);
@@ -475,6 +475,42 @@ int RBWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap inste
     if(ArraySize(lines)==0)RBPush(lines,"");
     return ArraySize(lines);
 }
+string RBEFieldMeaning(string field)
+{
+   if(field=="Server")            return "Broker server clock time used for session timestamps.";
+   if(field=="New York")          return "Current New York time used to define the opening range session.";
+   if(field=="Range high")        return "High of the New York opening range used as the buy breakout trigger.";
+   if(field=="Range low")         return "Low of the New York opening range used as the sell breakout trigger.";
+   if(field=="Range size")        return "Opening range height in price and as a percentage of the range high.";
+   if(field=="Buy trades")        return "Number of buy breakout trades taken today.";
+   if(field=="Sell trades")       return "Number of sell breakout trades taken today.";
+   if(field=="Cost/lot")          return "Estimated or observed commission per lot used for break-even and trailing decisions.";
+   if(field=="BE/Trail")          return "Whether break-even and trailing stops are adjusted to cover trading costs.";
+   if(field=="Stop")              return "Stop-loss distance in points and as a percentage of the range high.";
+   if(field=="Range box")         return "New York opening-range box between the session high and low; breakouts trigger outside it.";
+   if(field=="Buy trigger line")  return "Range high line: buy breakout trigger; solid once touched, dashed while untouched.";
+   if(field=="Sell trigger line") return "Range low line: sell breakout trigger; solid once touched, dashed while untouched.";
+   if(field=="Entry line")        return "Trade entry level: actual broker fill or synthetic chart-touch price for the breakout side.";
+   if(field=="Stop-loss zone")    return "Initial risk area between entry and the original stop, shaded until the trade resolves.";
+   if(field=="Take-profit zone")  return "Realized profit area between entry and the profitable exit price.";
+   if(field=="Trailing stop line")return "Latest trailed stop level recorded for this trade.";
+   if(field=="Fill marker")       return "Entry marker showing breakout side, fill time and fill price.";
+   return "Range Breakout EA value. Current value is shown to the right.";
+}
+string RBEFieldTip(string field,string value)
+{
+   return field + ": " + RBEFieldMeaning(field) + "\nCurrent: " + value;
+}
+string RBETitleTip(bool collapsed)
+{
+   return "Range Breakout EA dashboard: New York opening range, daily trade counts and cost settings.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string RBEToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int RBCapW(string caption,int fs)
 {
     return(caption=="" ? 0 : RBWidth(caption+"  ",fs));
@@ -482,10 +518,12 @@ int RBCapW(string caption,int fs)
 int RBRow(string key,string caption,string text,int fs,color clr,int y)
 {
     int capW=RBCapW(caption,fs);
+    string tip=RBEFieldTip(caption,text);
     if(caption!="")
     {
         string cname=PPFX+key+"_C";
         Lbl(cname,PX+RB_PAD,y,caption,fs,CLR_TEXT_MUTED);
+        ObjectSetString(0,cname,OBJPROP_TOOLTIP,tip);
         RBPush(rbEmitted,cname);
     }
     string lines[];
@@ -494,11 +532,11 @@ int RBRow(string key,string caption,string text,int fs,color clr,int y)
     {
         string name=PPFX+key+"_"+IntegerToString(i);
         Lbl(name,PX+RB_PAD+capW,y,lines[i],fs,clr);
+        ObjectSetString(0,name,OBJPROP_TOOLTIP,tip);
         rbContentW=(int)MathMax(rbContentW,capW+RBWidth(lines[i],fs));
         RBPush(rbEmitted,name);
         y += PanelDpi(fs * 2 + 1);
     }
-    if(ObjectFind(0,PPFX+key+"_0")>=0) ObjectSetString(0,PPFX+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
     return y+2;
 }
 void RBDropRows()
@@ -524,6 +562,7 @@ void DrawPanel()
     Rect(PPFX+"HDR",  PX,   PY,   rbPanelW, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     Rect(PPFX+"HAIR", PX,   PY+HH, rbPanelW, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     Lbl(PPFX+"TTL",   PX+8, PY+8, "Range Breakout EA", 9, CLR_TEXT_BODY);
+    ObjectSetString(0,PPFX+"TTL",OBJPROP_TOOLTIP,RBETitleTip(g_panelCollapsed));
     string button=PPFX+"BTN";
     if(ObjectFind(0,button)<0)
     {
@@ -545,6 +584,7 @@ void DrawPanel()
     if(ObjectGetInteger(0,button,OBJPROP_STATE)!=0) ObjectSetInteger(0,button,OBJPROP_STATE,false);
     string btxt = g_panelCollapsed ? "+" : "-";
     if(ObjectGetString(0,button,OBJPROP_TEXT)!=btxt) ObjectSetString(0,button,OBJPROP_TEXT,btxt);
+    ObjectSetString(0,button,OBJPROP_TOOLTIP,RBEToggleTip(g_panelCollapsed));
     if(g_panelCollapsed)
     {
         ArrayResize(rbEmitted,0);

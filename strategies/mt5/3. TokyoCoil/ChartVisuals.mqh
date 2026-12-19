@@ -289,6 +289,42 @@ int TcWrap(string text,int size,string &lines[],int indent=0)   // rows wrap ins
    if(ArraySize(lines)==0)TcPush(lines,"");
    return ArraySize(lines);
 }
+string TcFieldMeaning(string field)
+{
+   if(field=="Server")                 return "Broker server clock time used for session timestamps.";
+   if(field=="New York")               return "Current New York time used for the 20:00-23:00 range session.";
+   if(field=="Range high")             return "High of the 20:00-23:00 New York range box used for breakout entries.";
+   if(field=="Range low")              return "Low of the 20:00-23:00 New York range box used for breakout entries.";
+   if(field=="Range size")             return "Range box height in price and as a percentage of the range high.";
+   if(field=="Buy trades")             return "Number of buy entries recorded today for this strategy.";
+   if(field=="Sell trades")            return "Number of sell entries recorded today for this strategy.";
+   if(field=="Model")                  return "Current Tokyo Coil session state, from recovery wait through arming and range lock.";
+   if(field=="Position")               return "Current position or pending order state together with its protective stop.";
+   if(field=="Risk")                   return "Configured risk per trade and the scheduled New York exit time.";
+   if(field=="Brake")                  return "Brake status, recent closed trades and their summed R result.";
+   if(field=="News guard")             return "News calendar guard status and whether new entries are blocked.";
+   if(field=="Tokyo range box")        return "Shaded New York 20:00-23:00 range box between the session high and low.";
+   if(field=="Tokyo range high line")  return "Range high level: breakout reference above the 20:00-23:00 New York range.";
+   if(field=="Tokyo range low line")   return "Range low level: breakout reference below the 20:00-23:00 New York range.";
+   if(field=="Execution entry line")   return "Execution entry level for the simulated or broker-filled trade.";
+   if(field=="Execution stop-loss box")return "Shaded risk area between execution entry and original stop.";
+   if(field=="Execution take-profit box")return "Shaded profit area between execution entry and profitable exit.";
+   return "Tokyo Coil dashboard value. Current value is shown to the right.";
+}
+string TcFieldTip(string field,string value)
+{
+   return field + ": " + TcFieldMeaning(field) + "\nCurrent: " + value;
+}
+string TcTitleTip(bool collapsed)
+{
+   return "Tokyo Coil dashboard: 20:00-23:00 New York range, arming state and risk controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string TcToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int TcCapW(string caption,int size)
 {
    return(caption=="" ? 0 : TcWidth(caption+"  ",size));
@@ -296,9 +332,11 @@ int TcCapW(string caption,int size)
 int TcRow(string key,int x,int y,string caption,string text,int size,color ink)
 {
    int capW=TcCapW(caption,size);
+   string tip=TcFieldTip(caption,text);
    if(caption!="")
    {
       TcPanelLabel(key+"_C",x+TC_PAD,y,caption,size,CLR_TEXT_MUTED);
+      TcVisualString(tcPanelPrefix+key+"_C",OBJPROP_TOOLTIP,tip);
       TcPush(tcEmitted,tcPanelPrefix+key+"_C");
    }
    string lines[];
@@ -307,11 +345,11 @@ int TcRow(string key,int x,int y,string caption,string text,int size,color ink)
    {
       string suffix=key+"_"+IntegerToString(i);
       TcPanelLabel(suffix,x+TC_PAD+capW,y,lines[i],size,ink);
+      TcVisualString(tcPanelPrefix+suffix,OBJPROP_TOOLTIP,tip);
       tcContentW=(int)MathMax(tcContentW,capW+TcWidth(lines[i],size));
       TcPush(tcEmitted,tcPanelPrefix+suffix);
       y += PanelDpi(size * 2 + 1);
    }
-   if(ObjectFind(0,tcPanelPrefix+key+"_0")>=0) TcVisualString(tcPanelPrefix+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void TcDropRows()
@@ -335,6 +373,7 @@ void TcPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called a
    TcPanelRect("HDR",x,y,w,hh,CLR_PANEL_BG,CLR_PANEL_BORDER);
    TcPanelRect("HAIR",x,y+hh,w,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
    TcPanelLabel("TTL",x+8,y+8,"Tokyo Coil | "+_Symbol,9,CLR_TEXT_BODY);
+   TcVisualString(tcPanelPrefix+"TTL",OBJPROP_TOOLTIP,TcTitleTip(tcPanelCollapsed));
    string button=tcPanelPrefix+"BTN";
    if(ObjectFind(0,button)<0)ObjectCreate(0,button,OBJ_BUTTON,0,0,0);
    TcVisualInt(button,OBJPROP_CORNER,CORNER_LEFT_UPPER);
@@ -345,6 +384,7 @@ void TcPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called a
    TcVisualInt(button,OBJPROP_BORDER_COLOR,CLR_PANEL_BORDER);TcVisualInt(button,OBJPROP_STATE,false);
    TcVisualInt(button,OBJPROP_HIDDEN,true);TcVisualString(button,OBJPROP_FONT,"Segoe UI Semibold");
    TcVisualString(button,OBJPROP_TEXT,tcPanelCollapsed?"+":"-");
+   TcVisualString(button,OBJPROP_TOOLTIP,TcToggleTip(tcPanelCollapsed));
 }
 
 void TcPanelRefresh()
@@ -513,8 +553,9 @@ void TcRangeDraw(datetime session)
       ObjectSetInteger(0,name,OBJPROP_COLOR,C'44,39,57'); tcVisualCreates++;
    }
    TcRangePoint(name,0,left,high); TcRangePoint(name,1,right,low);
-   string tip=StringFormat("Tokyo box %s NY 20:00-23:00 | high %.*f low %.*f | %s",
+   string boxCurrent=StringFormat("%s NY 20:00-23:00 | high %.*f low %.*f | %s",
                            key,_Digits,high,_Digits,low,now<endNY?"developing":"complete");
+   string tip=TcFieldTip("Tokyo range box",boxCurrent);
    TcVisualString(name,OBJPROP_TOOLTIP,tip);
    datetime until=MathMin(TcRangeAnchor(ServerFromNewYork(session+86400+12*3600+59)),
                           TcRangeAnchor(TimeCurrent())+2*MathMax(1,PeriodSeconds()));
@@ -525,10 +566,12 @@ void TcRangeDraw(datetime session)
    bool expired=now>=session+86400+3*3600;
    datetime liveRight=(datetime)((long)TimeCurrent()/period*period)+2*period-1;
    if(!expired || buyFilled)
-      TcRangeLine(tcRangePrefix+key+".high",(datetime)((long)highTime/period*period),buyFilled?(datetime)((long)buyFill/60*60+59):liveRight,high,tip+" | high level",buyFilled);
+      TcRangeLine(tcRangePrefix+key+".high",(datetime)((long)highTime/period*period),buyFilled?(datetime)((long)buyFill/60*60+59):liveRight,high,
+                  TcFieldTip("Tokyo range high line",StringFormat("%s | high %.*f | %s",key,_Digits,high,buyFilled?"touched":"untouched")),buyFilled);
    else TcVisualDelete(tcRangePrefix+key+".high");
    if(!expired || sellFilled)
-      TcRangeLine(tcRangePrefix+key+".low",(datetime)((long)lowTime/period*period),sellFilled?(datetime)((long)sellFill/60*60+59):liveRight,low,tip+" | low level",sellFilled);
+      TcRangeLine(tcRangePrefix+key+".low",(datetime)((long)lowTime/period*period),sellFilled?(datetime)((long)sellFill/60*60+59):liveRight,low,
+                  TcFieldTip("Tokyo range low line",StringFormat("%s | low %.*f | %s",key,_Digits,low,sellFilled?"touched":"untouched")),sellFilled);
    else TcVisualDelete(tcRangePrefix+key+".low");
 }
 void TcRangesRefresh(bool force=false)
@@ -708,12 +751,12 @@ void TcExecutionDraw(TcExecution &v)
    }
    TcVisualPoint(line,0,left,v.entry);TcVisualPoint(line,1,right,v.entry);
    TcVisualInt(line,OBJPROP_STYLE,v.synthetic?STYLE_DASH:STYLE_SOLID);
-   TcVisualString(line,OBJPROP_TOOLTIP,tip);
+   TcVisualString(line,OBJPROP_TOOLTIP,TcFieldTip("Execution entry line",tip));
    bool resolved=v.exit>0 && (!v.scheduled || v.referenceReady);
    TcExecutionBox(key+".sl",left,right,v.entry,
-      TcExecutionLossEdge(v.direction,v.entry,v.stop,endpoint,resolved),C'55,57,68',tip);
+      TcExecutionLossEdge(v.direction,v.entry,v.stop,endpoint,resolved),C'55,57,68',TcFieldTip("Execution stop-loss box",tip));
    if(resolved && v.direction*(endpoint-v.entry)>0)
-      TcExecutionBox(key+".tp",left,right,v.entry,endpoint,C'22,55,120',tip);
+      TcExecutionBox(key+".tp",left,right,v.entry,endpoint,C'22,55,120',TcFieldTip("Execution take-profit box",tip));
    else TcVisualDelete(key+".tp");
 }
 double TcHindsightWidth(datetime session,double width)

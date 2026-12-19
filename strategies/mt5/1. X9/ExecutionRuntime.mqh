@@ -1441,6 +1441,11 @@ bool StrategyCloseOutstanding(ulong magic)
 }
 bool X9AccountSupported()
 {return AccountInfoInteger(ACCOUNT_MARGIN_MODE)==ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;}
+// ACCOUNT_MARGIN_MODE reads 0 (RETAIL_NETTING) until the account is authorized and synchronized,
+// so a hedging account looks like netting for the first seconds after terminal start.
+bool X9AccountInfoReady()
+{return TerminalInfoInteger(TERMINAL_CONNECTED)!=0 && AccountInfoInteger(ACCOUNT_LOGIN)>0 &&
+        AccountInfoDouble(ACCOUNT_BALANCE)>0.0;}
 bool X9SafeTrade::OrderSend(const MqlTradeRequest &request,MqlTradeResult &result)
 {
    if(request.position==0 && (request.action==TRADE_ACTION_DEAL || request.action==TRADE_ACTION_PENDING) &&

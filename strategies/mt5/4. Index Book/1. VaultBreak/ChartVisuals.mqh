@@ -265,6 +265,59 @@ int VBPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap 
    if(ArraySize(lines)==0)VBPanelPush(lines,"");
    return ArraySize(lines);
 }
+string VaultFieldMeaning(string field)
+{
+   if(field=="Server")                        return "Broker server clock time used for session timestamps.";
+   if(field=="New York")                      return "Current New York time used to anchor the Vault Break session.";
+   if(field=="Central")                       return "Current Central time used to anchor the session and VWAP.";
+   if(field=="Noise band")                    return "Average ATR-based session noise band; the strategy trades outside it.";
+   if(field=="Session open")                  return "Session opening price anchored at the start of the trading day.";
+   if(field=="VWAP")                          return "Running midnight Central VWAP for the current session.";
+   if(field=="Trades")                        return "Number of entries taken today versus the daily entry cap.";
+   if(field=="Position")                      return "Whether this EA currently owns an open Vault Break position.";
+   if(field=="Cost/lot")                      return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="Bracket")                       return "Configured bracket widths for the protective stop and profit target.";
+   if(field=="Sizing")                        return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")                        return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")                   return "Broker deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")               return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")             return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")             return "Broker execution entry price for the owned position.";
+   if(field=="History line")                  return "Source-bar session history level used for prior-session context.";
+   if(field=="Session Opening Price (SOP)")   return "Session opening price used as the reference for noise barriers and bias levels.";
+   if(field=="Noise Up Barrier (NUB)")        return "Session open plus the average ATR noise band; buy setups require trading above it.";
+   if(field=="Opening range high")            return "High of the opening range used as a breakout reference.";
+   if(field=="Opening range low")             return "Low of the opening range used as a breakout reference.";
+   if(field=="Overnight high")                return "High of the overnight session used for bias thirds.";
+   if(field=="Overnight low")                 return "Low of the overnight session used for bias thirds.";
+   if(field=="Bias upper third")              return "Upper third of the overnight range; bullish bias zone boundary.";
+   if(field=="Bias lower third")              return "Lower third of the overnight range; bearish bias zone boundary.";
+   if(field=="Synthetic entry")               return "Simulated entry level for a chart-only trade not filled by the broker.";
+   if(field=="Synthetic SL")                  return "Simulated stop-loss level for a chart-only trade.";
+   if(field=="Synthetic TP")                  return "Simulated take-profit level for a chart-only trade.";
+   if(field=="Entry")                         return "Live position entry price.";
+   if(field=="Stop")                          return "Live position protective stop-loss price.";
+   if(field=="Target")                        return "Live position take-profit price.";
+   if(field=="Last entry (reference)")        return "Reference entry price of the most recent resolved or open bracket.";
+   if(field=="Last stop (reference)")         return "Reference stop price of the most recent resolved or open bracket.";
+   if(field=="Last target (reference)")       return "Reference target price of the most recent resolved or open bracket.";
+   if(StringFind(field,"Synthetic")==0)       return "Simulated chart-only trade level when the broker did not fill the signal.";
+   return "Vault Break dashboard value. Current value is shown to the right.";
+}
+string VaultFieldTip(string field,string value)
+{
+   return field + ": " + VaultFieldMeaning(field) + "\nCurrent: " + value;
+}
+string VaultTitleTip(bool collapsed)
+{
+   return "Vault Break dashboard: Central session levels, daily trades, cost and sizing controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string VaultToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int VBCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : VBPanelWidth(caption+"  ",fs));
@@ -272,10 +325,12 @@ int VBCapW(string caption,int fs)
 int VBPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=VBCapW(caption,fs);
+   string tip=VaultFieldTip(caption,text);
    if(caption!="")
    {
       string cname=VBPanelPrefix()+key+"_C";
       VBPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(gtVisualChart,cname,OBJPROP_TOOLTIP,tip);
       VBPanelPush(vbPanelEmitted,cname);
    }
    string lines[];
@@ -284,11 +339,11 @@ int VBPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=VBPanelPrefix()+key+"_"+IntegerToString(i);
       VBPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(gtVisualChart,name,OBJPROP_TOOLTIP,tip);
       vbPanelContentWidth=(int)MathMax(vbPanelContentWidth,capW+VBPanelWidth(lines[i],fs));
       VBPanelPush(vbPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(gtVisualChart,VBPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,VBPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void VBPanelDropRows()
@@ -360,6 +415,7 @@ void VBPanelShell()
     VBPanelRect(VBPanelPrefix()+"HDR",  PX,   PY, vbPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     VBPanelRect(VBPanelPrefix()+"HAIR", PX,   PY+HH, vbPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     VBPanelLbl(VBPanelPrefix()+"TTL",   PX+8, PY+8, "Vault Break", 9, CLR_TEXT_BODY);
+    ObjectSetString(gtVisualChart,VBPanelPrefix()+"TTL",OBJPROP_TOOLTIP,VaultTitleTip(vbPanelCollapsed));
     string button=VBPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -379,6 +435,7 @@ void VBPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,vbPanelCollapsed ? "+" : "-");
+    ObjectSetString(gtVisualChart,button,OBJPROP_TOOLTIP,VaultToggleTip(vbPanelCollapsed));
     if(vbPanelCollapsed)
     {
         ArrayResize(vbPanelEmitted,0);
@@ -423,7 +480,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {VBDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==VBPanelPrefix()+"BTN")
-   {vbPanelCollapsed=!vbPanelCollapsed;VBDraw();ChartRedraw(gtVisualChart);}
+   {ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);vbPanelCollapsed=!vbPanelCollapsed;VBDraw();ChartRedraw(gtVisualChart);}
 }
 
 
@@ -449,7 +506,10 @@ void VBTradeBox(string key,datetime left,datetime right,double entry,double edge
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Vault Break | Broker execution | "+key);
+   string keyRole=(StringFind(key," risk")>0 ? "risk" : (StringFind(key," profit")>0 ? "profit" : "entry"));
+   string keyName=(keyRole=="risk" ? "Broker risk box" : (keyRole=="profit" ? "Broker profit box" : "Broker entry line"));
+   string keyTip=VaultFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES)));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,keyTip);
 }
 void VBPaintBrokerTrades(datetime now)
 {
@@ -535,7 +595,7 @@ void VBDrawFill(int side,datetime time,double price,string label)
    if(!VBVisualDataEnabled()) return;
    string id=VBVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(gtVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VBDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VaultFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -568,8 +628,7 @@ void VBLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID,
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(gtVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VBDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VaultFieldTip(key,StringFormat("%.*f | %s to %s (broker time)",_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 
 void VBHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
@@ -582,7 +641,7 @@ void VBHistoryLine(string key,datetime left,double a,datetime right,double b,col
    ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VaultFieldTip("History line",key+StringFormat(" | %.*f to %.*f | %s to %s",_Digits,a,_Digits,b,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void VBHistoricalSessions(datetime now)
 {
@@ -745,7 +804,7 @@ void VBDrawVWAP(datetime t,double value)
       ObjectSetInteger(gtVisualChart,id,OBJPROP_WIDTH,1);
       ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
       ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-      ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VBDisplayName+" | Midnight Central VWAP | "+TimeToString(t,TIME_DATE|TIME_MINUTES)+" | "+DoubleToString(value,_Digits));
+      ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VaultFieldTip("VWAP",TimeToString(t,TIME_DATE|TIME_MINUTES)+" | "+DoubleToString(value,_Digits)));
    }
    previous=t;old=value;
 }

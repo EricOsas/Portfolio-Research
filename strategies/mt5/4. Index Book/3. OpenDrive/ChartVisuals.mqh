@@ -252,13 +252,48 @@ int OD_CapW(string caption, int fs)
 {
    return(caption == "" ? 0 : OD_Width(caption + "  ", fs));
 }
+string OD_FieldMeaning(string field)
+{
+   if(field=="Server")                      return "Broker server clock time used for session timestamps.";
+   if(field=="New York")                    return "Current New York time used to locate the 09:30 cash-open window.";
+   if(StringFind(field,"EMA ")==0)          return "Exponential moving average level the opening candle close is compared against.";
+   if(field=="Sizing")                      return "Signal conviction distance in ATR and the resulting risk percentage applied.";
+   if(StringFind(field,"ATR(")==0)          return "Current ATR value and the stop-loss ATR multiple used for the initial bracket.";
+   if(field=="Trades today")                return "Count of long and short entries already taken in today's session.";
+   if(field=="Position")                    return "Current owned position side, entry price and open R multiple.";
+   if(field=="Status")                      return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Trail")                       return "Chandelier trailing stop status and ATR activation distance.";
+   if(field=="Stop")                        return "Current stop-loss distance in points and percent of entry price.";
+   if(field=="News")                        return "Canonical news calendar guard status and entry-blackout state.";
+   if(field=="Session open line")           return "Vertical marker at the 09:30 New York cash open where the signal candle is evaluated.";
+   if(field=="Session exit line")           return "Vertical marker at the 16:00 New York flat-exit time for open trades.";
+   if(field=="Signal candle")               return "09:30 New York opening candle annotated with close versus EMA distance.";
+   if(field=="Execution marker")            return "Broker fill arrow showing entry side, time and price for the opening signal.";
+   return "OpenDrive dashboard value. Current value is shown to the right.";
+}
+string OD_FieldTip(string field,string value)
+{
+   return field + ": " + OD_FieldMeaning(field) + "\nCurrent: " + value;
+}
+string OD_TitleTip(bool collapsed)
+{
+   return "OpenDrive dashboard: New York 09:30 cash-open signal, sizing, trail and news state.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string OD_ToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int OD_Row(string key, string caption, string text, int fs, color clr, int y)
 {
    int capW = OD_CapW(caption, fs);
+   string tip = OD_FieldTip(caption, text);
    if(caption != "")
    {
       string cname = ODPFX + key + "_C";
       OD_Lbl(cname, OD_PX + PANEL_PAD, y, caption, fs, CLR_TEXT_MUTED);
+      ObjectSetString(0, cname, OBJPROP_TOOLTIP, tip);
       OD_Push(g_panelEmitted, cname);
    }
    string lines[];
@@ -267,11 +302,11 @@ int OD_Row(string key, string caption, string text, int fs, color clr, int y)
    {
       string name = ODPFX + key + "_" + IntegerToString(i);
       OD_Lbl(name, OD_PX + PANEL_PAD + capW, y, lines[i], fs, clr);
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, tip);
       g_panelContentW = (int)MathMax(g_panelContentW, capW + OD_Width(lines[i], fs));
       OD_Push(g_panelEmitted, name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(0, ODPFX + key + "_0") >= 0) ObjectSetString(0, ODPFX + key + "_0", OBJPROP_TOOLTIP, caption == "" ? text : caption + " " + text);
    return y + 2;
 }
 void OD_DropRows()
@@ -302,6 +337,7 @@ void RenderHUDShell()
 
    // Brand Title
    OD_Lbl(ODPFX+"TTL",   OD_PX+8, OD_PY+8, "OpenDrive — NQ 9:30", 9, CLR_TEXT_BODY);
+   ObjectSetString(0, ODPFX+"TTL", OBJPROP_TOOLTIP, OD_TitleTip(g_panelCollapsed));
 
    // Collapse / Expand Button
    string btnName = ODPFX + "BTN";
@@ -323,6 +359,7 @@ void RenderHUDShell()
    ObjectSetInteger(0, btnName, OBJPROP_STATE,     false);
    ObjectSetInteger(0, btnName, OBJPROP_ZORDER,    10002);
    ObjectSetString(0,  btnName, OBJPROP_TEXT,      g_panelCollapsed ? "+" : "-");
+   ObjectSetString(0,  btnName, OBJPROP_TOOLTIP,   OD_ToggleTip(g_panelCollapsed));
 
    if(g_panelCollapsed)
    {
@@ -462,7 +499,8 @@ void DrawSessionLine(const string name, datetime t, color c, const string desc)
    }
    ObjectSetInteger(0, name, OBJPROP_TIME, t);
    ObjectSetInteger(0, name, OBJPROP_COLOR, c);
-   ObjectSetString(0,  name, OBJPROP_TOOLTIP, desc);
+   string lineKind = (StringFind(name, "OPEN") >= 0 ? "Session open line" : "Session exit line");
+   ObjectSetString(0,  name, OBJPROP_TOOLTIP, OD_FieldTip(lineKind, desc + " | " + TimeToString(t, TIME_DATE|TIME_MINUTES)));
 }
 
 //+------------------------------------------------------------------+
@@ -485,7 +523,7 @@ void DrawSignalCandleBox(const MqlRates &candle, int dir, const string text)
       ObjectSetInteger(0, name, OBJPROP_HIDDEN, true);
    }
    ObjectSetInteger(0, name, OBJPROP_COLOR, c);
-   ObjectSetString(0,  name, OBJPROP_TOOLTIP, text);
+   ObjectSetString(0,  name, OBJPROP_TOOLTIP, OD_FieldTip("Signal candle", text + " | " + (dir == 1 ? "LONG" : (dir == -1 ? "SHORT" : "NO SIGNAL")) + " | " + TimeToString(candle.time, TIME_DATE|TIME_MINUTES)));
 }
 
 //+------------------------------------------------------------------+
@@ -502,7 +540,7 @@ void DrawExecutionMarker(int dir, datetime t, double price, const string desc)
 
    ObjectCreate(0, name, arrowType, 0, t, price);
    ObjectSetInteger(0, name, OBJPROP_COLOR, c);
-   ObjectSetString(0,  name, OBJPROP_TOOLTIP, desc);
+   ObjectSetString(0,  name, OBJPROP_TOOLTIP, OD_FieldTip("Execution marker", desc + " | " + (dir == 1 ? "BUY" : "SELL") + " @ " + DoubleToString(price, _Digits) + " | " + TimeToString(t, TIME_DATE|TIME_MINUTES)));
 }
 
 //+------------------------------------------------------------------+

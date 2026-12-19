@@ -270,12 +270,42 @@ int GfCapW(string caption,int size)
 {
    return(caption=="" ? 0 : GfWidth(caption+"  ",size));
 }
+string GfFieldMeaning(string field)
+{
+   if(field=="Server")     return "Current trade-server clock and the resolved UTC clock used for Gotobi windows.";
+   if(field=="Tokyo")      return "Current Tokyo date/time and the active clock resolution profile.";
+   if(field=="Today")      return "Whether today is a Gotobi day and which long/short window phase is active.";
+   if(field=="Next")       return "Date of the next Gotobi day in Tokyo calendar terms.";
+   if(field=="Legs")       return "LONG and SHORT leg state: waiting, in flight, filled or blocked.";
+   if(field=="Position")   return "Current owned position side, volume, open profit/loss and protective stop.";
+   if(field=="Hedge")      return "Configured leg mode, lot size and disaster-stop pips for the hedge basket.";
+   if(field=="Recovery")   return "Recovery readiness state and number of owned positions found.";
+   if(field=="Note")       return "Latest strategy note or execution message.";
+   if(field=="Hidden rows")return "Detail rows omitted because the panel did not fit the chart height.";
+   return "Gotobi Fix dashboard value. Current value is shown to the right.";
+}
+string GfFieldTip(string field,string value)
+{
+   return field + ": " + GfFieldMeaning(field) + "\nCurrent: " + value;
+}
+string GfTitleTip(bool collapsed)
+{
+   return "Gotobi Fix dashboard: Tokyo clock, Gotobi phase, hedge legs, position and recovery state.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string GfToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int GfRow(string key,int x,int y,string caption,string text,int size,color ink,int step)
 {
    int capW=GfCapW(caption,size);
+   string tip=GfFieldTip(caption==""?"Hidden rows":caption,text);
    if(caption!="")
    {
       GfPanelLabel(key+"_C",x+GF_PAD,y,caption,size,CLR_TEXT_MUTED);
+      GfVisualString(gfPanelPrefix+key+"_C",OBJPROP_TOOLTIP,tip);
       GfPush(gfEmitted,gfPanelPrefix+key+"_C");
    }
    string lines[];
@@ -284,11 +314,11 @@ int GfRow(string key,int x,int y,string caption,string text,int size,color ink,i
    {
       string suffix=key+"_"+IntegerToString(i);
       GfPanelLabel(suffix,x+GF_PAD+capW,y,lines[i],size,ink);
+      GfVisualString(gfPanelPrefix+suffix,OBJPROP_TOOLTIP,tip);
       gfContentW=(int)MathMax(gfContentW,capW+GfWidth(lines[i],size));
       GfPush(gfEmitted,gfPanelPrefix+suffix);
       y += step;
    }
-   if(ObjectFind(0,gfPanelPrefix+key+"_0")>=0) GfVisualString(gfPanelPrefix+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void GfDropRows()
@@ -327,7 +357,7 @@ void GfPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called a
    GfPanelRect("HDR",x,y,w,hh,CLR_PANEL_BG,CLR_PANEL_BORDER);
    GfPanelRect("HAIR",x,y+hh,w,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
    GfPanelLabel("TTL",x+GF_PAD,y+8,gfTitle!=""?gfTitle:("Gotobi Fix | "+_Symbol),9,CLR_TEXT_BODY);
-   GfVisualString(gfPanelPrefix+"TTL",OBJPROP_TOOLTIP,"Gotobi Fix | "+_Symbol);
+   GfVisualString(gfPanelPrefix+"TTL",OBJPROP_TOOLTIP,GfTitleTip(gfPanelCollapsed));
    string button=gfPanelPrefix+"BTN";
    if(ObjectFind(0,button)<0) ObjectCreate(0,button,OBJ_BUTTON,0,0,0);
    GfVisualInt(button,OBJPROP_CORNER,CORNER_LEFT_UPPER);
@@ -337,6 +367,7 @@ void GfPanelFrame(int x,int y,int w,int height,int hh)   // idempotent: called a
    GfVisualInt(button,OBJPROP_COLOR,CLR_TEXT_BODY); GfVisualInt(button,OBJPROP_BGCOLOR,CLR_PANEL_BG);
    GfVisualInt(button,OBJPROP_BORDER_COLOR,CLR_PANEL_BORDER); GfVisualInt(button,OBJPROP_STATE,false); GfVisualInt(button,OBJPROP_HIDDEN,true);
    GfVisualString(button,OBJPROP_TEXT,gfPanelCollapsed?"+":"-");
+   GfVisualString(button,OBJPROP_TOOLTIP,GfToggleTip(gfPanelCollapsed));
 }
 
 void GfPanelRefresh()
@@ -432,7 +463,8 @@ void GfPanelRefresh()
       if(dropped>0 && rc>0)
       {
          ry=GfRow("MORE",x,ry,"",StringFormat("... +%d hidden",dropped),8,amber,step);
-         if(ObjectFind(0,gfPanelPrefix+"MORE_0")>=0) GfVisualString(gfPanelPrefix+"MORE_0",OBJPROP_TOOLTIP,hidden);
+         if(ObjectFind(0,gfPanelPrefix+"MORE_0")>=0)
+            GfVisualString(gfPanelPrefix+"MORE_0",OBJPROP_TOOLTIP,GfFieldTip("Hidden rows",IntegerToString(dropped)+" rows | "+hidden));
       }
       gfPanelH=(rc==0 ? hh : ry-y+2);
    }

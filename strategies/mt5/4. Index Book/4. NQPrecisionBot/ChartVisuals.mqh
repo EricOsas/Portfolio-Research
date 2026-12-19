@@ -279,13 +279,64 @@ int NQPCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : NQPPanelWidth(caption+"  ",fs));
 }
+string NQPFieldMeaning(string field)
+{
+   if(field=="New York")                      return "Current New York time used to locate the opening range session.";
+   if(field=="Central")                       return "Current Central time aligned with the opening range session.";
+   if(field=="Range high")                    return "High of the opening range used as the long breakout trigger.";
+   if(field=="Range low")                     return "Low of the opening range used as the short breakout trigger.";
+   if(field=="ATR")                           return "Current ATR value used to size the stop and target brackets.";
+   if(field=="RVOL")                          return "Relative volume versus the session baseline used as a signal filter.";
+   if(field=="Trades")                        return "Number of entries taken today versus the daily cap of one.";
+   if(field=="Position")                      return "Whether this EA currently owns an open position and its direction.";
+   if(field=="Cost/lot")                      return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="ATR bracket")                   return "ATR multiples applied to the stop-loss and take-profit bracket.";
+   if(field=="Sizing")                        return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")                        return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")                   return "Broker or simulated deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")               return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")             return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")             return "Broker execution entry price for the owned position.";
+   if(field=="Replay risk box")               return "Historical tick simulation of the initial risk area; not a broker order.";
+   if(field=="Replay profit box")             return "Historical tick simulation of the realized profit area; not a broker order.";
+   if(field=="Replay entry line")             return "Historical tick simulation entry level; not a broker order.";
+   if(field=="Range high line")               return "High boundary line of a historical opening-range reference.";
+   if(field=="Range low line")                return "Low boundary line of a historical opening-range reference.";
+   if(field=="History line")                  return "Source-bar session history level used for prior-session context.";
+   if(field=="Synthetic entry")               return "Simulated entry level for a chart-only trade not filled by the broker.";
+   if(field=="Synthetic SL")                  return "Simulated stop-loss level for a chart-only trade.";
+   if(field=="Synthetic TP")                  return "Simulated take-profit level for a chart-only trade.";
+   if(field=="Entry")                         return "Live position entry price.";
+   if(field=="Stop")                          return "Live position protective stop-loss price.";
+   if(field=="Target")                        return "Live position take-profit price.";
+   if(field=="Last entry (reference)")        return "Reference entry price of the most recent resolved bracket.";
+   if(field=="Last stop (reference)")         return "Reference stop price of the most recent resolved bracket.";
+   if(field=="Last target (reference)")       return "Reference target price of the most recent resolved bracket.";
+   return "NQ Precision dashboard value. Current value is shown to the right.";
+}
+string NQPFieldTip(string field,string value)
+{
+   return field + ": " + NQPFieldMeaning(field) + "\nCurrent: " + value;
+}
+string NQPTitleTip(bool collapsed)
+{
+   return "NQ Precision dashboard: opening range, ATR and RVOL filters, bracket and sizing controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string NQPToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int NQPPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=NQPCapW(caption,fs);
+   string tip=NQPFieldTip(caption,text);
    if(caption!="")
    {
       string cname=NQPPanelPrefix()+key+"_C";
       NQPPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(nqvVisualChart,cname,OBJPROP_TOOLTIP,tip);
       NQPPanelPush(nqpPanelEmitted,cname);
    }
    string lines[];
@@ -294,11 +345,11 @@ int NQPPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=NQPPanelPrefix()+key+"_"+IntegerToString(i);
       NQPPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(nqvVisualChart,name,OBJPROP_TOOLTIP,tip);
       nqpPanelContentWidth=(int)MathMax(nqpPanelContentWidth,capW+NQPPanelWidth(lines[i],fs));
       NQPPanelPush(nqpPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(nqvVisualChart,NQPPanelPrefix()+key+"_0")>=0) ObjectSetString(nqvVisualChart,NQPPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void NQPPanelDropRows()
@@ -370,6 +421,7 @@ void NQPPanelShell()
     NQPPanelRect(NQPPanelPrefix()+"HDR",  PX,   PY, nqpPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     NQPPanelRect(NQPPanelPrefix()+"HAIR", PX,   PY+HH, nqpPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     NQPPanelLbl(NQPPanelPrefix()+"TTL",   PX+8, PY+8, "NQ Precision", 9, CLR_TEXT_BODY);
+    ObjectSetString(nqvVisualChart,NQPPanelPrefix()+"TTL",OBJPROP_TOOLTIP,NQPTitleTip(nqpPanelCollapsed));
     string button=NQPPanelPrefix()+"BTN";
     if(ObjectFind(nqvVisualChart,button)<0)
     {
@@ -389,6 +441,7 @@ void NQPPanelShell()
     ObjectSetInteger(nqvVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(nqvVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(nqvVisualChart,button,OBJPROP_TEXT,nqpPanelCollapsed ? "+" : "-");
+    ObjectSetString(nqvVisualChart,button,OBJPROP_TOOLTIP,NQPToggleTip(nqpPanelCollapsed));
     if(nqpPanelCollapsed)
     {
         ArrayResize(nqpPanelEmitted,0);
@@ -435,7 +488,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {NQPDraw();ChartRedraw(nqvVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==NQPPanelPrefix()+"BTN")
-   {nqpPanelCollapsed=!nqpPanelCollapsed;NQPDraw();ChartRedraw(nqvVisualChart);}
+   {ObjectSetInteger(nqvVisualChart,sparam,OBJPROP_STATE,false);nqpPanelCollapsed=!nqpPanelCollapsed;NQPDraw();ChartRedraw(nqvVisualChart);}
 }
 
 
@@ -503,7 +556,10 @@ void NQPTradeBox(string key,datetime left,datetime right,double entry,double edg
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_BACK,false);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,"NQ Precision | "+(StringFind(key,"Replay ")==0?"Historical tick simulation (no broker order) | ":"Broker execution | ")+key);
+   string keyPrefix=(StringFind(key,"Replay ")==0 ? "Replay " : "Broker ");
+   string keyRole=(StringFind(key," risk")>0 ? "risk box" : (StringFind(key," profit")>0 ? "profit box" : "entry line"));
+   string keyName=keyPrefix+keyRole;
+   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,NQPFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void NQPPaintBrokerTrades(datetime now)
 {
@@ -593,7 +649,7 @@ void NQPDrawFill(int side,datetime time,double price,string label)
    if(!NQPVisualDataEnabled()) return;
    string id=NQPVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(nqvVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,NQPDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,NQPFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_BACK,false);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -633,8 +689,12 @@ void NQPLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(nqvVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,NQPDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   string lineLabel=key;
+   if(StringFind(key,"Replay ")==0 || StringFind(key,"Broker ")==0)
+      lineLabel=(StringFind(key,"Replay ")==0 ? "Replay entry line" : "Broker entry line");
+   else if(StringFind(key," high")>0) lineLabel="Range high line";
+   else if(StringFind(key," low")>0) lineLabel="Range low line";
+   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,NQPFieldTip(lineLabel,StringFormat("%s | %.*f | %s to %s (broker time)",key,_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 
 void NQPHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
@@ -647,7 +707,7 @@ void NQPHistoryLine(string key,datetime left,double a,datetime right,double b,co
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(nqvVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(nqvVisualChart,id,OBJPROP_RAY_LEFT,false);
    ObjectSetInteger(nqvVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(nqvVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   ObjectSetString(nqvVisualChart,id,OBJPROP_TOOLTIP,NQPFieldTip("History line",key+StringFormat(" | %.*f to %.*f | %s to %s",_Digits,a,_Digits,b,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void NQPRangeBox(const NQPRangeView &range)
 {

@@ -1,3 +1,24 @@
+## Forty-fifth pass - 2026-12-19: explanatory tooltips all 15 EAs + canonical toggle contract; compile/lint clean
+
+- Applied explanatory tooltip helpers to every panel row of all 15 EAs (`<PFX>FieldMeaning`, `FieldTip`, `TitleTip`, `ToggleTip`): tooltip is `<field>: <meaning>\nCurrent: <value>` and is attached to the caption (`_C`) and every wrapped value object (`_0..N`), plus `TTL` and `BTN`. Replaced raw/echo tooltips in NQPrecisionBot, OpeningShockContinuation, SigmaBreakout, FlashTriggerORB, NoiseBandMomentum, FVG Duo, VWAPPullback, TuesdayTurnaround, GotobiFix; earlier passes covered X9, RBE, TokyoCoil, VaultBreak, OBR, OpenDrive.
+- Upgraded on-chart tooltips to the same helper contract: trade boxes, fill markers, entry/SL/TP/trail/EMA/VWAP/opening-range/session lines and boxes, slot bands, dividers, candidate FVG box, NY session range, and Gotobi/FVG panel rows. `4. Index Book\9. FVG Duo\VisualRecovery.mqh` session-range tooltip now uses `FvgFieldTip`.
+- Standardised collapse/expand click handling across all 15 EAs: single `CHARTEVENT_OBJECT_CLICK` handler clears `OBJPROP_STATE` (`false`) and flips collapse once, then redraws/refits; no live polling for collapse (X9 tester-only polling retained behind `MQL_TESTER`).
+- `templates/mt5/EA_Standards/PANEL_STANDARD.md`: replaced full-string tooltip rules with explanatory meaning + `Current:` rule (§4, §5a2, §6 item 7/11, §8 gate 4), added canonical toggle contract (§6 item 9), updated acceptance stability gate and §9 compliance date.
+- Evidence: headless MetaEditor compile of all 15 EA shells this session -> each `Result: 0 errors, 0 warnings` (Gold_X9, RangeBreakout, TokyoCoil, VaultBreak, OvernightBiasRangeBreakout, OpenDrive, NQ Precision Bot, OpeningShock, SigmaBreakout, FlashTriggerORB, NoiseBandMomentum, FVG_Duo, VWAPPullback, TuesdayTurnaround, GotobiFix; TuesdayTurnaround recompiled after removing a duplicate helper case).
+- Evidence: `python tools/panel_lint.py --all <terminal>\MQL5\Experts` -> `15/15 files PASS`.
+- Not run / unverified: no backtest, no live deployment, no trade; visual screenshot verification of X9 panel polish/width budget remains outstanding (MT5 screenshot paths unavailable earlier). No commit/push made; repo mirror X9 naming sync still untouched.
+- Next: capture visual evidence of X9 panel at normal and narrow widths (confirm width <= prior + one Lots column, no clipping, toggle no flicker), then commit/sync when X9 mirror naming mismatch is resolved.
+
+## Forty-fourth pass - 2026-12-17: X9 panel compacts width + Total row blank fix; collapse double-fire closed
+
+- `1. X9\ChartVisuals.mqh`:
+  - Total row skips the empty Magic `totalCells[1]`; an empty `OBJ_LABEL` painted `Label` beside the trade count (`Label 23`).
+  - Account block now 6 paired rows with per-row width and a 14 px gap (`Status`+`New York`, `Trading Frequency`+`Risk Meter`, `Lotsizing Method`, `Balance`+`Equity`, `Max allowed DD`+`Current DD (Equity)`, `Open P/L`+`Realized P/L`), removing the wide fixed middle gutter. Falls back to one column when the plot is too narrow.
+  - Strategy grid spreads visible columns evenly across the panel inner width (minimum 10 px gap, last column flush right) instead of one large gutter.
+  - Collapse toggle race: `PollX9PanelButton()` now only runs in tester (`MQLInfoInteger(MQL_TESTER)`); live relies on `CHARTEVENT_OBJECT_CLICK`. Click handler toggles only when `OBJPROP_STATE != 0`, so a tester poll cannot double-toggle the same press. Root cause of first-tap flicker/no-shrink: the 1 Hz `OnTimer` render could poll the pressed state, toggle once, then the queued `OBJECT_CLICK` toggled it back.
+- Audit all 15 EAs: no other EA polls `OBJPROP_STATE` to toggle collapse; only X9 had a double-toggle path. RBE/FVG only clear the button state in draw; other click handlers toggle once.
+- Evidence: headless MetaEditor compile of `Gold_X9.mq5` -> `Result: 0 errors, 0 warnings`; `panel_lint.py --all <terminal>\MQL5\Experts` -> `15/15 files PASS`, 0 FAIL, 0 WARN. No live deployment, backtest or trades. Repo `portfolio-research` left clean (`06a67c4`; mirror still `Gold_X9_v6_3.*`, terminal X9 files changed by another session not synced).
+
 ## Forty-third pass - 2026-12-02: X9 total-DD latch reset actually re-arms
 
 The persistent total-drawdown lock could not be released by changing

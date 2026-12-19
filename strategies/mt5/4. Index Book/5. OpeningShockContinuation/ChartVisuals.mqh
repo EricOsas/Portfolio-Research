@@ -265,6 +265,58 @@ int OSPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap 
    if(ArraySize(lines)==0)OSPanelPush(lines,"");
    return ArraySize(lines);
 }
+string OSFieldMeaning(string field)
+{
+   if(field=="New York")                      return "Current New York time used to anchor the opening shock session.";
+   if(field=="Central")                       return "Current Central time aligned with the session and VWAP.";
+   if(field=="Noise band")                    return "Average ATR-based session noise band; the strategy trades outside it.";
+   if(field=="Session open")                  return "Session opening price anchored at the start of the trading day.";
+   if(field=="VWAP")                          return "Running midnight Central VWAP for the current session.";
+   if(field=="Trades")                        return "Number of entries taken today versus the daily entry cap.";
+   if(field=="Position")                      return "Whether this EA currently owns an open position.";
+   if(field=="Cost/lot")                      return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="Bracket")                       return "Configured bracket widths for the protective stop and profit target.";
+   if(field=="Sizing")                        return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")                        return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")                   return "Broker deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")               return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")             return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")             return "Broker execution entry price for the owned position.";
+   if(field=="History line")                  return "Source-bar session history level used for prior-session context.";
+   if(field=="Session Opening Price (SOP)")   return "Session opening price used as the reference for noise barriers and bias levels.";
+   if(field=="Noise Up Barrier (NUB)")        return "Session open plus the average ATR noise band; buy setups require trading above it.";
+   if(field=="RTH reference range (points)")  return "RTH reference range height in points used for the shock or fade model.";
+   if(field=="Opening range high")            return "High of the opening range used as a breakout reference.";
+   if(field=="Opening range low")             return "Low of the opening range used as a breakout reference.";
+   if(field=="Overnight high")                return "High of the overnight session used for bias thirds.";
+   if(field=="Overnight low")                 return "Low of the overnight session used for bias thirds.";
+   if(field=="Bias upper third")              return "Upper third of the overnight range; bullish bias zone boundary.";
+   if(field=="Bias lower third")              return "Lower third of the overnight range; bearish bias zone boundary.";
+   if(field=="Synthetic entry")               return "Simulated entry level for a chart-only trade not filled by the broker.";
+   if(field=="Synthetic SL")                  return "Simulated stop-loss level for a chart-only trade.";
+   if(field=="Synthetic TP")                  return "Simulated take-profit level for a chart-only trade.";
+   if(field=="Entry")                         return "Live position entry price.";
+   if(field=="Stop")                          return "Live position protective stop-loss price.";
+   if(field=="Target")                        return "Live position take-profit price.";
+   if(field=="Last entry (reference)")        return "Reference entry price of the most recent resolved bracket.";
+   if(field=="Last stop (reference)")         return "Reference stop price of the most recent resolved bracket.";
+   if(field=="Last target (reference)")       return "Reference target price of the most recent resolved bracket.";
+   return "Opening Shock dashboard value. Current value is shown to the right.";
+}
+string OSFieldTip(string field,string value)
+{
+   return field + ": " + OSFieldMeaning(field) + "\nCurrent: " + value;
+}
+string OSTitleTip(bool collapsed)
+{
+   return "Opening Shock dashboard: opening shock range, noise band, VWAP and trade controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string OSToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int OSCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : OSPanelWidth(caption+"  ",fs));
@@ -272,10 +324,12 @@ int OSCapW(string caption,int fs)
 int OSPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=OSCapW(caption,fs);
+   string tip=OSFieldTip(caption,text);
    if(caption!="")
    {
       string cname=OSPanelPrefix()+key+"_C";
       OSPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(osVisualChart,cname,OBJPROP_TOOLTIP,tip);
       OSPanelPush(osPanelEmitted,cname);
    }
    string lines[];
@@ -284,11 +338,11 @@ int OSPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=OSPanelPrefix()+key+"_"+IntegerToString(i);
       OSPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(osVisualChart,name,OBJPROP_TOOLTIP,tip);
       osPanelContentWidth=(int)MathMax(osPanelContentWidth,capW+OSPanelWidth(lines[i],fs));
       OSPanelPush(osPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(osVisualChart,OSPanelPrefix()+key+"_0")>=0) ObjectSetString(osVisualChart,OSPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void OSPanelDropRows()
@@ -360,6 +414,7 @@ void OSPanelShell()
     OSPanelRect(OSPanelPrefix()+"HDR",  PX,   PY, osPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     OSPanelRect(OSPanelPrefix()+"HAIR", PX,   PY+HH, osPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     OSPanelLbl(OSPanelPrefix()+"TTL",   PX+8, PY+8, OSDisplayName, 9, CLR_TEXT_BODY);
+    ObjectSetString(osVisualChart,OSPanelPrefix()+"TTL",OBJPROP_TOOLTIP,OSTitleTip(vbPanelCollapsed));
     string button=OSPanelPrefix()+"BTN";
     if(ObjectFind(osVisualChart,button)<0)
     {
@@ -379,6 +434,7 @@ void OSPanelShell()
     ObjectSetInteger(osVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(osVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(osVisualChart,button,OBJPROP_TEXT,vbPanelCollapsed ? "+" : "-");
+    ObjectSetString(osVisualChart,button,OBJPROP_TOOLTIP,OSToggleTip(vbPanelCollapsed));
     if(vbPanelCollapsed)
     {
         ArrayResize(osPanelEmitted,0);
@@ -423,7 +479,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {OSDraw();ChartRedraw(osVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==OSPanelPrefix()+"BTN")
-   {vbPanelCollapsed=!vbPanelCollapsed;OSDraw();ChartRedraw(osVisualChart);}
+   {ObjectSetInteger(osVisualChart,sparam,OBJPROP_STATE,false);vbPanelCollapsed=!vbPanelCollapsed;OSDraw();ChartRedraw(osVisualChart);}
 }
 
 
@@ -449,7 +505,9 @@ void OSTradeBox(string key,datetime left,datetime right,double entry,double edge
    ObjectSetInteger(osVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(osVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(osVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSDisplayName+" | Broker execution | "+key);
+   string keyRole=(StringFind(key," risk")>0 ? "risk" : (StringFind(key," profit")>0 ? "profit" : "entry"));
+   string keyName=(keyRole=="risk" ? "Broker risk box" : (keyRole=="profit" ? "Broker profit box" : "Broker entry line"));
+   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void OSPaintBrokerTrades(datetime now)
 {
@@ -535,7 +593,7 @@ void OSDrawFill(int side,datetime time,double price,string label)
    if(!OSVisualDataEnabled()) return;
    string id=OSVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(osVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(osVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(osVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(osVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -568,8 +626,7 @@ void OSLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID,
    ObjectSetInteger(osVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(osVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(osVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSFieldTip(key,StringFormat("%.*f | %s to %s (broker time)",_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 
 void OSHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
@@ -582,7 +639,7 @@ void OSHistoryLine(string key,datetime left,double a,datetime right,double b,col
    ObjectSetInteger(osVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(osVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(osVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(osVisualChart,id,OBJPROP_RAY_LEFT,false);
    ObjectSetInteger(osVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(osVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSFieldTip("History line",key+StringFormat(" | %.*f to %.*f | %s to %s",_Digits,a,_Digits,b,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void OSHistoricalSessions(datetime now)
 {
@@ -747,7 +804,7 @@ void OSDrawVWAP(datetime t,double value)
       ObjectSetInteger(osVisualChart,id,OBJPROP_WIDTH,1);
       ObjectSetInteger(osVisualChart,id,OBJPROP_RAY_LEFT,false);ObjectSetInteger(osVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(osVisualChart,id,OBJPROP_SELECTABLE,false);
       ObjectSetInteger(osVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-      ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSDisplayName+" | Midnight Central VWAP | "+TimeToString(t,TIME_DATE|TIME_MINUTES)+" | "+DoubleToString(value,_Digits));
+      ObjectSetString(osVisualChart,id,OBJPROP_TOOLTIP,OSFieldTip("VWAP",TimeToString(t,TIME_DATE|TIME_MINUTES)+" | "+DoubleToString(value,_Digits)));
    }
    previous=t;old=value;
 }

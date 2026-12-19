@@ -65,8 +65,9 @@ void RebuildSessionRanges(const MqlRates &bars[], datetime currentNy)
          ObjectMove(0, name, 0, day + 570 * 60 + offset, low);
          ObjectMove(0, name, 1, day + SessionEndMinute(day) * 60 + offset, high);
          ObjectSetString(0, name, OBJPROP_TOOLTIP,
-            StringFormat("FVG Duo | NY cash-session range\nNY %s | 09:30 -> %02d:%02d\nHigh %.2f | Low %.2f | Range %.2f points\nRebuilt from completed M1 history; not a stop/target",
-               TimeToString(day, TIME_DATE), SessionEndMinute(day)/60, SessionEndMinute(day)%60, high, low, high-low));
+            FvgFieldTip("NY cash-session range",
+               StringFormat("NY %s | 09:30 -> %02d:%02d | rebuilt from completed M1 history | high %.2f | low %.2f | range %.2f points",
+                  TimeToString(day, TIME_DATE), SessionEndMinute(day)/60, SessionEndMinute(day)%60, high, low, high-low)));
          day = 0;
       }
       if(!valid) continue;

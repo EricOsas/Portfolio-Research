@@ -207,6 +207,40 @@ void TTLabelObj(string id,int x,int y,string text,int fs,color ink,string tip)
    ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_FONTSIZE,fs);
    ObjectSetString(0,id,OBJPROP_TEXT,text);ObjectSetString(0,id,OBJPROP_TOOLTIP,tip);
 }
+string TTFieldMeaning(string field)
+{
+   if(field=="New York")             return "Current New York time used to anchor the Tuesday Turnaround session.";
+   if(field=="Server")               return "Current broker server clock time.";
+   if(field=="State")                return "Active turnaround model and current session state.";
+   if(field=="Risk")                 return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Position")             return "Whether this EA currently owns an open position and its entry.";
+   if(field=="Stop")                 return "Protective stop-loss price for the owned position.";
+   if(field=="News")                 return "News guard status: clear, blackout active, or feed unavailable and entry blocked.";
+   if(field=="Preview")              return "Latest Monday daily-bar preview of high, low and internal bar strength.";
+   if(field=="Status")               return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Friday open line")     return "Opening price of the preceding Friday reference bar.";
+   if(field=="Monday open line")     return "Opening price of the current Monday bar.";
+   if(field=="Monday high line")     return "High price of the current Monday bar.";
+   if(field=="Monday low line")      return "Low price of the current Monday bar.";
+   if(field=="Monday close live line")return "Live close price of the current Monday bar.";
+   if(field=="Entry")                return "Live position entry price.";
+   if(field=="Title")                return "Tuesday Turnaround dashboard title and symbol.";
+   return "Tuesday Turnaround dashboard value. Current value is shown to the right.";
+}
+string TTFieldTip(string field,string value)
+{
+   return field + ": " + TTFieldMeaning(field) + "\nCurrent: " + value;
+}
+string TTTitleTip(bool collapsed)
+{
+   return "Tuesday Turnaround dashboard: Friday/Monday reference levels, model state, risk and news status.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string TTToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int TTLabel(string key,int y,string caption,string text,color ink=clrWhite,int fs=8)
 {
    // rows that would sit on the time scale are dropped, never clipped by it
@@ -214,10 +248,11 @@ int TTLabel(string key,int y,string caption,string text,color ink=clrWhite,int f
    if(__lb>0 && y+PanelDpi(fs)>__lb) return y;
    if(!TTVisualEnabled())return y;
    int capW=TTCapW(caption,fs);
+   string tip=(caption=="" ? (key=="Title"?TTTitleTip(ttPanelCollapsed):TTFieldTip("Title",text)) : TTFieldTip(caption,text));
    if(caption!="")
    {
       string cid=TTPrefix()+key+"_C";
-      TTLabelObj(cid,TT_PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED,caption);
+      TTLabelObj(cid,TT_PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED,tip);
       ttContentWidth=(int)MathMax(ttContentWidth,capW);
       TTPush(ttEmitted,cid);
    }
@@ -226,7 +261,7 @@ int TTLabel(string key,int y,string caption,string text,color ink=clrWhite,int f
    for(int i=0;i<count;i++)
    {
       string id=TTPrefix()+key+"_"+IntegerToString(i);
-      TTLabelObj(id,TT_PX+PANEL_PAD+capW,y,lines[i],fs,ink,caption==""?text:caption+" "+text);
+      TTLabelObj(id,TT_PX+PANEL_PAD+capW,y,lines[i],fs,ink,tip);
       ttContentWidth=(int)MathMax(ttContentWidth,capW+TTWidth(lines[i],fs));
       TTPush(ttEmitted,id);
       y += PanelDpi(fs * 2 + 1);
@@ -261,11 +296,13 @@ void TTDrawPanel()
    ObjectSetInteger(0,ttl,OBJPROP_FONTSIZE,9);ObjectSetInteger(0,ttl,OBJPROP_COLOR,CLR_TEXT_BODY);
    ObjectSetInteger(0,ttl,OBJPROP_BACK,false);ObjectSetInteger(0,ttl,OBJPROP_ZORDER,10001);
    ObjectSetString(0,ttl,OBJPROP_TEXT,"Tuesday Turnaround | "+_Symbol);
+   ObjectSetString(0,ttl,OBJPROP_TOOLTIP,TTTitleTip(ttPanelCollapsed));
    string button=TTPrefix()+"P_BTN";
    if(ObjectFind(0,button)<0){ObjectCreate(0,button,OBJ_BUTTON,0,0,0);ObjectSetInteger(0,button,OBJPROP_CORNER,CORNER_LEFT_UPPER);ObjectSetInteger(0,button,OBJPROP_HIDDEN,true);ObjectSetString(0,button,OBJPROP_FONT,"Segoe UI Semibold");}
    ObjectSetInteger(0,button,OBJPROP_XDISTANCE,TT_PX+ttPanelWidth-29);ObjectSetInteger(0,button,OBJPROP_YDISTANCE,TT_PY+5);
    ObjectSetInteger(0,button,OBJPROP_XSIZE,22);ObjectSetInteger(0,button,OBJPROP_YSIZE,22);ObjectSetInteger(0,button,OBJPROP_FONTSIZE,12);
    ObjectSetInteger(0,button,OBJPROP_BACK,false);ObjectSetInteger(0,button,OBJPROP_ZORDER,10002);ObjectSetInteger(0,button,OBJPROP_COLOR,CLR_TEXT_BODY);ObjectSetInteger(0,button,OBJPROP_BGCOLOR,CLR_PANEL_BG);ObjectSetInteger(0,button,OBJPROP_BORDER_COLOR,CLR_PANEL_BORDER);ObjectSetInteger(0,button,OBJPROP_STATE,false);ObjectSetString(0,button,OBJPROP_TEXT,ttPanelCollapsed?"+":"-");
+   ObjectSetString(0,button,OBJPROP_TOOLTIP,TTToggleTip(ttPanelCollapsed));
 }
 void TTLine(string key,datetime left,datetime right,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID)
 {
@@ -273,7 +310,14 @@ void TTLine(string key,datetime left,datetime right,double price,color ink,ENUM_
    if(ObjectFind(0,id)<0)ObjectCreate(0,id,OBJ_TREND,0,left,price,right,price);
    ObjectMove(0,id,0,left,price);ObjectMove(0,id,1,right,price);ObjectSetInteger(0,id,OBJPROP_RAY_LEFT,false);ObjectSetInteger(0,id,OBJPROP_RAY_RIGHT,false);
    ObjectSetInteger(0,id,OBJPROP_BACK,true);ObjectSetInteger(0,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);ObjectSetInteger(0,id,OBJPROP_HIDDEN,true);
-   ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_STYLE,style);ObjectSetInteger(0,id,OBJPROP_SELECTABLE,false);ObjectSetString(0,id,OBJPROP_TOOLTIP,key+" "+DoubleToString(price,_Digits));
+   ObjectSetInteger(0,id,OBJPROP_COLOR,ink);ObjectSetInteger(0,id,OBJPROP_STYLE,style);ObjectSetInteger(0,id,OBJPROP_SELECTABLE,false);
+   string lineField=key;
+   if(key=="Friday open") lineField="Friday open line";
+   else if(key=="Monday open") lineField="Monday open line";
+   else if(key=="Monday high") lineField="Monday high line";
+   else if(key=="Monday low") lineField="Monday low line";
+   else if(key=="Monday close live") lineField="Monday close live line";
+   ObjectSetString(0,id,OBJPROP_TOOLTIP,TTFieldTip(lineField,key+" | "+DoubleToString(price,_Digits)));
 }
 datetime TTProjectedExit(datetime monday)
 {

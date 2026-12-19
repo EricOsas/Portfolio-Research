@@ -280,13 +280,55 @@ int VWPCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : VWPPanelWidth(caption+"  ",fs));
 }
+string VWPFieldMeaning(string field)
+{
+   if(field=="New York")            return "Current New York time used to anchor the VWAP Pullback session.";
+   if(field=="Central")             return "Current Central time aligned with the VWAP and opening range.";
+   if(field=="Range high")          return "High of the 30-minute opening range; breakout reference for the setup.";
+   if(field=="Range low")           return "Low of the 30-minute opening range; breakdown reference for the setup.";
+   if(field=="ADX")                 return "Current ADX value on the setup timeframe and the active H/V/R configuration flags.";
+   if(field=="Trades")              return "Entries taken today versus the daily cap of one.";
+   if(field=="Position")            return "Whether this EA currently owns an open position.";
+   if(field=="Cost/lot")            return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="VWAP")                return "Current session VWAP and take-profit multiple of the risk bracket.";
+   if(field=="Sizing")              return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")              return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")         return "Broker deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")     return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")   return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")   return "Broker execution entry price for the owned position.";
+   if(field=="Opening range high")  return "High boundary line of the opening range used as the long trigger.";
+   if(field=="Opening range low")   return "Low boundary line of the opening range used as the short trigger.";
+   if(field=="Entry")               return "Live position entry price.";
+   if(field=="Stop")                return "Live position protective stop-loss price.";
+   if(field=="Target")              return "Live position take-profit price.";
+   if(field=="Session VWAP history")return "Historical session VWAP segment from completed bars.";
+   if(field=="Opening range history")return "Historical opening-range boundary from completed bars.";
+   return "VWAP Pullback dashboard value. Current value is shown to the right.";
+}
+string VWPFieldTip(string field,string value)
+{
+   return field + ": " + VWPFieldMeaning(field) + "\nCurrent: " + value;
+}
+string VWPTitleTip(bool collapsed)
+{
+   return "VWAP Pullback dashboard: opening range, ADX, VWAP, position and sizing controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string VWPToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int VWPPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=VWPCapW(caption,fs);
+   string tip=VWPFieldTip(caption,text);
    if(caption!="")
    {
       string cname=VWPPanelPrefix()+key+"_C";
       VWPPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(gtVisualChart,cname,OBJPROP_TOOLTIP,tip);
       VWPPanelPush(vwpPanelEmitted,cname);
    }
    string lines[];
@@ -295,11 +337,11 @@ int VWPPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=VWPPanelPrefix()+key+"_"+IntegerToString(i);
       VWPPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(gtVisualChart,name,OBJPROP_TOOLTIP,tip);
       vwpPanelContentWidth=(int)MathMax(vwpPanelContentWidth,capW+VWPPanelWidth(lines[i],fs));
       VWPPanelPush(vwpPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(gtVisualChart,VWPPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,VWPPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void VWPPanelDropRows()
@@ -371,6 +413,7 @@ void VWPPanelShell()
     VWPPanelRect(VWPPanelPrefix()+"HDR",  PX,   PY,   PW, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     VWPPanelRect(VWPPanelPrefix()+"HAIR", PX,   PY+HH, vwpPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     VWPPanelLbl(VWPPanelPrefix()+"TTL",   PX+8, PY+8, "VWAP Pullback", 9, CLR_TEXT_BODY);
+    ObjectSetString(gtVisualChart,VWPPanelPrefix()+"TTL",OBJPROP_TOOLTIP,VWPTitleTip(vwpPanelCollapsed));
     string button=VWPPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -390,6 +433,7 @@ void VWPPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,vwpPanelCollapsed ? "+" : "-");
+    ObjectSetString(gtVisualChart,button,OBJPROP_TOOLTIP,VWPToggleTip(vwpPanelCollapsed));
     if(vwpPanelCollapsed)
     {
         ArrayResize(vwpPanelEmitted,0);
@@ -434,7 +478,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {VWPDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==VWPPanelPrefix()+"BTN")
-   {vwpPanelCollapsed=!vwpPanelCollapsed;VWPDraw();ChartRedraw(gtVisualChart);}
+   {ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);vwpPanelCollapsed=!vwpPanelCollapsed;VWPDraw();ChartRedraw(gtVisualChart);}
 }
 
 datetime VWPHistoryFloor=0,VWPHistoryRendered=0;
@@ -458,7 +502,9 @@ void VWPTradeBox(string key,datetime left,datetime right,double entry,double edg
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"VWAP Pullback | Broker execution | "+key);
+   string keyRole=(StringFind(key," risk")>0 ? "risk" : (StringFind(key," profit")>0 ? "profit" : "entry"));
+   string keyName=(keyRole=="risk" ? "Broker risk box" : (keyRole=="profit" ? "Broker profit box" : "Broker entry line"));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VWPFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void VWPPaintBrokerTrades(datetime now)
 {
@@ -544,7 +590,7 @@ void VWPDrawFill(int side,datetime time,double price,string label)
    if(!VWPVisualDataEnabled()) return;
    string id=VWPVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(gtVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VWPDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VWPFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -577,8 +623,11 @@ void VWPLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOLID
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(gtVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VWPDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   string lineLabel=key;
+   if(StringFind(key,"Broker ")==0) lineLabel="Broker entry line";
+   else if(StringFind(key,"Opening range high")==0) lineLabel="Opening range high";
+   else if(StringFind(key,"Opening range low")==0) lineLabel="Opening range low";
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VWPFieldTip(lineLabel,StringFormat("%s | %.*f | %s to %s (broker time)",key,_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 
 void VWPHistoryLine(string key,datetime left,double a,datetime right,double b,color ink)
@@ -591,7 +640,8 @@ void VWPHistoryLine(string key,datetime left,double a,datetime right,double b,co
    ObjectSetInteger(gtVisualChart,id,OBJPROP_STYLE,STYLE_DOT);ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_LEFT,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_RAY_RIGHT,false);ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Source-bar session history | "+key);
+   string histField=(StringFind(key,"Opening range")>=0 ? "Opening range history" : "Session VWAP history");
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,VWPFieldTip(histField,StringFormat("%s | %.*f to %.*f | %s to %s",key,_Digits,a,_Digits,b,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void VWPHistoricalSessions(datetime now)
 {

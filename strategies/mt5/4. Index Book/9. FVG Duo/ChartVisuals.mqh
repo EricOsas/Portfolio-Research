@@ -274,13 +274,48 @@ int FvgPanelCapW(string caption, int fontSize)
 {
    return(caption == "" ? 0 : FvgPanelWidth(caption + "  ", fontSize));
 }
+string FvgFieldMeaning(string field)
+{
+   if(field=="New York")        return "Current New York time and the chart symbol the FVG service runs on.";
+   if(field=="Open Drive")      return "Open Drive setup identity: 10-minute FVG entries with a 1.25% stop.";
+   if(field=="Trend FVG")       return "Trend FVG setup identity: 15-minute FVG with EMA 50/100 and a 3.0R target.";
+   if(field=="Status")          return "Current service state or the latest entry-blocking reason.";
+   if(field=="Base balance")    return "Fixed account balance base used to size risk and lots.";
+   if(field=="Risk budget")     return "Current per-trade risk budget derived from the base balance, and resulting lots.";
+   if(field=="Position")        return "Whether either FVG service currently owns an open position.";
+   if(field=="Session PnL")     return "Realized net profit or loss for the current New York trading session in account currency.";
+   if(field=="FVG candidate box")return "Shaded three-candle fair value gap zone awaiting fill; dotted while unfilled, solid once consumed.";
+   if(field=="NY cash-session range")return "Observed New York cash-session high/low range from completed M1 bars; not a stop or target.";
+   if(field=="EMA 50 line")     return "Fast EMA 50 of completed M15 bars used by the Trend FVG setup.";
+   if(field=="EMA 100 line")    return "Slow EMA 100 of completed M15 bars used by the Trend FVG setup.";
+   if(field=="Entry line")      return "Trade entry level for the owned or simulated FVG position.";
+   if(field=="Stop-loss box")   return "Initial stop-loss risk area for the position.";
+   if(field=="Take-profit box") return "Take-profit target area for the position.";
+   return "FVG Duo dashboard value. Current value is shown to the right.";
+}
+string FvgFieldTip(string field,string value)
+{
+   return field + ": " + FvgFieldMeaning(field) + "\nCurrent: " + value;
+}
+string FvgTitleTip(bool collapsed)
+{
+   return "FVG Duo dashboard: Open Drive and Trend FVG services, risk budget, position and session PnL.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string FvgToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int FvgPanelRow(string key, int x, int y, string caption, string text, int fontSize, color clr)
 {
    int capW = FvgPanelCapW(caption, fontSize);
+   string tip = FvgFieldTip(caption, text);
    if(caption != "")
    {
       string cname = FvgPanelPrefix() + key + "_C";
       FvgPanelLbl(cname, x + FVG_PAD, y, caption, fontSize, CLR_TEXT_MUTED);
+      ObjectSetString(0, cname, OBJPROP_TOOLTIP, tip);
       fvgPanelContentW = (int)MathMax(fvgPanelContentW, capW);
       FvgPanelPush(fvgPanelEmitted, cname);
    }
@@ -290,12 +325,11 @@ int FvgPanelRow(string key, int x, int y, string caption, string text, int fontS
    {
       string name = FvgPanelPrefix() + key + "_" + IntegerToString(i);
       FvgPanelLbl(name, x + FVG_PAD + capW, y, lines[i], fontSize, clr);
+      ObjectSetString(0, name, OBJPROP_TOOLTIP, tip);
       fvgPanelContentW = (int)MathMax(fvgPanelContentW, capW + FvgPanelWidth(lines[i], fontSize));
       FvgPanelPush(fvgPanelEmitted, name);
       y += PanelDpi(fontSize * 2 + 1);
    }
-   string first = FvgPanelPrefix() + key + "_0";
-   if(ObjectFind(0, first) >= 0) ObjectSetString(0, first, OBJPROP_TOOLTIP, caption == "" ? text : caption + " " + text);
    return y + 2;
 }
 
@@ -403,6 +437,7 @@ void FvgPanelShell()
    FvgPanelRect(p+"HDR",  PX,   PY,   fvgPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
    FvgPanelRect(p+"HAIR", PX,   PY+HH, fvgPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
    FvgPanelLbl(p+"TTL",   PX+8, PY+8, "FVG Duo", 9, CLR_TEXT_BODY);
+   ObjectSetString(0, p+"TTL", OBJPROP_TOOLTIP, FvgTitleTip(fvgPanelCollapsed));
    string button = p+"BTN";
    if(ObjectFind(0, button) < 0)
    {
@@ -425,6 +460,7 @@ void FvgPanelShell()
    if(ObjectGetInteger(0, button, OBJPROP_STATE) != 0) ObjectSetInteger(0, button, OBJPROP_STATE, false);
    string btnText = fvgPanelCollapsed ? "+" : "-";
    if(ObjectGetString(0, button, OBJPROP_TEXT) != btnText) ObjectSetString(0, button, OBJPROP_TEXT, btnText);
+   ObjectSetString(0, button, OBJPROP_TOOLTIP, FvgToggleTip(fvgPanelCollapsed));
    if(fvgPanelCollapsed)
    {
       ArrayResize(fvgPanelEmitted, 0);
@@ -555,6 +591,7 @@ void OnChartEvent(const int id, const long &lparam, const double &dparam, const 
    bool layout  = (id == CHARTEVENT_CHART_CHANGE);
    if(id == CHARTEVENT_OBJECT_CLICK && sparam == FvgPanelPrefix()+"BTN")
    {
+      ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
       fvgPanelCollapsed = !fvgPanelCollapsed;
       restack = true;
    }
@@ -618,9 +655,10 @@ void ShowFvgCandidate(string setup, datetime t0, double p0, datetime t1, double 
    color clr = isBull ? C'40,110,80' : C'120,50,50';
    ObjectSetInteger(0, name, OBJPROP_COLOR, (long)clr);
    ObjectSetString(0, name, OBJPROP_TOOLTIP,
-      StringFormat("FVG Duo | %s | Current %s FVG\nNY %s -> %s\nBounds %.2f / %.2f | Gap %.2f points\nC1+1s through C3 close-1s",
-         setup, isBull ? "Bull" : "Bear", TimeToString(NYTime(t0+1), TIME_DATE|TIME_SECONDS),
-         TimeToString(NYTime(t1-1), TIME_DATE|TIME_SECONDS), MathMax(p0,p1), MathMin(p0,p1), MathAbs(p1-p0)));
+      FvgFieldTip("FVG candidate box",
+         StringFormat("%s %s FVG | NY %s -> %s | bounds %.2f / %.2f | gap %.2f points | C1+1s through C3 close-1s",
+            setup, isBull ? "Bull" : "Bear", TimeToString(NYTime(t0+1), TIME_DATE|TIME_SECONDS),
+            TimeToString(NYTime(t1-1), TIME_DATE|TIME_SECONDS), MathMax(p0,p1), MathMin(p0,p1), MathAbs(p1-p0))));
    ChartRedraw(0);
 }
 
@@ -665,9 +703,10 @@ void UpdateSessionVisual(datetime currentServerTime, datetime nySessionStart, da
    double rangeLow = ObjectGetDouble(0, name, OBJPROP_PRICE, 0);
    double rangeHigh = ObjectGetDouble(0, name, OBJPROP_PRICE, 1);
    ObjectSetString(0, name, OBJPROP_TOOLTIP,
-      StringFormat("FVG Duo | NY cash-session range\nNY %s -> %s\nHigh %.2f | Low %.2f | Range %.2f points\nObserved completed M1 bars; not a stop/target",
-         TimeToString(NYTime(nySessionStart), TIME_DATE|TIME_MINUTES),
-         TimeToString(NYTime(nySessionEnd), TIME_DATE|TIME_MINUTES), rangeHigh, rangeLow, rangeHigh-rangeLow));
+      FvgFieldTip("NY cash-session range",
+         StringFormat("NY %s -> %s | high %.2f | low %.2f | range %.2f points",
+            TimeToString(NYTime(nySessionStart), TIME_DATE|TIME_MINUTES),
+            TimeToString(NYTime(nySessionEnd), TIME_DATE|TIME_MINUTES), rangeHigh, rangeLow, rangeHigh-rangeLow)));
    ChartRedraw(0);
 }
 
@@ -717,8 +756,10 @@ void ShowTrendAverages(datetime t0, datetime t1, double fastPrev, double fastCur
    ObjectMove(0, fastName, 0, t0, fastPrev); ObjectMove(0, fastName, 1, t1, fastCurr);
    ObjectMove(0, slowName, 0, t0, slowPrev); ObjectMove(0, slowName, 1, t1, slowCurr);
    string span = "\nNY " + TimeToString(NYTime(t0), TIME_DATE|TIME_MINUTES) + " -> " + TimeToString(NYTime(t1), TIME_DATE|TIME_MINUTES);
-   ObjectSetString(0, fastName, OBJPROP_TOOLTIP, StringFormat("FVG Duo | EMA 50 | Completed M15\nPrevious %.2f -> Current %.2f", fastPrev, fastCurr)+span);
-   ObjectSetString(0, slowName, OBJPROP_TOOLTIP, StringFormat("FVG Duo | EMA 100 | Completed M15\nPrevious %.2f -> Current %.2f", slowPrev, slowCurr)+span);
+   ObjectSetString(0, fastName, OBJPROP_TOOLTIP,
+      FvgFieldTip("EMA 50 line", StringFormat("completed M15 | previous %.2f -> current %.2f", fastPrev, fastCurr)+span));
+   ObjectSetString(0, slowName, OBJPROP_TOOLTIP,
+      FvgFieldTip("EMA 100 line", StringFormat("completed M15 | previous %.2f -> current %.2f", slowPrev, slowCurr)+span));
    ChartRedraw(0);
 }
 
@@ -757,7 +798,8 @@ void ShowTradeGeometry(int side, datetime t0, datetime tEnd, double entryPx, dou
    string context = StringFormat("\n%s | %s | Position #%I64u\nNY %s -> %s", source,
       side > 0 ? "LONG" : "SHORT", positionId,
       TimeToString(NYTime(t0), TIME_DATE|TIME_SECONDS), TimeToString(NYTime(tEnd), TIME_DATE|TIME_SECONDS));
-   ObjectSetString(0, entryName, OBJPROP_TOOLTIP, StringFormat("FVG Duo | Entry\nFill %.2f", entryPx)+context);
+   ObjectSetString(0, entryName, OBJPROP_TOOLTIP,
+      FvgFieldTip("Entry line", StringFormat("fill %.2f", entryPx)+context));
 
    double stopTop = MathMax(entryPx, stopPx);
    double stopBot = MathMin(entryPx, stopPx);
@@ -775,7 +817,8 @@ void ShowTradeGeometry(int side, datetime t0, datetime tEnd, double entryPx, dou
    ObjectMove(0, stopName, 1, tEnd, stopTop);
    ObjectSetInteger(0, stopName, OBJPROP_COLOR, (long)C'55,65,81');
    ObjectSetString(0, stopName, OBJPROP_TOOLTIP,
-      StringFormat("FVG Duo | Stop-loss | Accepted protection\nEntry %.2f | SL %.2f | Distance %.2f points", entryPx, stopPx, MathAbs(entryPx-stopPx))+context);
+      FvgFieldTip("Stop-loss box",
+         StringFormat("accepted protection | entry %.2f | SL %.2f | distance %.2f points", entryPx, stopPx, MathAbs(entryPx-stopPx))+context));
 
    if(targetPx > 0.0)
    {
@@ -795,7 +838,8 @@ void ShowTradeGeometry(int side, datetime t0, datetime tEnd, double entryPx, dou
       ObjectMove(0, targetName, 1, tEnd, tgtTop);
       ObjectSetInteger(0, targetName, OBJPROP_COLOR, (long)C'56,189,248');
       ObjectSetString(0, targetName, OBJPROP_TOOLTIP,
-         StringFormat("FVG Duo | Take-profit | Accepted price target\nEntry %.2f | TP %.2f | Distance %.2f points", entryPx, targetPx, MathAbs(targetPx-entryPx))+context);
+         FvgFieldTip("Take-profit box",
+            StringFormat("accepted price target | entry %.2f | TP %.2f | distance %.2f points", entryPx, targetPx, MathAbs(targetPx-entryPx))+context));
    }
    else
    {
@@ -815,15 +859,15 @@ void FinishTradeGeometry(datetime exitServer, double exitPrice, string reason)
    ShowTradeGeometry(g_visualTradeSide, g_visualTradeStart, exitServer,
                       g_visualTradeEntry, g_visualTradeStop, target,
                       g_visualTradePositionId, g_visualTradeSource);
-   string detail = StringFormat("FVG Duo | %s | Booked %s exit @ %.2f\nNY %s -> %s\nEntry %.2f | SL %.2f | Position #%I64u",
+   string detail = StringFormat("%s | booked %s exit @ %.2f | NY %s -> %s | entry %.2f | SL %.2f | position #%I64u",
                                  g_visualTradeSource, reason, exitPrice,
                                  TimeToString(NYTime(g_visualTradeStart), TIME_DATE|TIME_SECONDS),
                                  TimeToString(NYTime(exitServer), TIME_DATE|TIME_SECONDS),
                                  g_visualTradeEntry, g_visualTradeStop, g_visualTradePositionId);
-   ObjectSetString(0, g_visualTradePrefix+"ENTRY", OBJPROP_TOOLTIP, detail);
+   ObjectSetString(0, g_visualTradePrefix+"ENTRY", OBJPROP_TOOLTIP, FvgFieldTip("Entry line", detail));
    if(realizedProfit)
       ObjectSetString(0, g_visualTradePrefix+"TARGET", OBJPROP_TOOLTIP,
-                       detail+" | Realized profit, no resting TP");
+                       FvgFieldTip("Take-profit box", detail+" | realized profit, no resting TP"));
    g_visualTradePositionId = 0;
    g_visualTradePrefix = "";
    ChartRedraw(0);

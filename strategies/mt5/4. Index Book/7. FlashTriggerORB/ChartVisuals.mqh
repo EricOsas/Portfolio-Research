@@ -265,6 +265,53 @@ int FlashPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wr
    if(ArraySize(lines)==0)FlashPanelPush(lines,"");
    return ArraySize(lines);
 }
+string FlashFieldMeaning(string field)
+{
+   if(field=="New York")                      return "Current New York time used to anchor the trading session.";
+   if(field=="UTC")                           return "Current UTC clock used to locate the 14:30-14:45 UTC trigger candle.";
+   if(field=="Trigger high")                  return "High of the 14:30-14:45 UTC trigger candle; breakout level for long entries.";
+   if(field=="Trigger low")                   return "Low of the 14:30-14:45 UTC trigger candle; invalidation and initial stop level.";
+   if(field=="Window")                        return "Current trading window state relative to the trigger candle.";
+   if(field=="Entries")                       return "Entries taken today versus allowed attempts (one per UTC date).";
+   if(field=="Position")                      return "Whether this EA currently owns an open Flash Trigger position.";
+   if(field=="Cost/lot")                      return "Commission per lot plus configured slippage allowance used for cost-aware exits.";
+   if(field=="Trail")                         return "Trail state, best M1 peak and current trailing stop price.";
+   if(field=="Sizing")                        return "Current volume sizing rule and resulting lot size for this symbol.";
+   if(field=="Status")                        return "Current trading state or the latest entry-blocking reason.";
+   if(field=="Fill marker")                   return "Broker deal arrow showing fill side, time and price.";
+   if(field=="Broker risk box")               return "Shaded initial risk area between broker entry and original stop.";
+   if(field=="Broker profit box")             return "Shaded realized profit area between broker entry and profitable exit.";
+   if(field=="Broker entry line")             return "Broker execution entry price for the owned position.";
+   if(field=="Trigger candle box")            return "The 14:30-14:45 UTC M15 reference candle whose high triggers and low invalidates.";
+   if(field=="Trigger high line")             return "Breakout level at the high of the trigger candle.";
+   if(field=="Trigger low line")              return "Invalidation level at the low of the trigger candle.";
+   if(field=="Trail activation line")         return "Entry price plus the ATR trail activation distance where trailing starts.";
+   if(field=="Trail peak line")               return "Best completed M1 high used to ratchet the trailing stop.";
+   if(field=="Trail stop line")               return "Current ratcheted trailing stop-loss level.";
+   if(field=="Synthetic SL")                  return "Simulated stop-loss level for a chart-only trade.";
+   if(field=="Synthetic TP")                  return "Simulated take-profit level for a chart-only trade.";
+   if(field=="Entry")                         return "Live position entry price.";
+   if(field=="Stop")                          return "Live position protective stop-loss price.";
+   if(field=="Target")                        return "Live position take-profit price.";
+   if(field=="Last entry (reference)")        return "Reference entry price of the most recent resolved bracket.";
+   if(field=="Last stop (reference)")         return "Reference stop price of the most recent resolved bracket.";
+   if(field=="Last target (reference)")       return "Reference target price of the most recent resolved bracket.";
+   return "Flash Trigger ORB dashboard value. Current value is shown to the right.";
+}
+string FlashFieldTip(string field,string value)
+{
+   return field + ": " + FlashFieldMeaning(field) + "\nCurrent: " + value;
+}
+string FlashTitleTip(bool collapsed)
+{
+   return "Flash Trigger ORB dashboard: 14:30-14:45 UTC trigger candle, entries, trail and sizing controls.\nCurrent: " +
+          (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
+}
+string FlashToggleTip(bool collapsed)
+{
+   return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
+          (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
+}
 int FlashCapW(string caption,int fs)
 {
    return(caption=="" ? 0 : FlashPanelWidth(caption+"  ",fs));
@@ -272,10 +319,12 @@ int FlashCapW(string caption,int fs)
 int FlashPanelRow(string key,string caption,string text,int fs,color clr,int y)
 {
    int capW=FlashCapW(caption,fs);
+   string tip=FlashFieldTip(caption,text);
    if(caption!="")
    {
       string cname=FlashPanelPrefix()+key+"_C";
       FlashPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
+      ObjectSetString(gtVisualChart,cname,OBJPROP_TOOLTIP,tip);
       FlashPanelPush(flashPanelEmitted,cname);
    }
    string lines[];
@@ -284,11 +333,11 @@ int FlashPanelRow(string key,string caption,string text,int fs,color clr,int y)
    {
       string name=FlashPanelPrefix()+key+"_"+IntegerToString(i);
       FlashPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
+      ObjectSetString(gtVisualChart,name,OBJPROP_TOOLTIP,tip);
       flashPanelContentWidth=(int)MathMax(flashPanelContentWidth,capW+FlashPanelWidth(lines[i],fs));
       FlashPanelPush(flashPanelEmitted,name);
       y += PanelDpi(fs * 2 + 1);
    }
-   if(ObjectFind(gtVisualChart,FlashPanelPrefix()+key+"_0")>=0) ObjectSetString(gtVisualChart,FlashPanelPrefix()+key+"_0",OBJPROP_TOOLTIP,caption==""?text:caption+" "+text);
    return y+2;
 }
 void FlashPanelDropRows()
@@ -360,6 +409,7 @@ void FlashPanelShell()
     FlashPanelRect(FlashPanelPrefix()+"HDR",  PX,   PY,   flashPanelWidth, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
     FlashPanelRect(FlashPanelPrefix()+"HAIR", PX,   PY+HH, flashPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
     FlashPanelLbl(FlashPanelPrefix()+"TTL",   PX+8, PY+8, "Flash Trigger ORB", 9, CLR_TEXT_BODY);
+    ObjectSetString(gtVisualChart,FlashPanelPrefix()+"TTL",OBJPROP_TOOLTIP,FlashTitleTip(flashPanelCollapsed));
     string button=FlashPanelPrefix()+"BTN";
     if(ObjectFind(gtVisualChart,button)<0)
     {
@@ -379,6 +429,7 @@ void FlashPanelShell()
     ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
     ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
     ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,flashPanelCollapsed ? "+" : "-");
+    ObjectSetString(gtVisualChart,button,OBJPROP_TOOLTIP,FlashToggleTip(flashPanelCollapsed));
     if(flashPanelCollapsed)
     {
         ArrayResize(flashPanelEmitted,0);
@@ -428,7 +479,7 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    if(id==CHARTEVENT_CHART_CHANGE)
    {FlashDraw();ChartRedraw(gtVisualChart);return;}
    if(id==CHARTEVENT_OBJECT_CLICK && sparam==FlashPanelPrefix()+"BTN")
-   {flashPanelCollapsed=!flashPanelCollapsed;FlashDraw();ChartRedraw(gtVisualChart);}
+   {ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);flashPanelCollapsed=!flashPanelCollapsed;FlashDraw();ChartRedraw(gtVisualChart);}
 }
 
 datetime FlashHistoryFloor=0,FlashHistoryRendered=0;
@@ -452,7 +503,9 @@ void FlashTradeBox(string key,datetime left,datetime right,double entry,double e
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,"Flash Trigger ORB | Broker execution | "+key);
+   string keyRole=(StringFind(key," risk")>0 ? "risk" : (StringFind(key," profit")>0 ? "profit" : "entry"));
+   string keyName=(keyRole=="risk" ? "Broker risk box" : (keyRole=="profit" ? "Broker profit box" : "Broker entry line"));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashFieldTip(keyName,StringFormat("%s | entry %.*f | edge %.*f | %s to %s",key,_Digits,entry,_Digits,edge,TimeToString(left,TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void FlashPaintBrokerTrades(datetime now)
 {
@@ -538,7 +591,7 @@ void FlashDrawFill(int side,datetime time,double price,string label)
    if(!FlashVisualDataEnabled()) return;
    string id=FlashVisualPrefix()+label+"_"+IntegerToString((long)time);
    ObjectCreate(gtVisualChart,id,side==1 ? OBJ_ARROW_BUY : OBJ_ARROW_SELL,0,time,price);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashDisplayName+" | "+label+" "+TimeToString(time,TIME_DATE|TIME_SECONDS));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashFieldTip("Fill marker",(side==1 ? "Buy" : "Sell")+" "+label+" @ "+DoubleToString(price,_Digits)+" | "+TimeToString(time,TIME_DATE|TIME_SECONDS)));
    ObjectSetInteger(gtVisualChart,id,OBJPROP_COLOR,clrWhite);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
@@ -569,8 +622,14 @@ void FlashLine(string key,double price,color ink,ENUM_LINE_STYLE style=STYLE_SOL
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
    ObjectSetString(gtVisualChart,id,OBJPROP_TEXT,key);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashDisplayName+" | "+key+" | "+DoubleToString(price,_Digits)
-      +" | "+TimeToString(left,TIME_DATE|TIME_MINUTES)+" to "+TimeToString(right,TIME_MINUTES)+" (broker time)");
+   string lineLabel=key;
+   if(StringFind(key,"Broker ")==0) lineLabel="Broker entry line";
+   else if(key=="Trigger high") lineLabel="Trigger high line";
+   else if(key=="Trigger low") lineLabel="Trigger low line";
+   else if(key=="Trail activation") lineLabel="Trail activation line";
+   else if(key=="Trail peak") lineLabel="Trail peak line";
+   else if(key=="Trail stop") lineLabel="Trail stop line";
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashFieldTip(lineLabel,StringFormat("%s | %.*f | %s to %s (broker time)",key,_Digits,price,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 void FlashBox(string key,datetime left,datetime right,double top,double bottom,color ink)
 {
@@ -584,7 +643,7 @@ void FlashBox(string key,datetime left,datetime right,double top,double bottom,c
    ObjectSetInteger(gtVisualChart,id,OBJPROP_BACK,true);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_SELECTABLE,false);
    ObjectSetInteger(gtVisualChart,id,OBJPROP_TIMEFRAMES,OBJ_ALL_PERIODS);
-   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,StringFormat("%s | %s | %.2f - %.2f",FlashDisplayName,key,top,bottom));
+   ObjectSetString(gtVisualChart,id,OBJPROP_TOOLTIP,FlashFieldTip(StringFind(key,"Trigger")>=0 ? "Trigger candle box" : "Candle box",StringFormat("%s | %.2f - %.2f | %s to %s",key,top,bottom,TimeToString(left,TIME_DATE|TIME_MINUTES),TimeToString(right,TIME_MINUTES))));
 }
 // The traded mechanic: the 14:30-14:45 UTC M15 candle is the day's reference. Its high is the breakout
 // level, its low the invalidation and initial stop; the trail ratchets from the best completed M1 high.
@@ -601,8 +660,8 @@ void FlashTargetVisual()
    string tip=StringFormat("%s | trigger %s-%s UTC | high %.2f = breakout | low %.2f = invalidation",
       FlashDisplayName,TimeToString(FlashClockUTC(left),TIME_MINUTES),TimeToString(FlashClockUTC(right),TIME_MINUTES),
       flashTargetHigh,flashTargetLow);
-   ObjectSetString(gtVisualChart,FlashVisualPrefix()+"Trigger high",OBJPROP_TOOLTIP,tip);
-   ObjectSetString(gtVisualChart,FlashVisualPrefix()+"Trigger low",OBJPROP_TOOLTIP,tip);
+   ObjectSetString(gtVisualChart,FlashVisualPrefix()+"Trigger high",OBJPROP_TOOLTIP,FlashFieldTip("Trigger high line",tip));
+   ObjectSetString(gtVisualChart,FlashVisualPrefix()+"Trigger low",OBJPROP_TOOLTIP,FlashFieldTip("Trigger low line",tip));
    if(OwnPosition())
    {
       double entry=PositionGetDouble(POSITION_PRICE_OPEN);
