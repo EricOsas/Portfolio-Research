@@ -4642,11 +4642,12 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
         ChartRedraw(0);
         return;
     }
-    if(id!=CHARTEVENT_OBJECT_CLICK || sparam!=PPFX+"BTN" || !CanPanel()) return;
-    ObjectSetInteger(0,PPFX+"BTN",OBJPROP_STATE,false);
-    g_panelCollapsed=!g_panelCollapsed;
-    DrawPanel();
-    if(!g_panelCollapsed) UpdatePanel(TimeTradeServer());
+    if(id!=CHARTEVENT_OBJECT_CLICK || sparam!=PPFX+"Row_PanelToggle" || !CanPanel()) return;
+    ObjectSetInteger(0,sparam,OBJPROP_STATE,false);
+    if(g_panelCollapsed){g_panelCollapsed=false;rbPanelAutoCollapsed=false;}
+    else if(rbPanelAutoCollapsed) return;
+    else g_panelCollapsed=true;
+    UpdatePanel(TimeTradeServer());
     ChartRedraw(0);
 }
 

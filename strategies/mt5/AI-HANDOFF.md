@@ -1,3 +1,27 @@
+## Forty-seventh pass - 2026-12-20: panel v2 ported to all remaining 15 EAs
+
+- Ported the v2 panel body (palette, `Segoe UI Semibold` 9 pt title + `Consolas` 8 pt body, status badge +
+  display clock, own KV rows, width tiers + height auto-collapse, `Row_<key>` sweep, `InpPanelTheme` +
+  `InpPanelTimezone`) into each EA's own `ChartVisuals.mqh`, adapted to that EA's rows, namespace and
+  helper names; no shared include, no `X9*`/`CLR_*` X9 naming leaks. Per-EA `*ThemeApply`, `*PanelPrefix()`,
+  `*BadgeIndex/BadgeText`, `*PanelRefresh` (or existing `UpdateHUD`/`UpdateDashboard`/`*PanelRows`).
+- EA-specific keepers: NBM `NBMVThemeApply` + annotation palette unchanged; FVG `FvgThemeApply`, chart
+  layering + `g_fvgVisualRepair` delete-event recovery; OpenDrive panel globals + `ODRepaint()` handler in
+  `StrategyEngine.mqh`; GotobiFix handler in `GotobiFix.mq5`; TokyoCoil handler in `StrategyEngine.mqh`.
+  Rows dropped from old priority lists: GotobiFix hidden-row list replaced by v2 height auto-collapse.
+- Headless compile (this session, one file per invocation) `Result: 0 errors, 0 warnings`:
+  VB 28170 ms, OBR 3061, OS 33595, Sigma 45389, Flash 6341, VWP 3849, NBM 11138, FVG 29679, OpenDrive 9934,
+  NQP 13708, GotobiFix 33590, TokyoCoil 9566 (ms elapsed). RBE + TuesdayTurnaround compiled in an earlier pass.
+- `panel_lint.py --all <terminal>\MQL5\Experts` -> 16/16 files PASS, 0 FAIL, 1 WARN (PK-16 on the stale
+  `1. X9\docs\ChartVisuals.mqh` doc copy, not a compiled EA file).
+- `PANEL_STANDARD.md` section 9 compliance table updated: all 15 EAs on v2.
+- V1 backups (all 15 `ChartVisuals.mqh` + edited engines/mq5) in
+  `C:\Users\Administrator\AppData\Local\Temp\opencode\panel_v1_backup\`.
+- Not run / unverified: no backtest, live deployment, trades, or screenshot audit; visual pixel audit still
+  blocked (MT5 MCP 401, `MetaTrader5` IPC -10003, `agent-desktop screenshot` timeout). `portfolio-research`
+  mirror not re-synced this turn; no commit/push.
+- Next: visual screenshot audit of the v2 panels on a portable terminal, then re-sync `portfolio-research`.
+
 ## Forty-sixth pass - 2026-12-19: v2 panel standard synced; X9 mirror replaced; push 56a5914
 
 - `PANEL_STANDARD.md` now carries the v2 panel rules from `PANEL_STANDARD_v2.md` (four fixed sections: status badge + display clock, 2-column account grid, risk block with tiered bar, 6-column strategy table; title `Segoe UI Semibold` 9 pt, body `Consolas` 8 pt; `InpPanelTimezone`; semantic `Row_<key>` + per-pass unseen-row sweep; `PK_RULE`/`PK_TRACK`/`PK_TEXT_CELL`/`PK_BADGE_*` palette; explanatory `<field>: <meaning>\nCurrent: <value>` tooltips). `PANEL_STANDARD_v2.md` marked PROMOTED/provenance.

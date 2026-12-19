@@ -14,7 +14,8 @@ extern CPositionInfo posinfo;
 
 // Global Canvas
 CCanvas g_gradientCanvas;
-bool    g_panelCollapsed = false;
+bool    g_panelCollapsed = false;       // the user's choice (toggle button)
+bool    g_panelAutoCollapsed = false;   // set by the renderer when the chart is too small to show the panel
 bool    g_panelRestack = false;
 int     g_origObjectCreateEvent = -1;
 int     g_origChartForeground = -1;
@@ -28,13 +29,13 @@ double  g_panelPeakEquity = 0.0;
 //+------------------------------------------------------------------+
 //| Panel theme                                                      |
 //| One input repaints every panel object. DARK is the sleeve default;|
-//| LIGHT is the dim-light card used on pale chart backgrounds.       |
+//| LIGHT is the dim-light card: mid-grey, easy on the eyes at night. |
 //+------------------------------------------------------------------+
 // Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
 // an order or a risk value. Read by PanelThemeApply() right before every paint.
 enum ENUM_PANEL_THEME {
    PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
-   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+   PANEL_THEME_LIGHT = 1    // Dim light - soft grey card, dark text
 };
 // Panel clock timezone: presentation only. The EA's own session logic stays on New York time.
 enum ENUM_PANEL_TZ {
@@ -72,28 +73,28 @@ color CLR_BADGE_BG[3], CLR_BADGE_TX[3], CLR_BADGE_BD[3];   // 0 = red, 1 = amber
 
 void PanelThemeApply() {
     bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
-    CLR_PANEL_CARD   = light ? C'251,252,254' : C'13,17,24';
-    CLR_PANEL_BG     = light ? C'238,241,246' : C'21,27,38';
-    CLR_PANEL_BORDER = light ? C'205,212,224' : C'40,50,68';
-    CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
-    CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
-    CLR_TEXT_TITLE   = light ? C'170,98,0'    : C'240,180,41';
-    CLR_TEXT_BODY    = light ? C'28,35,48'    : C'228,234,244';
-    CLR_TEXT_MUTED   = light ? C'106,118,138' : C'122,135,156';
-    CLR_TEXT_POS     = light ? C'14,138,78'   : C'61,220,132';
-    CLR_TEXT_NEG     = light ? C'201,48,48'   : C'255,92,92';
-    CLR_RULE         = light ? C'228,232,239' : C'30,38,52';
-    CLR_TRACK        = light ? C'222,227,236' : C'30,38,52';
-    CLR_TEXT_CELL    = light ? C'58,68,86'    : C'196,206,222';
-    CLR_BADGE_BG[0]  = light ? C'253,230,230' : C'58,21,23';
-    CLR_BADGE_TX[0]  = light ? C'176,32,32'   : C'255,122,122';
-    CLR_BADGE_BD[0]  = light ? C'232,165,165' : C'107,34,38';
-    CLR_BADGE_BG[1]  = light ? C'255,243,214' : C'52,40,12';
-    CLR_BADGE_TX[1]  = light ? C'150,98,0'    : C'240,180,41';
-    CLR_BADGE_BD[1]  = light ? C'232,200,120' : C'100,78,20';
-    CLR_BADGE_BG[2]  = light ? C'222,245,232' : C'16,48,34';
-    CLR_BADGE_TX[2]  = light ? C'16,120,64'   : C'61,220,132';
-    CLR_BADGE_BD[2]  = light ? C'160,208,180' : C'30,90,60';
+    CLR_PANEL_CARD   = light ? C'174,182,196' : C'13,17,24';
+    CLR_PANEL_BG     = light ? C'158,167,184' : C'21,27,38';
+    CLR_PANEL_BORDER = light ? C'110,121,142' : C'40,50,68';
+    CLR_SHADOW2      = light ? C'20,24,32' : C'6,6,6';
+    CLR_SHADOW1      = light ? C'34,40,52' : C'12,12,12';
+    CLR_TEXT_TITLE   = light ? C'96,56,0'    : C'240,180,41';
+    CLR_TEXT_BODY    = light ? C'14,20,32'    : C'228,234,244';
+    CLR_TEXT_MUTED   = light ? C'46,56,76' : C'122,135,156';
+    CLR_TEXT_POS     = light ? C'6,80,40'   : C'61,220,132';
+    CLR_TEXT_NEG     = light ? C'136,20,20'   : C'255,92,92';
+    CLR_RULE         = light ? C'150,159,176' : C'30,38,52';
+    CLR_TRACK        = light ? C'142,151,168' : C'30,38,52';
+    CLR_TEXT_CELL    = light ? C'28,38,56'    : C'196,206,222';
+    CLR_BADGE_BG[0]  = light ? C'222,178,178' : C'58,21,23';
+    CLR_BADGE_TX[0]  = light ? C'120,18,18'   : C'255,122,122';
+    CLR_BADGE_BD[0]  = light ? C'176,108,108' : C'107,34,38';
+    CLR_BADGE_BG[1]  = light ? C'222,204,152' : C'52,40,12';
+    CLR_BADGE_TX[1]  = light ? C'98,60,0'    : C'240,180,41';
+    CLR_BADGE_BD[1]  = light ? C'170,140,70' : C'100,78,20';
+    CLR_BADGE_BG[2]  = light ? C'178,210,190' : C'16,48,34';
+    CLR_BADGE_TX[2]  = light ? C'6,78,40'   : C'61,220,132';
+    CLR_BADGE_BD[2]  = light ? C'104,150,124' : C'30,90,60';
 }
 
 //+------------------------------------------------------------------+
@@ -395,8 +396,15 @@ void CreatePanelButton(string name, int x, int y, int w, int h, string text) {
 }
 
 void ToggleX9PanelCollapsed() {
-    g_panelCollapsed = !g_panelCollapsed;
     g_lastVisualRefreshMs = 0; // Force immediate redraw
+    if (g_panelCollapsed) {            // user expands; the renderer decides again whether it fits
+        g_panelCollapsed = false;
+        g_panelAutoCollapsed = false;
+    } else if (g_panelAutoCollapsed) { // chart too small: nothing to expand into, keep it collapsed
+        return;
+    } else {
+        g_panelCollapsed = true;
+    }
 }
 
 void PollX9PanelButton() {
@@ -466,10 +474,32 @@ void X9PanelTitle(int x, int y, int w, string text) {
     ObjectSetString(0, hdr, OBJPROP_TOOLTIP,
         "Gold X9 panel for " + _Symbol + ": live EA state, account risk and strategy results.\n"
         "Use the minus/plus button to collapse or expand.");
-    CreatePanelButton(btn, x + w - 29, y + 5, 22, 22, g_panelCollapsed ? "+" : "-");
-    ObjectSetString(0, btn, OBJPROP_TOOLTIP, g_panelCollapsed
-        ? "Expand panel: show account metrics and the strategy grid."
-        : "Collapse panel: hide account metrics and the strategy grid.");
+    bool shownCollapsed = (g_panelCollapsed || g_panelAutoCollapsed);
+    CreatePanelButton(btn, x + w - 29, y + 5, 22, 22, shownCollapsed ? "+" : "-");
+    ObjectSetString(0, btn, OBJPROP_TOOLTIP,
+        (g_panelAutoCollapsed && !g_panelCollapsed)
+            ? "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it."
+            : (g_panelCollapsed
+                ? "Expand panel: show account metrics and the strategy grid."
+                : "Collapse panel: hide account metrics and the strategy grid."));
+}
+
+// Title bar only: used for the user's collapse and for the automatic collapse on small charts.
+void X9DrawCollapsedPanel(int x, int y, string headerText, int titleWidth) {
+    ObjectsDeleteAll(0, X9PFX() + "Row_");
+    ObjectDelete(0, X9PFX() + "Rule");
+    X9PanelFrame(x, y, titleWidth, 32);
+    X9PanelTitle(x, y, titleWidth, headerText);
+    // The drawn header is wider than the measured one on scaled screens; the label's own
+    // extent is authoritative, so re-fit the frame and slide the toggle clear of it.
+    int cr = 0, cb = 0;
+    PanelAccLabel(X9PFX() + "Header", 0, cr, cb);
+    if (cr > 0) {
+        titleWidth = MathMax(titleWidth, (cr - x - 8) + 8 + 29 + 8);
+        X9PanelFrame(x, y, titleWidth, 32);
+        X9PanelTitle(x, y, titleWidth, headerText);
+    }
+    ChartRedraw(0);
 }
 
 //+------------------------------------------------------------------+
@@ -744,20 +774,8 @@ void RenderInfoPanel() {
     int panelWidth = titleWidth;
 
     if (g_panelCollapsed) {
-        ObjectsDeleteAll(0, X9PFX() + "Row_");
-    ObjectDelete(0, X9PFX() + "Rule");
-        X9PanelFrame(x, y, titleWidth, 32);
-        X9PanelTitle(x, y, titleWidth, headerText);
-        // The drawn header is wider than the measured one on scaled screens; the label's own
-        // extent is authoritative, so re-fit the frame and slide the toggle clear of it.
-        int cr = 0, cb = 0;
-        PanelAccLabel(X9PFX() + "Header", 0, cr, cb);
-        if (cr > 0) {
-            titleWidth = MathMax(titleWidth, (cr - x - 8) + 8 + 29 + 8);
-            X9PanelFrame(x, y, titleWidth, 32);
-            X9PanelTitle(x, y, titleWidth, headerText);
-        }
-        ChartRedraw(0);
+        g_panelAutoCollapsed = false;
+        X9DrawCollapsedPanel(x, y, headerText, titleWidth);
         return;
     }
 
@@ -924,55 +942,90 @@ void RenderInfoPanel() {
     totalCells[4] = X9Money(totalPL, false);
     totalCells[5] = DoubleToString(totalLots, 2);
 
-    int columnWidths[6];
-    for (int c = 0; c < 6; c++) columnWidths[c] = PanelTextWidthF(headings[c], capFont, X9Mono());
-    for (int i = 0; i < 9; i++)
-        for (int c = 0; c < 6; c++)
-            columnWidths[c] = MathMax(columnWidths[c], PanelTextWidthF(cells[i * 6 + c], valFont, X9Mono()));
-    for (int c = 0; c < 6; c++)
-        columnWidths[c] = MathMax(columnWidths[c], PanelTextWidthF(totalCells[c], valFont, X9Mono()));
-
-    // Narrow chart: drop whole columns by priority (Magic, Win, Trades, Lots, #, Net)
-    int dropOrder[6] = {1, 3, 2, 5, 0, 4};
+    // ---- fit to the chart: normal layout, then tighter spacing, then a 7 pt font, then single-column cells.
+    // The first tier whose widest block fits the available width wins; wide charts always get tier 0.
+    int  columnWidths[6];
     bool dropped[6];
-    ArrayInitialize(dropped, false);
-    int tableWidth = 0, visibleColumns = 0;
-    for (int pass = 0; pass < 6; pass++) {
-        tableWidth = 0; visibleColumns = 0;
-        for (int c = 0; c < 6; c++) if (!dropped[c]) { tableWidth += columnWidths[c]; visibleColumns++; }
-        tableWidth += (visibleColumns - 1) * 10;
-        if (tableWidth <= chartWidth - 2 * x - 2 * padX || visibleColumns <= 3) break;
-        int victim = dropOrder[pass];
-        if (!dropped[victim]) dropped[victim] = true;
-    }
-
-    // ---- panel width: the widest block decides, never below the 380 px design width
-    int kvNeed = 0;
-    for (int i = 0; i < 4; i++) {
-        kvNeed = MathMax(kvNeed, PanelTextWidthF(acK[i], capFont, X9Mono()) + kvGap + PanelTextWidthF(acV[i], valFont, X9Mono()));
-        kvNeed = MathMax(kvNeed, PanelTextWidthF(gK[i],  capFont, X9Mono()) + kvGap + PanelTextWidthF(gV[i],  valFont, X9Mono()));
-    }
-    int badgeW  = PanelTextWidthF(badgeText, capFont, X9Mono()) + PanelS(16);
-    int sessVW  = PanelTextWidthF(sessV, valFont, X9Mono());
-    int sessKW  = PanelTextWidthF(sessK, valFont, X9Mono());
-    int widthA  = 2 * padX + badgeW + PanelS(16) + sessKW + PanelS(6) + sessVW;
-    int widthKV = 2 * padX + 2 * kvNeed + colGap;
-    int widthRk = 2 * padX + PanelTextWidthF(rkCap, capFont, X9Mono()) + kvGap + PanelTextWidthF(rkVal, valFont, X9Mono());
-    int hdrRight = 0, hdrBottom = 0;
+    int  dropOrder[6] = {1, 3, 2, 5, 0, 4};
+    int  tableWidth = 0, visibleColumns = 0;
+    int  kvNeed = 0, badgeW = 0, sessVW = 0, sessKW = 0, bdgPad = 0, need = 0;
+    int  hdrRight = 0, hdrBottom = 0;
+    bool stacked = false;
+    int  fitTier = 3;
+    int  availW  = chartWidth - 2 * x;
     PanelAccLabel(X9PFX() + "Header", 0, hdrRight, hdrBottom);
-    panelWidth = MathMax(titleWidth, PanelS(380));
-    panelWidth = MathMax(panelWidth, MathMax(widthA, MathMax(widthKV, widthRk)));
-    panelWidth = MathMax(panelWidth, tableWidth + 2 * padX);
-    if (hdrRight > 0) panelWidth = MathMax(panelWidth, (hdrRight - x) + 8 + 29 + 8);
-    if (panelWidth > chartWidth - 2 * x) panelWidth = chartWidth - 2 * x;
+    for (int tier = 0; tier < 4; tier++) {
+        valFont   = (tier >= 2) ? MathMin(bodyFont, 7) : bodyFont;
+        capFont   = valFont;
+        g_x9Scale = valFont / 9.0;
+        padX      = (tier == 0) ? PanelS(12) : PanelS(8);
+        colGap    = (tier == 0) ? PanelS(20) : PanelS(10);
+        kvGap     = (tier == 0) ? PanelS(8)  : PanelS(6);
+        bdgPad    = (tier == 0) ? PanelS(16) : PanelS(10);
+        stacked   = (tier >= 3);
+        thV       = PanelTextH(valFont);
+
+        for (int c = 0; c < 6; c++) columnWidths[c] = PanelTextWidthF(headings[c], capFont, X9Mono());
+        for (int i = 0; i < 9; i++)
+            for (int c = 0; c < 6; c++)
+                columnWidths[c] = MathMax(columnWidths[c], PanelTextWidthF(cells[i * 6 + c], valFont, X9Mono()));
+        for (int c = 0; c < 6; c++)
+            columnWidths[c] = MathMax(columnWidths[c], PanelTextWidthF(totalCells[c], valFont, X9Mono()));
+
+        // Narrow chart: drop whole table columns by priority (Magic, Win, Trades, Lots, #, Net), keep at least three
+        ArrayInitialize(dropped, false);
+        for (int pass = 0; pass < 6; pass++) {
+            tableWidth = 0; visibleColumns = 0;
+            for (int c = 0; c < 6; c++) if (!dropped[c]) { tableWidth += columnWidths[c]; visibleColumns++; }
+            tableWidth += (visibleColumns - 1) * 10;
+            if (tableWidth <= availW - 2 * padX || visibleColumns <= 3) break;
+            int victim = dropOrder[pass];
+            if (!dropped[victim]) dropped[victim] = true;
+        }
+
+        kvNeed = 0;
+        for (int i = 0; i < 4; i++) {
+            kvNeed = MathMax(kvNeed, PanelTextWidthF(acK[i], capFont, X9Mono()) + kvGap + PanelTextWidthF(acV[i], valFont, X9Mono()));
+            kvNeed = MathMax(kvNeed, PanelTextWidthF(gK[i],  capFont, X9Mono()) + kvGap + PanelTextWidthF(gV[i],  valFont, X9Mono()));
+        }
+        badgeW = PanelTextWidthF(badgeText, capFont, X9Mono()) + bdgPad;
+        sessVW = PanelTextWidthF(sessV, valFont, X9Mono());
+        sessKW = PanelTextWidthF(sessK, valFont, X9Mono());
+        int widthA  = stacked ? (2 * padX + MathMax(badgeW, sessKW + kvGap + PanelTextWidthF(nyVal, valFont, X9Mono())))
+                              : (2 * padX + badgeW + bdgPad + sessKW + PanelS(6) + sessVW);
+        int widthKV = stacked ? (2 * padX + kvNeed) : (2 * padX + 2 * kvNeed + colGap);
+        int widthRk = 2 * padX + PanelTextWidthF(rkCap, capFont, X9Mono()) + kvGap + PanelTextWidthF(rkVal, valFont, X9Mono());
+        need = MathMax(widthA, MathMax(widthKV, widthRk));
+        need = MathMax(need, tableWidth + 2 * padX);
+        need = MathMax(need, titleWidth);
+        if (hdrRight > 0) need = MathMax(need, (hdrRight - x) + 8 + 29 + 8);
+        if (need <= availW) { fitTier = tier; break; }
+    }
+    panelWidth = need;
+    if (fitTier == 0) panelWidth = MathMax(panelWidth, PanelS(380));   // 380 px design width when there is room
+    if (panelWidth > availW) panelWidth = availW;
+
 
     // ---- section heights (computed first so the frame is created before any row object)
-    int secA = PanelDpi(36);
-    int secB = 2 * pad + 2 * rowH;
-    int secC = tiered ? (pad + rowH + PanelDpi(2) + PanelDpi(4) + PanelDpi(8) + 2 * rowH + pad)
-                      : (pad + rowH + PanelDpi(4) + 2 * rowH + pad);
+    int bandA    = PanelDpi(36);
+    int gridRows = stacked ? 4 : 2;
+    int secA = bandA + (stacked ? rowH : 0);   // stacked: the clock gets its own row under the badge
+    int secB = 2 * pad + gridRows * rowH;
+    int secC = tiered ? (pad + rowH + PanelDpi(2) + PanelDpi(4) + PanelDpi(8) + gridRows * rowH + pad)
+                      : (pad + rowH + PanelDpi(4) + gridRows * rowH + pad);
     int tableH = rowH + 1 + PanelDpi(2) + 9 * rowH + PanelDpi(2) + 1 + PanelDpi(2) + rowH + PanelDpi(8);
     int panelHeight = headH + secA + secB + secC + tableH;
+
+    // ---- not enough chart left for even the smallest layout: collapse outright. The same test runs every
+    // pass (timer and chart-change events), so the panel expands again the moment it fits. The panel's own size
+    // does not change the plot size, so there is no feedback loop and no margin is needed.
+    bool fitsW = (need <= availW);
+    bool fitsH = (y + panelHeight + PanelDpi(10) <= chartHeight);
+    g_panelAutoCollapsed = !(fitsW && fitsH);
+    if (g_panelAutoCollapsed) {
+        X9DrawCollapsedPanel(x, y, headerText, titleWidth);
+        return;
+    }
 
     X9PanelFrame(x, y, panelWidth, panelHeight);
     X9PanelTitle(x, y, panelWidth, headerText);
@@ -986,21 +1039,31 @@ void RenderInfoPanel() {
     // ---- A: status badge (left) and session clock (right)
     int secTop = y + headH;
     int badgeH = PanelDpi(20);
-    int badgeY = secTop + (secA - badgeH) / 2;
+    int badgeY = secTop + (bandA - badgeH) / 2;
     PanelRectAt("badge", leftX, badgeY, badgeW, badgeH, bBg, bBd, X9Tip("Status", statusStr));
     PanelLabelAt("badgeT", leftX + badgeW / 2, badgeY + badgeH / 2, badgeText, capFont, bTx, ANCHOR_CENTER, X9Tip("Status", statusStr));
-    int sessYb = secTop + (secA + thV) / 2;
-    PanelLabelAt("sessV", edgeR, sessYb, sessV, valFont, sessClr, ANCHOR_RIGHT_LOWER, sessTip);
-    PanelLabelAt("sessK", edgeR - sessVW - PanelS(6), sessYb, sessK, valFont, CLR_TEXT_BODY, ANCHOR_RIGHT_LOWER, sessTip);
+    if (!stacked) {
+        int sessYb = secTop + (secA + thV) / 2;
+        PanelLabelAt("sessV", edgeR, sessYb, sessV, valFont, sessClr, ANCHOR_RIGHT_LOWER, sessTip);
+        PanelLabelAt("sessK", edgeR - sessVW - PanelS(6), sessYb, sessK, valFont, CLR_TEXT_BODY, ANCHOR_RIGHT_LOWER, sessTip);
+    } else {
+        int sessYb = secTop + bandA + rowH - PanelDpi(2);
+        PanelLabelAt("sessK", leftX, sessYb, sessK, valFont, CLR_TEXT_BODY, ANCHOR_LEFT_LOWER, sessTip);
+        PanelLabelAt("sessV", edgeR, sessYb, nyVal, valFont, sessClr, ANCHOR_RIGHT_LOWER, sessTip);
+    }
     PanelRectAt("ruleA", x + 1, secTop + secA - 1, panelWidth - 2, 1, clrRule, clrRule);
 
     // ---- B: account grid
     int topB = secTop + secA;
-    for (int r = 0; r < 2; r++) {
-        int yb = topB + pad + r * rowH + rowH - PanelDpi(2);
-        int li = r * 2, ri = r * 2 + 1;
-        PanelKV("a" + IntegerToString(li), leftX,  cellW, yb, acK[li], acV[li], acC[li], capFont, valFont, acTipField[li], acTipVal[li]);
-        PanelKV("a" + IntegerToString(ri), rightX, cellW, yb, acK[ri], acV[ri], acC[ri], capFont, valFont, acTipField[ri], acTipVal[ri]);
+    int ordB[4] = {0, 1, 2, 3};
+    if (stacked) { ordB[1] = 2; ordB[2] = 1; }   // single column reads Balance, Equity, Open P/L, Realized P/L
+    for (int k = 0; k < 4; k++) {
+        int idx = ordB[k];
+        int row = stacked ? k : k / 2;
+        int cx  = (stacked || (k % 2 == 0)) ? leftX : rightX;
+        int cw  = stacked ? innerW : cellW;
+        int yb  = topB + pad + row * rowH + rowH - PanelDpi(2);
+        PanelKV("a" + IntegerToString(idx), cx, cw, yb, acK[idx], acV[idx], acC[idx], capFont, valFont, acTipField[idx], acTipVal[idx]);
     }
     PanelRectAt("ruleB", x + 1, topB + secB - 1, panelWidth - 2, 1, clrRule, clrRule);
 
@@ -1021,11 +1084,12 @@ void RenderInfoPanel() {
     } else {
         gridTop = rkTop + rowH + PanelDpi(4);
     }
-    for (int r = 0; r < 2; r++) {
-        int yb = gridTop + r * rowH + rowH - PanelDpi(2);
-        int li = r * 2, ri = r * 2 + 1;
-        PanelKV("g" + IntegerToString(li), leftX,  cellW, yb, gK[li], gV[li], gC[li], capFont, valFont, gTipField[li], gTipVal[li]);
-        PanelKV("g" + IntegerToString(ri), rightX, cellW, yb, gK[ri], gV[ri], gC[ri], capFont, valFont, gTipField[ri], gTipVal[ri]);
+    for (int k = 0; k < 4; k++) {
+        int row = stacked ? k : k / 2;
+        int cx  = (stacked || (k % 2 == 0)) ? leftX : rightX;
+        int cw  = stacked ? innerW : cellW;
+        int yb  = gridTop + row * rowH + rowH - PanelDpi(2);
+        PanelKV("g" + IntegerToString(k), cx, cw, yb, gK[k], gV[k], gC[k], capFont, valFont, gTipField[k], gTipVal[k]);
     }
     PanelRectAt("ruleC", x + 1, topC + secC - 1, panelWidth - 2, 1, clrRule, clrRule);
 
@@ -1117,6 +1181,7 @@ void DeleteInfoPanel() {
     ObjectDelete(0, X9PFX() + "HAIR");
     ObjectDelete(0, X9PFX() + "Header");
     ObjectDelete(0, X9PFX() + "PanelToggle");
+    g_panelAutoCollapsed = false;
     g_panelRestack = false;
     RestorePanelLayering();
 }

@@ -96,57 +96,78 @@ void VWPInitVisual()
    }
 }
 
-const int PX=10,PY=20,PW=210,PH=198,HH=32;
-// Panel geometry is measured: rows wrap, then the frame is sized to the text inside it.
-const int PANEL_PAD=9;
-
-// Wrap only when a row would leave the visible chart, never at a fixed column:
-// the frame then takes exactly the width of the text that is actually drawn.
-
 //+------------------------------------------------------------------+
-//| Panel theme                                                      |
-//| DARK is the sleeve default. LIGHT is the dim-light card for pale  |
-//| chart backgrounds. One input repaints every panel object.         |
+//| Panel v2: theme, display clock, measurement and chrome           |
+//| Presentation only: never changes a signal, an order or a risk.    |
 //+------------------------------------------------------------------+
-// Panel theme: presentation only. It repaints the dashboard; it never changes a signal,
-// an order or a risk value. Read by PanelThemeApply() right before every paint.
+string VWPPanelPrefix(){return VWPVisualPrefix()+"PANEL_";}
 enum ENUM_PANEL_THEME {
    PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
    PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
 };
+enum ENUM_PANEL_TZ {
+   PANEL_TZ_NY        = 0,   // New York (EST/EDT) - default
+   PANEL_TZ_LAGOS     = 1,   // Lagos (WAT, UTC+1)
+   PANEL_TZ_LOCAL     = 2,   // Local / PC time
+   PANEL_TZ_LONDON    = 3,   // London (GMT/BST)
+   PANEL_TZ_FRANKFURT = 4,   // Frankfurt (CET/CEST)
+   PANEL_TZ_DUBAI     = 5,   // Dubai (GST, UTC+4)
+   PANEL_TZ_KOLKATA   = 6,   // Kolkata (IST, UTC+5:30)
+   PANEL_TZ_SHANGHAI  = 7,   // Shanghai (CST, UTC+8)
+   PANEL_TZ_TOKYO     = 8,   // Tokyo (JST, UTC+9)
+   PANEL_TZ_SYDNEY    = 9    // Sydney (AEST/AEDT)
+};
 input group " "
 input group "Panel"
 input ENUM_PANEL_THEME InpPanelTheme = PANEL_THEME_DARK; // Dashboard theme; display only, never affects signals
+input ENUM_PANEL_TZ    InpPanelTimezone = PANEL_TZ_NY;   // Dashboard clock timezone; display only, never affects sessions or signals
 
 color CLR_SHADOW2      = C'6,6,6';
 color CLR_SHADOW1      = C'12,12,12';
-color CLR_PANEL_BG     = C'18,22,28';
-color CLR_PANEL_CARD   = clrBlack;
-color CLR_PANEL_BORDER = C'52,68,92';
-color CLR_TEXT_TITLE   = C'239,159,39';
-color CLR_TEXT_BODY    = C'190,210,236';
-color CLR_TEXT_MUTED   = C'140,158,185';
-color CLR_TEXT_POS     = C'93,202,165';
-color CLR_TEXT_NEG     = C'226,75,74';
-color CLR_TEXT_WARN    = C'214,186,112';
-color CLR_TEXT_INFO    = C'126,186,236';
+color CLR_PANEL_BG     = C'21,27,38';
+color CLR_PANEL_CARD   = C'13,17,24';
+color CLR_PANEL_BORDER = C'40,50,68';
+color CLR_TEXT_TITLE   = C'240,180,41';
+color CLR_TEXT_BODY    = C'228,234,244';
+color CLR_TEXT_MUTED   = C'122,135,156';
+color CLR_TEXT_POS     = C'61,220,132';
+color CLR_TEXT_NEG     = C'255,92,92';
+color CLR_TEXT_WARN    = C'240,180,41';
+color CLR_TEXT_INFO    = C'196,206,222';
+color CLR_RULE         = C'30,38,52';
+color CLR_TRACK        = C'30,38,52';
+color CLR_TEXT_CELL    = C'196,206,222';
+color CLR_BADGE_BG[3], CLR_BADGE_TX[3], CLR_BADGE_BD[3];   // 0 = red, 1 = amber, 2 = green
 
 void PanelThemeApply()
 {
    bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
+   CLR_PANEL_CARD   = light ? C'251,252,254' : C'13,17,24';
+   CLR_PANEL_BG     = light ? C'238,241,246' : C'21,27,38';
+   CLR_PANEL_BORDER = light ? C'205,212,224' : C'40,50,68';
    CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
    CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
-   CLR_PANEL_BG     = light ? C'226,231,238' : C'18,22,28';
-   CLR_PANEL_CARD   = light ? C'246,248,251' : clrBlack;
-   CLR_PANEL_BORDER = light ? C'150,162,178' : C'52,68,92';
-   CLR_TEXT_TITLE   = light ? C'150,86,10'   : C'239,159,39';
-   CLR_TEXT_BODY    = light ? C'38,46,58'    : C'190,210,236';
-   CLR_TEXT_MUTED   = light ? C'104,116,134' : C'140,158,185';
-   CLR_TEXT_POS     = light ? C'18,122,86'   : C'93,202,165';
-   CLR_TEXT_NEG     = light ? C'178,44,44'   : C'226,75,74';
-   CLR_TEXT_WARN    = light ? C'150,104,14'  : C'214,186,112';
-   CLR_TEXT_INFO    = light ? C'24,92,150'   : C'126,186,236';
+   CLR_TEXT_TITLE   = light ? C'170,98,0'    : C'240,180,41';
+   CLR_TEXT_BODY    = light ? C'28,35,48'    : C'228,234,244';
+   CLR_TEXT_MUTED   = light ? C'106,118,138' : C'122,135,156';
+   CLR_TEXT_POS     = light ? C'14,138,78'   : C'61,220,132';
+   CLR_TEXT_NEG     = light ? C'201,48,48'   : C'255,92,92';
+   CLR_TEXT_WARN    = light ? C'170,98,0'    : C'240,180,41';
+   CLR_TEXT_INFO    = light ? C'58,68,86'    : C'196,206,222';
+   CLR_RULE         = light ? C'228,232,239' : C'30,38,52';
+   CLR_TRACK        = light ? C'222,227,236' : C'30,38,52';
+   CLR_TEXT_CELL    = light ? C'58,68,86'    : C'196,206,222';
+   CLR_BADGE_BG[0]  = light ? C'253,230,230' : C'58,21,23';
+   CLR_BADGE_TX[0]  = light ? C'176,32,32'   : C'255,122,122';
+   CLR_BADGE_BD[0]  = light ? C'232,165,165' : C'107,34,38';
+   CLR_BADGE_BG[1]  = light ? C'255,243,214' : C'52,40,12';
+   CLR_BADGE_TX[1]  = light ? C'150,98,0'    : C'240,180,41';
+   CLR_BADGE_BD[1]  = light ? C'232,200,120' : C'100,78,20';
+   CLR_BADGE_BG[2]  = light ? C'222,245,232' : C'16,48,34';
+   CLR_BADGE_TX[2]  = light ? C'16,120,64'   : C'61,220,132';
+   CLR_BADGE_BD[2]  = light ? C'160,208,180' : C'30,90,60';
 }
+
 int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
 {
    int cw=(int)ChartGetInteger(0,CHART_WIDTH_IN_PIXELS);
@@ -162,126 +183,261 @@ int PanelPlotH()   // chart pixels the plot actually owns: the time scale is not
    int ph=ch-26;
    return(ph>40?ph:40);
 }
-// MT5 lays a label out after it paints, so its real ink box only reads back on the next pass.
-// Cache the painted size per object and fit the frame from it: the width then converges on what
-// is actually drawn, and shrinking then re-expanding the chart returns to the same width.
-long PanelInkW[128],PanelInkH[128];
-int  PanelInkRight=0,PanelInkBottom=0;
-int PanelInkSlot(string name)
-{
-   int slot=0;
-   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
-   return(slot);
-}
-void PanelInkSweep(const string prefix)
-{
-   PanelInkRight=0; PanelInkBottom=0;
-   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
-   {
-      string nm=ObjectName(0,i,-1,-1);
-      if(StringFind(nm,prefix)!=0) continue;
-      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
-      int slot=PanelInkSlot(nm);
-      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
-      if(w>0 && h>0){PanelInkW[slot]=w;PanelInkH[slot]=h;} else {w=PanelInkW[slot];h=PanelInkH[slot];}
-      if(w<=0 || h<=0) continue;
-      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
-      if(x+w>PanelInkRight) PanelInkRight=(int)(x+w);
-      if(y+h>PanelInkBottom) PanelInkBottom=(int)(y+h);
-   }
-}
-int PanelWrapLimit(const int left,const int pad)
-{
-   int pw=PanelPlotW();
-   if(pw<=0) return(300);
-   int room=pw-left-6-2*pad;
-   int limit=(int)MathMin(320,room);
-   return(limit>40?limit:40);
-}
-int PanelFitWidth(const int left,const int content,const int pad,const int title)
-{
-   PanelInkSweep(VWPPanelPrefix());
-   int want=(int)MathMax(title,content+2*pad);
-   int ink=PanelInkRight-left+pad;   // widest line as MT5 really painted it
-   if(ink>want) want=ink;
-   int pw=PanelPlotW();
-   if(pw<=0) return(want);
-   int room=pw-left-6;
-   if(room>0 && want>room) want=room;
-   return(want);
-}
-
-bool vwpPanelCollapsed=false,vwpPanelRestack=false,vwpPanelMeasureOk=true;
-int vwpPanelWidth=PW,vwpPanelHeight=PH,vwpPanelContentWidth=0;
-string vwpPanelEmitted[];
-string VWPPanelPrefix(){return VWPVisualPrefix()+"PANEL_";}
-bool VWPPanelChrome(string tail)   // objects that exist whether or not rows are drawn
-{
-   return tail=="SHD1" || tail=="SHD2" || tail=="BG" || tail=="HDR" || tail=="HAIR" || tail=="TTL" || tail=="BTN";
-}
 int PanelDpi(int px)   // chart labels scale with the terminal DPI; TextGetSize reports 96-DPI pixels
 {
    static int dpi = 0;
    if(dpi <= 0) { dpi = (int)TerminalInfoInteger(TERMINAL_SCREEN_DPI); if(dpi <= 0) dpi = 96; }
    return (int)((long)px * dpi / 96);
 }
-
-int VWPPanelTextWidth(string text,int fs)
+long VWPInkW[128],VWPInkH[128];
+int  VWPInkRight=0,VWPInkBottom=0;
+int VWPInkSlot(string name)
 {
-   if(!vwpPanelMeasureOk) return -1;
-   uint w=0,h=0;
-   // Points, the same unit as OBJPROP_FONTSIZE, so the measurement matches what is drawn.
-   if(!TextSetFont("Segoe UI Semibold", -fs * 10) || !TextGetSize(text,w,h) || w==0)
+   int slot=0;
+   for(int i=0;i<StringLen(name);i++) slot=(slot*31+(int)StringGetCharacter(name,i))&127;
+   return(slot);
+}
+void VWPInkSweep(const string prefix)
+{
+   VWPInkRight=0; VWPInkBottom=0;
+   for(int i=ObjectsTotal(0,-1,-1)-1;i>=0;i--)
    {
-      vwpPanelMeasureOk=false;
-      return -1;
+      string nm=ObjectName(0,i,-1,-1);
+      if(StringFind(nm,prefix)!=0) continue;
+      if((int)ObjectGetInteger(0,nm,OBJPROP_TYPE)!=OBJ_LABEL) continue;
+      int slot=VWPInkSlot(nm);
+      long w=ObjectGetInteger(0,nm,OBJPROP_XSIZE),h=ObjectGetInteger(0,nm,OBJPROP_YSIZE);
+      if(w>0 && h>0){VWPInkW[slot]=w;VWPInkH[slot]=h;} else {w=VWPInkW[slot];h=VWPInkH[slot];}
+      if(w<=0 || h<=0) continue;
+      long x=ObjectGetInteger(0,nm,OBJPROP_XDISTANCE),y=ObjectGetInteger(0,nm,OBJPROP_YDISTANCE);
+      if(x+w>VWPInkRight) VWPInkRight=(int)(x+w);
+      if(y+h>VWPInkBottom) VWPInkBottom=(int)(y+h);
    }
-   return PanelDpi((int)w);
 }
-int VWPPanelWidth(string text,int fs)
+int VWPPaintedW(string name)   // header extent only: widest ink as MT5 really painted it
 {
-   int w=VWPPanelTextWidth(text,fs);
-   if(w > 0) return(w + 2);   // TextGetSize is exact now; 2 px covers glyph overhang only
-   return(PanelDpi(StringLen(text) * fs * 58 / 100));
+   int slot=VWPInkSlot(name);
+   long w=ObjectGetInteger(0,name,OBJPROP_XSIZE),h=ObjectGetInteger(0,name,OBJPROP_YSIZE);
+   if(w>0 && h>0){VWPInkW[slot]=w;VWPInkH[slot]=h;} else {w=VWPInkW[slot];h=VWPInkH[slot];}
+   if(w<=0 || h<=0) return(0);
+   return((int)w);
 }
-void VWPPanelPush(string &lines[],string text)
+
+const int PX=10,PY=20,HH=32;   // panel origin and header band height (chart pixels)
+string VWPMono(){return "Consolas";}
+double vwpPanelScale=1.0;   // horizontal spacing scale: body font / 9 pt (the design size)
+int VWPS(int px){return PanelDpi((int)MathRound(px*vwpPanelScale));}
+int VWPTextWidthF(string text,int fs,string font)
 {
-   int size=ArraySize(lines);
-   ArrayResize(lines,size+1);
-   lines[size]=text;
+   uint w=0,h=0;
+   // Points, negative = tenths of a point, the same unit OBJPROP_FONTSIZE paints.
+   if(!TextSetFont(font,-fs*10)||!TextGetSize(text,w,h)||w==0)
+      return PanelDpi((int)(StringLen(text)*fs*0.75));
+   return PanelDpi((int)w)+2;   // exact at 96 DPI; 2 px covers glyph overhang only
 }
-int VWPPanelWrap(string text,int fs,string &lines[],int indent=0)   // rows wrap instead of running past the frame
+int VWPPanelTextH(int fs){return PanelDpi((int)MathRound(fs*1.75));}
+
+//+------------------------------------------------------------------+
+//| Object helpers: every dynamic object is <panel prefix>Row_<key>   |
+//+------------------------------------------------------------------+
+string VWPSeen[];
+int vwpSeenN=0;
+string VWPRowName(string key)
 {
-   ArrayResize(lines,0);
-   int limit=PanelWrapLimit(PX,PANEL_PAD)-indent;
-   string words[];
-   int n=StringSplit(text,(ushort)' ',words);
-   if(n<=0){VWPPanelPush(lines,text);return 1;}
-   string line="";
+   string n=VWPPanelPrefix()+"Row_"+key;
+   if(vwpSeenN>=ArraySize(VWPSeen)) ArrayResize(VWPSeen,vwpSeenN+64);
+   VWPSeen[vwpSeenN++]=n;
+   return n;
+}
+void VWPLabelAt(string key,int x,int y,string text,int fs,string font,color ink,ENUM_ANCHOR_POINT anchor,string tip)
+{
+   if(text=="") return;                      // an empty OBJ_LABEL paints the word "Label"
+   string name=VWPRowName(key);
+   if(ObjectFind(0,name)<0)
+   {
+      ObjectCreate(0,name,OBJ_LABEL,0,0,0);
+      ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+      ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+      ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   }
+   ObjectSetInteger(0,name,OBJPROP_ZORDER,10001);
+   ObjectSetString(0,name,OBJPROP_FONT,font);
+   ObjectSetInteger(0,name,OBJPROP_ANCHOR,anchor);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetString(0,name,OBJPROP_TEXT,text);
+   ObjectSetInteger(0,name,OBJPROP_FONTSIZE,fs);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,ink);
+   ObjectSetString(0,name,OBJPROP_TOOLTIP,(tip==""?text:tip));
+}
+void VWPRectAt(string key,int x,int y,int w,int h,color bg,color border,string tip="\n")
+{
+   if(w<=0 || h<=0) return;
+   string name=VWPRowName(key);
+   if(ObjectFind(0,name)<0)
+   {
+      ObjectCreate(0,name,OBJ_RECTANGLE_LABEL,0,0,0);
+      ObjectSetInteger(0,name,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+      ObjectSetInteger(0,name,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,name,OBJPROP_HIDDEN,true);
+   }
+   ObjectSetInteger(0,name,OBJPROP_BACK,false);
+   ObjectSetInteger(0,name,OBJPROP_ZORDER,10000);
+   ObjectSetInteger(0,name,OBJPROP_XDISTANCE,x);
+   ObjectSetInteger(0,name,OBJPROP_YDISTANCE,y);
+   ObjectSetInteger(0,name,OBJPROP_XSIZE,w);
+   ObjectSetInteger(0,name,OBJPROP_YSIZE,h);
+   ObjectSetInteger(0,name,OBJPROP_BGCOLOR,bg);
+   ObjectSetInteger(0,name,OBJPROP_COLOR,border);
+   ObjectSetInteger(0,name,OBJPROP_BORDER_TYPE,BORDER_FLAT);
+   ObjectSetString(0,name,OBJPROP_TOOLTIP,tip);   // "\n" = no hover tooltip
+}
+void VWPSweepRows()
+{
+   string pfxRow=VWPPanelPrefix()+"Row_";
+   for(int i=ObjectsTotal(0,0,-1)-1;i>=0;i--)
+   {
+      string nm=ObjectName(0,i,0,-1);
+      if(StringFind(nm,pfxRow)!=0) continue;
+      bool keep=false;
+      for(int s=0;s<vwpSeenN;s++) if(VWPSeen[s]==nm){keep=true;break;}
+      if(!keep) ObjectDelete(0,nm);
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Display clock (display only; sessions and signals stay EA clock)  |
+//+------------------------------------------------------------------+
+datetime VWPSundayOfMonth(int year,int month,int nth)
+{
+   MqlDateTime d; ZeroMemory(d);
+   if(nth>0)
+   {
+      d.year=year; d.mon=month; d.day=1;
+      datetime first=StructToTime(d); TimeToStruct(first,d);
+      int add=(7-d.day_of_week)%7;
+      return first+(datetime)((add+(nth-1)*7)*86400);
+   }
+   d.year=(month==12)?year+1:year; d.mon=(month==12)?1:month+1; d.day=1;
+   datetime lastDay=StructToTime(d)-86400; TimeToStruct(lastDay,d);
+   return lastDay-(datetime)(d.day_of_week*86400);
+}
+bool VWPEuDstActive(datetime utc)   // last Sunday March 01:00 UTC to last Sunday October 01:00 UTC
+{
+   MqlDateTime d; TimeToStruct(utc,d);
+   datetime start=VWPSundayOfMonth(d.year,3,-1)+3600;
+   datetime end=VWPSundayOfMonth(d.year,10,-1)+3600;
+   return(utc>=start && utc<end);
+}
+bool VWPSydneyDstActive(datetime utc)   // first Sunday October 02:00 AEST to first Sunday April 03:00 AEDT
+{
+   datetime stdLocal=utc+10*3600; MqlDateTime d; TimeToStruct(stdLocal,d);
+   datetime endApr=VWPSundayOfMonth(d.year,4,1)+2*3600;
+   datetime startOct=VWPSundayOfMonth(d.year,10,1)+2*3600;
+   return(stdLocal<endApr || stdLocal>=startOct);
+}
+string VWPPanelTzName(ENUM_PANEL_TZ tz)
+{
+   switch(tz)
+   {
+      case PANEL_TZ_LAGOS:     return "Lagos";
+      case PANEL_TZ_LOCAL:     return "Local";
+      case PANEL_TZ_LONDON:    return "London";
+      case PANEL_TZ_FRANKFURT: return "Frankfurt";
+      case PANEL_TZ_DUBAI:     return "Dubai";
+      case PANEL_TZ_KOLKATA:   return "Kolkata";
+      case PANEL_TZ_SHANGHAI:  return "Shanghai";
+      case PANEL_TZ_TOKYO:     return "Tokyo";
+      case PANEL_TZ_SYDNEY:    return "Sydney";
+   }
+   return "New York";
+}
+bool VWPPanelZoneNow(ENUM_PANEL_TZ tz,datetime utc,int &offSec,string &tag)
+{
+   bool dst=false;
+   switch(tz)
+   {
+      case PANEL_TZ_LAGOS:     offSec=3600;  tag="WAT, UTC+1";    return true;
+      case PANEL_TZ_DUBAI:     offSec=14400; tag="GST, UTC+4";    return true;
+      case PANEL_TZ_KOLKATA:   offSec=19800; tag="IST, UTC+5:30"; return true;
+      case PANEL_TZ_SHANGHAI:  offSec=28800; tag="CST, UTC+8";    return true;
+      case PANEL_TZ_TOKYO:     offSec=32400; tag="JST, UTC+9";    return true;
+      case PANEL_TZ_LONDON:
+         dst=VWPEuDstActive(utc); offSec=dst?3600:0; tag=dst?"BST, UTC+1":"GMT, UTC+0"; return true;
+      case PANEL_TZ_FRANKFURT:
+         dst=VWPEuDstActive(utc); offSec=dst?7200:3600; tag=dst?"CEST, UTC+2":"CET, UTC+1"; return true;
+      case PANEL_TZ_SYDNEY:
+         dst=VWPSydneyDstActive(utc); offSec=dst?39600:36000; tag=dst?"AEDT, UTC+11":"AEST, UTC+10"; return true;
+   }
+   return false;
+}
+string VWPNyClock(datetime serverNow)
+{
+   datetime ny=VWPNewYork(serverNow);
+   return(ny>0?TimeToString(ny,TIME_MINUTES):"clock unresolved");
+}
+void VWPPanelClock(datetime serverNow,string &cap,string &val,string &tip)
+{
+   ENUM_PANEL_TZ tz=InpPanelTimezone;
+   cap=VWPPanelTzName(tz);
+   if(tz==PANEL_TZ_NY){ val=VWPNyClock(serverNow); tip=VWPFieldTip("New York",val); return; }
+   if(tz==PANEL_TZ_LOCAL){ val=TimeToString(TimeLocal(),TIME_MINUTES); tip=VWPFieldTip("Panel clock","Local / PC time "+val); return; }
+   datetime utc=TimeGMT(); int off=0; string tag="";
+   if(utc<=0 || !VWPPanelZoneNow(tz,utc,off,tag)){ val="clock unresolved"; tip=VWPFieldTip("Panel clock",cap+": "+val); return; }
+   val=TimeToString(utc+off,TIME_MINUTES);
+   tip=VWPFieldTip("Panel clock",cap+" "+val+" ("+tag+")");
+}
+
+//+------------------------------------------------------------------+
+//| Status badge and money formatting                                 |
+//+------------------------------------------------------------------+
+int VWPBadgeIndex(string s)
+{
+   string u=s; StringToUpper(u);
+   if(StringFind(u,"DISCONNECTED")==0 || StringFind(u,"REJECT")>=0 || StringFind(u,"UNCONFIRMED")>=0 ||
+      StringFind(u,"RECOVERY")>=0 || StringFind(u,"BLOCKED")>=0 || StringFind(u,"ERROR")>=0 ||
+      StringFind(u,"DISABLED")>=0 || StringFind(u,"UNAVAILABLE")>=0) return 0;
+   if(StringFind(u,"PROTECTED")>=0) return 2;
+   return 1;
+}
+string VWPBadgeText(string s)
+{
+   string u=s; StringToUpper(u);
+   if(StringFind(u,"DISCONNECTED")==0)               return "DISCONNECTED";
+   if(StringFind(u,"REJECT")>=0)                     return "CLOSE REJECTED";
+   if(StringFind(u,"UNCONFIRMED")>=0)                return "CLOSE UNCONFIRMED";
+   if(StringFind(u,"RECOVERY")>=0)                   return "RECOVERY HOLD";
+   if(StringFind(u,"BLOCKED")>=0 || StringFind(u,"ERROR")>=0) return "TRADING BLOCKED";
+   if(StringFind(u,"DISABLED")>=0)                   return "DISABLED";
+   if(StringFind(u,"UNAVAILABLE")>=0)                return "DATA UNAVAILABLE";
+   if(StringFind(u,"PROTECTED")>=0)                  return "PROTECTED";
+   if(StringFind(u,"NEUTRAL OPENING")>=0)            return "NO TRADE";
+   if(StringFind(u,"DONE FOR")>=0)                   return "DONE FOR TODAY";
+   if(StringFind(u,"WAITING")>=0 || StringFind(u,"LOADING")>=0 ||
+      StringFind(u,"FORMING")>=0)                    return "WAITING";
+   return u;
+}
+string VWPMoney(double v,bool sign)
+{
+   bool isNeg=(v<=-0.005),isPos=(v>=0.005);
+   string s=DoubleToString(MathAbs(v),2);
+   int dot=StringFind(s,".");
+   string ip=(dot>=0)?StringSubstr(s,0,dot):s;
+   string fp=(dot>=0)?StringSubstr(s,dot):"";
+   string out="";
+   int n=StringLen(ip);
    for(int i=0;i<n;i++)
    {
-      string candidate=line=="" ? words[i] : line+" "+words[i];
-      if(VWPPanelWidth(candidate,fs)<=limit){line=candidate;continue;}
-      if(line!=""){VWPPanelPush(lines,line);line="";}
-      string rest=words[i];
-      while(StringLen(rest)>0)   // a single token wider than the frame is split, never clipped
-      {
-         int cut=StringLen(rest);
-         while(cut>1 && VWPPanelWidth(StringSubstr(rest,0,cut),fs)>limit) cut--;
-         VWPPanelPush(lines,StringSubstr(rest,0,cut));
-         rest=StringSubstr(rest,cut);
-      }
+      if(i>0 && (n-i)%3==0) out+=",";
+      out+=StringSubstr(ip,i,1);
    }
-   if(line!="")VWPPanelPush(lines,line);
-   if(ArraySize(lines)==0)VWPPanelPush(lines,"");
-   return ArraySize(lines);
+   return (isNeg ? "-" : ((sign && isPos) ? "+" : "")) + out + fp;
 }
-int VWPCapW(string caption,int fs)
-{
-   return(caption=="" ? 0 : VWPPanelWidth(caption+"  ",fs));
-}
+
 string VWPFieldMeaning(string field)
 {
+   if(field=="Panel clock")       return "Display-only clock in the timezone chosen in the EA settings. Sessions and signals still use the EA clock.";
    if(field=="New York")            return "Current New York time used to anchor the VWAP Pullback session.";
    if(field=="Central")             return "Current Central time aligned with the VWAP and opening range.";
    if(field=="Range high")          return "High of the 30-minute opening range; breakout reference for the setup.";
@@ -320,156 +476,254 @@ string VWPToggleTip(bool collapsed)
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
-int VWPPanelRow(string key,string caption,string text,int fs,color clr,int y)
+
+//+------------------------------------------------------------------+
+//| Chrome                                                            |
+//+------------------------------------------------------------------+
+bool vwpPanelCollapsed=false,vwpPanelAutoCollapsed=false,vwpPanelRestack=false;
+void VWPChromeFrame(int x,int y,int w,int h)
 {
-   int capW=VWPCapW(caption,fs);
-   string tip=VWPFieldTip(caption,text);
-   if(caption!="")
-   {
-      string cname=VWPPanelPrefix()+key+"_C";
-      VWPPanelLbl(cname,PX+PANEL_PAD,y,caption,fs,CLR_TEXT_MUTED);
-      ObjectSetString(gtVisualChart,cname,OBJPROP_TOOLTIP,tip);
-      VWPPanelPush(vwpPanelEmitted,cname);
-   }
-   string lines[];
-   int count=VWPPanelWrap(text,fs,lines,capW);
-   for(int i=0;i<count;i++)
-   {
-      string name=VWPPanelPrefix()+key+"_"+IntegerToString(i);
-      VWPPanelLbl(name,PX+PANEL_PAD+capW,y,lines[i],fs,clr);
-      ObjectSetString(gtVisualChart,name,OBJPROP_TOOLTIP,tip);
-      vwpPanelContentWidth=(int)MathMax(vwpPanelContentWidth,capW+VWPPanelWidth(lines[i],fs));
-      VWPPanelPush(vwpPanelEmitted,name);
-      y += PanelDpi(fs * 2 + 1);
-   }
-   return y+2;
+   VWPRectAt("SHD2",x+5,y+5,w,h,CLR_SHADOW2,CLR_SHADOW2);
+   VWPRectAt("SHD1",x+2,y+2,w,h,CLR_SHADOW1,CLR_SHADOW1);
+   VWPRectAt("BG",x,y,w,h,CLR_PANEL_CARD,CLR_PANEL_BORDER);
+   VWPRectAt("HDR",x,y,w,HH,CLR_PANEL_BG,CLR_PANEL_BORDER);
+   VWPRectAt("HAIR",x,y+HH,w,1,CLR_PANEL_BORDER,CLR_PANEL_BORDER);
 }
-void VWPPanelDropRows()
+void VWPChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
 {
-   string prefix=VWPPanelPrefix();
-   for(int i=ObjectsTotal(gtVisualChart,-1,-1)-1;i>=0;i--)
+   string btn=VWPPanelPrefix()+"Row_PanelToggle";
+   VWPLabelAt("Header",x+8,y+8,header,9,"Segoe UI Semibold",CLR_TEXT_BODY,ANCHOR_LEFT_UPPER,VWPTitleTip(shownCollapsed));
+   if(ObjectFind(0,btn)<0)
    {
-      string name=ObjectName(gtVisualChart,i,-1,-1);
-      if(StringFind(name,prefix)!=0 || VWPPanelChrome(StringSubstr(name,StringLen(prefix)))) continue;
-      bool keep=false;
-      for(int j=0;j<ArraySize(vwpPanelEmitted);j++) if(vwpPanelEmitted[j]==name){keep=true;break;}
-      if(!keep) ObjectDelete(gtVisualChart,name);
+      ObjectCreate(0,btn,OBJ_BUTTON,0,0,0);
+      ObjectSetInteger(0,btn,OBJPROP_CORNER,CORNER_LEFT_UPPER);
+      ObjectSetInteger(0,btn,OBJPROP_SELECTABLE,false);
+      ObjectSetInteger(0,btn,OBJPROP_HIDDEN,true);
+      ObjectSetInteger(0,btn,OBJPROP_BACK,false);
+      ObjectSetInteger(0,btn,OBJPROP_ZORDER,10002);
+      ObjectSetString(0,btn,OBJPROP_FONT,"Segoe UI Semibold");
    }
+   ObjectSetInteger(0,btn,OBJPROP_XDISTANCE,x+w-29);
+   ObjectSetInteger(0,btn,OBJPROP_YDISTANCE,y+5);
+   ObjectSetInteger(0,btn,OBJPROP_XSIZE,22);
+   ObjectSetInteger(0,btn,OBJPROP_YSIZE,22);
+   ObjectSetInteger(0,btn,OBJPROP_FONTSIZE,12);
+   ObjectSetInteger(0,btn,OBJPROP_COLOR,CLR_TEXT_BODY);
+   ObjectSetInteger(0,btn,OBJPROP_BGCOLOR,CLR_PANEL_BG);
+   ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
+   ObjectSetInteger(0,btn,OBJPROP_STATE,false);
+   ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,VWPToggleTip(shownCollapsed));
+   // register the toggle name for the row sweep
+   if(vwpSeenN>=ArraySize(VWPSeen)) ArrayResize(VWPSeen,vwpSeenN+64);
+   VWPSeen[vwpSeenN++]=btn;
 }
-void VWPPanelRect(string name, int x, int y, int w, int h, color bg, color bdr)
+void VWPDrawCollapsed(int x,int y,string header,int titleW)
 {
-   // never paint over the price/time axes: the frame stops at the visible plot edge
-   int __pb=PanelPlotH()-4;
-   if(__pb>0 && y+w>__pb){ w=__pb-y; if(w<1) w=1; }
-    if(ObjectFind(gtVisualChart, name) < 0)
-    {
-        ObjectCreate(gtVisualChart, name, OBJ_RECTANGLE_LABEL, 0, 0, 0);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_CORNER,     CORNER_LEFT_UPPER);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_SELECTABLE, false);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_HIDDEN,     true);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);  // foreground — blocks chart
-    }
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_ZORDER,     10000);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_XDISTANCE,   x);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_YDISTANCE,   y);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_XSIZE,       w);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_YSIZE,       h);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_BGCOLOR,     (long)bg);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_COLOR,       (long)bdr);
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_BORDER_TYPE, BORDER_FLAT);
+   VWPChromeFrame(x,y,titleW,HH);
+   VWPChromeTitle(x,y,titleW,header,true);
+   VWPInkSweep(VWPPanelPrefix());
+   int painted=VWPPaintedW(VWPPanelPrefix()+"Row_Header");
+   if(painted>0)
+   {
+      int fit=painted+8+29+8;
+      if(fit>titleW)
+      {
+         titleW=fit;
+         VWPChromeFrame(x,y,titleW,HH);
+         VWPChromeTitle(x,y,titleW,header,true);
+      }
+   }
 }
 
-void VWPPanelLbl(string name, int x, int y, string text, int fs, color clr)
-{
-   // rows that would sit on the time scale are dropped, never clipped by it
-   int __lb=PanelPlotH()-4;
-   if(__lb>0 && y+PanelDpi(fs*2)>__lb){ ObjectDelete(0,name); return; }
-    if(ObjectFind(gtVisualChart, name) < 0)
-    {
-        ObjectCreate(gtVisualChart, name, OBJ_LABEL, 0, 0, 0);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_CORNER,     CORNER_LEFT_UPPER);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_SELECTABLE, false);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_HIDDEN,     true);
-        ObjectSetInteger(gtVisualChart, name, OBJPROP_BACK,       false);
-        ObjectSetString(gtVisualChart,  name, OBJPROP_FONT,       "Segoe UI Semibold");
-    }
-    ObjectSetInteger(gtVisualChart, name, OBJPROP_ZORDER,     10001);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_XDISTANCE) != x) ObjectSetInteger(gtVisualChart, name, OBJPROP_XDISTANCE, x);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_YDISTANCE) != y) ObjectSetInteger(gtVisualChart, name, OBJPROP_YDISTANCE, y);
-    if((int)ObjectGetInteger(gtVisualChart, name, OBJPROP_FONTSIZE)  != fs) ObjectSetInteger(gtVisualChart, name, OBJPROP_FONTSIZE, fs);
-    if(ObjectGetInteger(gtVisualChart, name, OBJPROP_COLOR) != (long)clr) ObjectSetInteger(gtVisualChart, name, OBJPROP_COLOR, (long)clr);
-    if(ObjectGetString(gtVisualChart, name, OBJPROP_TEXT) != text) ObjectSetString(gtVisualChart, name, OBJPROP_TEXT, text);
-}
-
-void VWPPanelShell()
-{
-    PanelThemeApply();
-    if(!VWPVisualEnabled()) return;
-    int height=vwpPanelCollapsed ? HH : vwpPanelHeight;
-    VWPPanelRect(VWPPanelPrefix()+"SHD2", PX+5, PY+5, vwpPanelWidth, height, CLR_SHADOW2,    CLR_SHADOW2);
-    VWPPanelRect(VWPPanelPrefix()+"SHD1", PX+2, PY+2, vwpPanelWidth, height, CLR_SHADOW1, CLR_SHADOW1);
-    VWPPanelRect(VWPPanelPrefix()+"BG",   PX,   PY,   PW, height, CLR_PANEL_CARD,    CLR_PANEL_BORDER);
-    VWPPanelRect(VWPPanelPrefix()+"HDR",  PX,   PY,   PW, HH, CLR_PANEL_BG, CLR_PANEL_BORDER);
-    VWPPanelRect(VWPPanelPrefix()+"HAIR", PX,   PY+HH, vwpPanelWidth, 1, CLR_PANEL_BORDER, CLR_PANEL_BORDER);
-    VWPPanelLbl(VWPPanelPrefix()+"TTL",   PX+8, PY+8, "VWAP Pullback", 9, CLR_TEXT_BODY);
-    ObjectSetString(gtVisualChart,VWPPanelPrefix()+"TTL",OBJPROP_TOOLTIP,VWPTitleTip(vwpPanelCollapsed));
-    string button=VWPPanelPrefix()+"BTN";
-    if(ObjectFind(gtVisualChart,button)<0)
-    {
-        ObjectCreate(gtVisualChart,button,OBJ_BUTTON,0,0,0);
-        ObjectSetInteger(gtVisualChart,button,OBJPROP_CORNER,CORNER_LEFT_UPPER);
-        ObjectSetInteger(gtVisualChart,button,OBJPROP_HIDDEN,true);
-        ObjectSetString(gtVisualChart,button,OBJPROP_FONT,"Segoe UI Semibold");
-    }
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_XDISTANCE,PX+vwpPanelWidth-29);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_ZORDER,10002);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_YDISTANCE,PY+5);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_XSIZE,22);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_YSIZE,22);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_FONTSIZE,12);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_COLOR,(long)CLR_TEXT_BODY);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_BGCOLOR,(long)CLR_PANEL_BG);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_BORDER_COLOR,(long)CLR_PANEL_BORDER);
-    ObjectSetInteger(gtVisualChart,button,OBJPROP_STATE,false);
-    ObjectSetString(gtVisualChart,button,OBJPROP_TEXT,vwpPanelCollapsed ? "+" : "-");
-    ObjectSetString(gtVisualChart,button,OBJPROP_TOOLTIP,VWPToggleTip(vwpPanelCollapsed));
-    if(vwpPanelCollapsed)
-    {
-        ArrayResize(vwpPanelEmitted,0);
-        VWPPanelDropRows();
-    }
-}
-
+//+------------------------------------------------------------------+
+//| Panel render: status badge, display clock, own rows as KV cells   |
+//+------------------------------------------------------------------+
 void VWPPanelRows(datetime clock,string state,double adx,double nub)
 {
-   if(vwpPanelRestack){vwpPanelRestack=false;ObjectsDeleteAll(gtVisualChart,VWPPanelPrefix());}
-   // Create the frame before the row labels: rectangle labels created after the labels
-   // paint over them in the tester's device list, leaving an empty panel body.
-   VWPPanelShell();
-   ArrayResize(vwpPanelEmitted,0);
-   vwpPanelContentWidth=0;
-   if(!vwpPanelCollapsed)
+   if(vwpPanelRestack){vwpPanelRestack=false;ObjectsDeleteAll(0,VWPPanelPrefix());}
+   if(!VWPVisualEnabled()) return;
+   PanelThemeApply();
+   int plotW=PanelPlotW(),plotH=PanelPlotH();
+   if(plotW<=0 || plotH<=0) return;
+
+   string header="VWAP Pullback"+" | "+_Symbol;
+   string mono=VWPMono();
+   int titleW=VWPTextWidthF(header,9,"Segoe UI Semibold")+8+29+8;
+   int availW=plotW-2*PX;
+   vwpSeenN=0;
+
+   if(vwpPanelCollapsed)
    {
-            int y=PY+40;
-      y=VWPPanelRow("SRV","New York",clockReady?TimeToString(VWPNewYork(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
-      y=VWPPanelRow("CT","Central",clockReady?TimeToString(VWPCentral(clock),TIME_SECONDS):"Loading...",8,CLR_TEXT_MUTED,y);
-      y=VWPPanelRow("HI","Range high",rangeReady && orHigh>0?DoubleToString(orHigh,2):"--",8,CLR_TEXT_POS,y);
-      y=VWPPanelRow("LO","Range low",rangeReady && orLow>0?DoubleToString(orLow,2):"--",8,CLR_TEXT_NEG,y);
-      y=VWPPanelRow("ADX","ADX",StringFormat("%.2f | %s%s%s",adx,setup.H?"H":"-",setup.V?"V":"-",setup.R?"R":"-"),8,CLR_TEXT_MUTED,y);
-      y=VWPPanelRow("ENT","Trades",IntegerToString(entries)+"/1",8,CLR_TEXT_POS,y);
-      y=VWPPanelRow("POS","Position",OwnPosition()?"Open":"Flat",8,CLR_TEXT_POS,y);
-      y=VWPPanelRow("CST","Cost/lot",StringFormat("$%.2f | slip %dp",VWPCommissionEstimate(),SlippagePoints),8,CLR_TEXT_INFO,y);
-      y=VWPPanelRow("VWP","VWAP",StringFormat("%s | TP 1.27R",setup.Vwap>0?DoubleToString(setup.Vwap,2):"--"),8,CLR_TEXT_WARN,y);
-      y=VWPPanelRow("SIZ","Sizing",VWPSizingLabel(),8,CLR_TEXT_WARN,y);
-      y=VWPPanelRow("SL","Status",state,8,CLR_TEXT_NEG,y);
-      vwpPanelHeight=y-PY+2;
+      vwpPanelAutoCollapsed=false;
+      VWPDrawCollapsed(PX,PY,header,titleW);
+      VWPSweepRows();
+      ChartRedraw(0);
+      return;
    }
-   int title=VWPPanelWidth("VWAP Pullback",9)+44;
-   vwpPanelWidth=(int)(vwpPanelCollapsed ? title : PanelFitWidth(PX,vwpPanelContentWidth,PANEL_PAD,title));
-   VWPPanelShell();
-   VWPPanelDropRows();
+
+   // ---- own rows (KV cells): caption | value
+   string cap[12],val[12],tf[12]; color ink[12]; int rn=0;
+   cap[rn]="New York"; val[rn]=clockReady?TimeToString(VWPNewYork(clock),TIME_SECONDS):"Loading..."; ink[rn]=CLR_TEXT_MUTED; tf[rn]="New York"; rn++;
+   cap[rn]="Central"; val[rn]=clockReady?TimeToString(VWPCentral(clock),TIME_SECONDS):"Loading..."; ink[rn]=CLR_TEXT_MUTED; tf[rn]="Central"; rn++;
+   cap[rn]="Range high"; val[rn]=rangeReady && orHigh>0?DoubleToString(orHigh,2):"--"; ink[rn]=CLR_TEXT_POS; tf[rn]="Range high"; rn++;
+   cap[rn]="Range low"; val[rn]=rangeReady && orLow>0?DoubleToString(orLow,2):"--"; ink[rn]=CLR_TEXT_NEG; tf[rn]="Range low"; rn++;
+   cap[rn]="ADX"; val[rn]=StringFormat("%.2f | %s%s%s",adx,setup.H?"H":"-",setup.V?"V":"-",setup.R?"R":"-"); ink[rn]=CLR_TEXT_MUTED; tf[rn]="ADX"; rn++;
+   cap[rn]="Trades"; val[rn]=IntegerToString(entries)+"/1"; ink[rn]=CLR_TEXT_POS; tf[rn]="Trades"; rn++;
+   cap[rn]="Position"; val[rn]=OwnPosition()?"Open":"Flat"; ink[rn]=CLR_TEXT_POS; tf[rn]="Position"; rn++;
+   cap[rn]="Cost/lot"; val[rn]=VWPMoney(VWPCommissionEstimate(),false)+" | slip "+IntegerToString(SlippagePoints)+"p"; ink[rn]=CLR_TEXT_CELL; tf[rn]="Cost/lot"; rn++;
+   cap[rn]="VWAP"; val[rn]=StringFormat("%s | TP 1.27R",setup.Vwap>0?DoubleToString(setup.Vwap,2):"--"); ink[rn]=CLR_TEXT_TITLE; tf[rn]="VWAP"; rn++;
+   cap[rn]="Sizing"; val[rn]=VWPSizingLabel(); ink[rn]=CLR_TEXT_TITLE; tf[rn]="Sizing"; rn++;
+   cap[rn]="Status"; val[rn]=state; ink[rn]=CLR_TEXT_BODY; tf[rn]="Status"; rn++;
+   string statusText=state;
+   string clockCap="",clockVal="",clockTip="";
+   VWPPanelClock(clock,clockCap,clockVal,clockTip);
+   string clockShow=ShortToString(183)+" "+clockVal;
+   int bi=VWPBadgeIndex(statusText);
+   string badgeText=VWPBadgeText(statusText);
+   string badgeTip=VWPFieldTip("Status",statusText);
+   color clockInk=(StringFind(clockVal,"unresolved")>=0)?CLR_TEXT_TITLE:CLR_TEXT_MUTED;
+
+   // ---- width tiers: normal, tighter, 7 pt, stacked cells
+   int bodyFont=8;
+   if(plotW<500) bodyFont=MathMin(bodyFont,8);
+   int fs=bodyFont,padX=VWPS(12),kvGap=VWPS(8),bdgPad=VWPS(16),need=0,fitTier=3;
+   bool stacked=false;
+   for(int tier=0;tier<4;tier++)
+   {
+      fs=(tier>=2)?MathMin(bodyFont,7):bodyFont;
+      vwpPanelScale=bodyFont/9.0;
+      padX=(tier==0)?VWPS(12):VWPS(8);
+      kvGap=(tier==0)?VWPS(8):VWPS(6);
+      bdgPad=(tier==0)?VWPS(16):VWPS(10);
+      stacked=(tier>=3);
+      int badgeW=VWPTextWidthF(badgeText,fs,mono)+bdgPad;
+      int widthA=0;
+      if(stacked)
+         widthA=2*padX+MathMax(badgeW,VWPTextWidthF(clockCap,fs,mono)+kvGap+VWPTextWidthF(clockVal,fs,mono));
+      else
+         widthA=2*padX+badgeW+VWPS(12)+VWPTextWidthF(clockCap,fs,mono)+VWPS(6)+VWPTextWidthF(clockShow,fs,mono);
+      int widthKV=0;
+      for(int i=0;i<rn;i++)
+      {
+         int cw=VWPTextWidthF(cap[i],fs,mono),vw=VWPTextWidthF(val[i],fs,mono);
+         int rowW=stacked?MathMax(cw,vw):(cw+kvGap+vw);
+         if(rowW>widthKV) widthKV=rowW;
+      }
+      widthKV+=2*padX;
+      need=MathMax(widthA,MathMax(widthKV,titleW));
+      if(need<=availW){ fitTier=tier; break; }
+   }
+   int panelW=need;
+   if(panelW>availW) panelW=availW;
+   int padXf=(fitTier==0)?VWPS(12):VWPS(8);
+   int kvGapf=(fitTier==0)?VWPS(8):VWPS(6);
+   int bdgPadf=(fitTier==0)?VWPS(16):VWPS(10);
+   int innerW=panelW-2*padXf;
+   int leftX=PX+padXf,rightX=PX+panelW-padXf;
+   int rowH=PanelDpi(20),lineH=PanelDpi(15);
+
+   // ---- wrap values to the cell room: first line beside the caption, rest full width
+   string vline[12][5]; int vcount[12];
+   for(int i=0;i<rn;i++)
+   {
+      vcount[i]=0;
+      int capW=(stacked?0:VWPTextWidthF(cap[i],fs,mono));
+      int limit0=innerW-(stacked?0:capW+kvGapf);
+      if(limit0<60) limit0=60;
+      if(VWPTextWidthF(val[i],fs,mono)<=limit0){ vline[i][0]=val[i]; vcount[i]=1; continue; }
+      string words[]; int n=StringSplit(val[i],(ushort)' ',words);
+      if(n<=0){ vline[i][0]=val[i]; vcount[i]=1; continue; }
+      string cur="";
+      for(int k=0;k<n;k++)
+      {
+         string cand=(cur==""?words[k]:cur+" "+words[k]);
+         int lim=(vcount[i]==0)?limit0:innerW;
+         if(VWPTextWidthF(cand,fs,mono)<=lim){ cur=cand; continue; }
+         if(cur!="" && vcount[i]<5){ vline[i][vcount[i]++]=cur; cur=""; }
+         string rest=words[k];
+         while(StringLen(rest)>0 && vcount[i]<5)
+         {
+            int lim2=(vcount[i]==0)?limit0:innerW;
+            int cut=StringLen(rest);
+            while(cut>1 && VWPTextWidthF(StringSubstr(rest,0,cut),fs,mono)>lim2) cut--;
+            if(cut>=StringLen(rest)){ cur=rest; break; }
+            vline[i][vcount[i]++]=StringSubstr(rest,0,cut);
+            rest=StringSubstr(rest,cut);
+         }
+      }
+      if(cur!="" && vcount[i]<5) vline[i][vcount[i]++]=cur;
+      if(vcount[i]==0){ vline[i][0]=val[i]; vcount[i]=1; }
+   }
+
+   // ---- section heights, then collapse outright if the chart cannot hold the frame
+   int headH=HH+1,bandA=PanelDpi(36),secA=bandA+(stacked?rowH:0);
+   int bodyH=0;
+   for(int i=0;i<rn;i++) bodyH+=(vcount[i]*lineH+PanelDpi(4));
+   int panelH=headH+secA+1+bodyH+PanelDpi(8);
+   bool fitsW=(need<=availW),fitsH=(PY+panelH+PanelDpi(10)<=plotH);
+   vwpPanelAutoCollapsed=!(fitsW && fitsH);
+   if(vwpPanelAutoCollapsed)
+   {
+      VWPDrawCollapsed(PX,PY,header,titleW);
+      VWPSweepRows();
+      ChartRedraw(0);
+      return;
+   }
+
+   VWPChromeFrame(PX,PY,panelW,panelH);
+   VWPChromeTitle(PX,PY,panelW,header,false);
+
+   // ---- A: status badge (left) and display clock (right)
+   int secTop=PY+headH,badgeH=PanelDpi(20);
+   int badgeW=VWPTextWidthF(badgeText,fs,mono)+bdgPadf;
+   int badgeY=secTop+(bandA-badgeH)/2;
+   VWPRectAt("badge",leftX,badgeY,badgeW,badgeH,CLR_BADGE_BG[bi],CLR_BADGE_BD[bi],badgeTip);
+   VWPLabelAt("badgeT",leftX+badgeW/2,badgeY+badgeH/2,badgeText,fs,mono,CLR_BADGE_TX[bi],ANCHOR_CENTER,badgeTip);
+   if(!stacked)
+   {
+      int yb=secTop+(secA+VWPPanelTextH(fs))/2;
+      int clockW=VWPTextWidthF(clockShow,fs,mono);
+      VWPLabelAt("clockV",rightX,yb,clockShow,fs,mono,clockInk,ANCHOR_RIGHT_LOWER,clockTip);
+      VWPLabelAt("clockK",rightX-clockW-VWPS(6),yb,clockCap,fs,mono,CLR_TEXT_BODY,ANCHOR_RIGHT_LOWER,clockTip);
+   }
+   else
+   {
+      int yb=secTop+bandA+rowH-PanelDpi(4);
+      VWPLabelAt("clockK",leftX,yb,clockCap,fs,mono,CLR_TEXT_BODY,ANCHOR_LEFT_LOWER,clockTip);
+      VWPLabelAt("clockV",rightX,yb,clockShow,fs,mono,clockInk,ANCHOR_RIGHT_LOWER,clockTip);
+   }
+   VWPRectAt("ruleA",PX+1,secTop+secA-1,panelW-2,1,CLR_RULE,CLR_RULE);
+
+   // ---- B: own KV rows. Caption left, value right on a shared bottom line.
+   int y=secTop+secA+1;
+   for(int i=0;i<rn;i++)
+   {
+      string tip=VWPFieldTip(tf[i],val[i]);
+      if(stacked)
+      {
+         int yCap=y+PanelDpi(14);
+         VWPLabelAt("r"+IntegerToString(i)+"k",leftX,yCap,cap[i],fs,mono,CLR_TEXT_MUTED,ANCHOR_LEFT_LOWER,tip);
+         for(int l=0;l<vcount[i];l++)
+            VWPLabelAt("r"+IntegerToString(i)+"v"+IntegerToString(l),rightX,yCap+rowH+l*lineH,vline[i][l],fs,mono,ink[i],ANCHOR_RIGHT_LOWER,tip);
+         y+=rowH+vcount[i]*lineH+PanelDpi(4);
+      }
+      else
+      {
+         for(int l=0;l<vcount[i];l++)
+         {
+            if(l==0) VWPLabelAt("r"+IntegerToString(i)+"k",leftX,y+PanelDpi(14),cap[i],fs,mono,CLR_TEXT_MUTED,ANCHOR_LEFT_LOWER,tip);
+            VWPLabelAt("r"+IntegerToString(i)+"v"+IntegerToString(l),rightX,y+PanelDpi(14)+l*lineH,vline[i][l],fs,mono,ink[i],ANCHOR_RIGHT_LOWER,tip);
+         }
+         y+=vcount[i]*lineH+PanelDpi(4);
+      }
+   }
+   VWPRectAt("ruleB",PX+1,PY+panelH-3,panelW-2,1,CLR_RULE,CLR_RULE);
+
+   VWPSweepRows();
+   ChartRedraw(0);
 }
+
 void OnChartEvent(const int id,const long &lparam,const double &dparam,const string &sparam)
 {
    if(!VWPVisualEnabled())return;
@@ -477,8 +731,14 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    {vwpPanelRestack=true;return;}
    if(id==CHARTEVENT_CHART_CHANGE)
    {VWPDraw();ChartRedraw(gtVisualChart);return;}
-   if(id==CHARTEVENT_OBJECT_CLICK && sparam==VWPPanelPrefix()+"BTN")
-   {ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);vwpPanelCollapsed=!vwpPanelCollapsed;VWPDraw();ChartRedraw(gtVisualChart);}
+   if(id==CHARTEVENT_OBJECT_CLICK && sparam==VWPPanelPrefix()+"Row_PanelToggle")
+   {
+      ObjectSetInteger(gtVisualChart,sparam,OBJPROP_STATE,false);
+      if(vwpPanelCollapsed){vwpPanelCollapsed=false;vwpPanelAutoCollapsed=false;}
+      else if(vwpPanelAutoCollapsed)return;
+      else vwpPanelCollapsed=true;
+      VWPDraw();ChartRedraw(gtVisualChart);
+   }
 }
 
 datetime VWPHistoryFloor=0,VWPHistoryRendered=0;
@@ -734,5 +994,4 @@ void VWPDraw()
 void VWPRefreshLiveVisuals(datetime now){ModelUpdate(false);}
 
 #endif
-
 

@@ -638,7 +638,6 @@ int OnInit()
       ChartSetInteger(0, CHART_EVENT_OBJECT_CREATE, true);
       g_chartConfigured  = true;
 
-      RenderHUDShell();
       UpdateHUD(TimeCurrent(), ConvertServerToNY(TimeCurrent()), 0.0, g_currentATR);
    }
 
@@ -735,11 +734,10 @@ void OnTimer()
    ODReconcile();
    ODProtectPosition();
    if(g_atrTime==0) SeedWilderATR();
-   if(g_panelRestack)
+   if(gPanelRestack)
    {
-      g_panelRestack = false;
+      gPanelRestack = false;
       ObjectsDeleteAll(0, ODPFX);
-      RenderHUDShell();
    }
 
    datetime nowServer = TimeCurrent();
@@ -758,26 +756,25 @@ void OnTimer()
 //+------------------------------------------------------------------+
 void OnChartEvent(const int id, const long &lparam, const double &dparam, const string &sparam)
 {
-   if(id == CHARTEVENT_OBJECT_CREATE && ShowPanel && StringFind(sparam, ODPFX) != 0)
+   if(!ShowPanel) return;
+   if(id == CHARTEVENT_OBJECT_CREATE && StringFind(sparam, ODPFX) != 0)
    {
-      g_panelRestack = true;
+      gPanelRestack = true;
       return;
    }
-
-   if(id == CHARTEVENT_CHART_CHANGE && ShowPanel)
+   if(id == CHARTEVENT_CHART_CHANGE)
    {
-      RenderHUDShell();
-      UpdateHUD(TimeCurrent(), ConvertServerToNY(TimeCurrent()), 0.0, g_currentATR);
+      ODRepaint();
       ChartRedraw(0);
       return;
    }
-
-   if(id == CHARTEVENT_OBJECT_CLICK && sparam == ODPFX + "BTN")
+   if(id == CHARTEVENT_OBJECT_CLICK && sparam == ODPanelPrefix() + "Row_PanelToggle")
    {
-      ObjectSetInteger(0, ODPFX + "BTN", OBJPROP_STATE, false);
-      g_panelCollapsed = !g_panelCollapsed;
-      RenderHUDShell();
-      UpdateHUD(TimeCurrent(), ConvertServerToNY(TimeCurrent()), 0.0, g_currentATR);
+      ObjectSetInteger(0, sparam, OBJPROP_STATE, false);
+      if(gPanelCollapsed) { gPanelCollapsed = false; gPanelAutoCollapsed = false; }
+      else if(gPanelAutoCollapsed) return;
+      else gPanelCollapsed = true;
+      ODRepaint();
       ChartRedraw(0);
    }
 }
