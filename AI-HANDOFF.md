@@ -1,13 +1,3 @@
-## 2026-12-17 — Research Standard repository entry point established
-
-- Added `research-standard/` as the agent entry point for hypothesis-to-strategy construction, autonomous variable discovery and validation.
-- Added the initial variable marketplace and family definitions for entry, stops/targets, trailing/management, filters, session/frequency, risk and execution.
-- Agents may add new variable types and templates through stable IDs and reviewed PRs. Validation gates, trial accounting, protected-period rules, data-consumption rules and owner hard constraints remain owner-controlled.
-- Updated root README, REPO-SESSION, analysis README and existing-export registration instructions to distinguish new-strategy research from registering an existing export.
-- SOP-only files remain outside the existing expensive report-build workflow path filters.
-- **Migration limitation:** the full approved Validation SOP v2.4 stage/gate text and exact MODEL/RUNLOG templates are not yet mirrored in this repository. The repository's `research-standard/VALIDATION-SOP.md` explicitly records this; agents must not execute missing gates from memory. Migrate the approved working bundle before treating this repo as the complete SOP source.
-- Branch: `docs/research-sop-entrypoint-2026-12-17`. PR pending.
-
 # AI handoff — Portfolio-Research
 
 Newest entry first. Only what was verified in this session is recorded here.
@@ -20,6 +10,16 @@ Newest entry first. Only what was verified in this session is recorded here.
 - Classified mismatches: 12.16 X9 #3 trailing exit 1.5 min apart (generated ticks); 12.16 Flash ORB live exit 24 min earlier than tester (unexplained, `WriteTradeLog=false`); 12.18 OBR exit delayed by VPS terminal restart; 12.18 GotobiFix USDJPY short sign flip from fill-price gap; 12.18 OD/Flash/OBR entry price drift 30/15.5/5.9 pts (live fills 1–3 s after minute open).
 - Appended Week 3 closeout to `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-15-week3-live-vs-backtest.md` (Status table updated; SOP path now `Deplotments\Trades\WEEKLY-LIVE-PARITY-SOP.md`); SOP §8 addendum updated. No EA code changed; no deploy/restart. Temp portable tester/helper/VPS cache deleted; no portable MT5 processes.
 - Next: next weekly trigger after Friday 12.25 NY close; replay window must include prior-day GotobiFix opens; watch if Flash ORB early exits repeat.
+
+## 2026-12-17 — Research Standard repository entry point established
+
+- Added `research-standard/` as the agent entry point for hypothesis-to-strategy construction, autonomous variable discovery and validation.
+- Added the initial variable marketplace and family definitions for entry, stops/targets, trailing/management, filters, session/frequency, risk and execution.
+- Agents may add new variable types and templates through stable IDs and reviewed PRs. Validation gates, trial accounting, protected-period rules, data-consumption rules and owner hard constraints remain owner-controlled.
+- Updated root README, REPO-SESSION, analysis README and existing-export registration instructions to distinguish new-strategy research from registering an existing export.
+- SOP-only files remain outside the existing expensive report-build workflow path filters.
+- **Migration limitation:** the full approved Validation SOP v2.4 stage/gate text and exact MODEL/RUNLOG templates are not yet mirrored in this repository. The repository's `research-standard/VALIDATION-SOP.md` explicitly records this; agents must not execute missing gates from memory. Migrate the approved working bundle before treating this repo as the complete SOP source.
+- Branch: `docs/research-sop-entrypoint-2026-12-17`. PR pending.
 
 ## 2026-12-16 (later) — Week-3 12.15 replay appended; 12.14 exits now matched
 
