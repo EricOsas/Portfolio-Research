@@ -1,5 +1,15 @@
 # Research Standard Changelog
 
+## 2026-12-17 — Live validation and maintenance standard added
+
+- Added the post-historical forward/demo/live lifecycle as a separate companion to Validation SOP v2.4.
+- Added deployment identity, preflight, daily account reconciliation, weekly live-vs-reference replay, divergence classification, operational health, separate live/OOS/Monte Carlo panels, strategy ranking, book maintenance, incident response and account-rule versioning.
+- Added the blank append-only live review/runlog template.
+- Preserved Stage 7 and Stage 8 authority in the historical SOP; this standard does not invent replacement gates.
+- Referenced the existing The5ers Weeks 1–3 reports as case evidence and recorded their transferable lessons. No private account identifiers or records copied.
+- Recorded the public-repository privacy boundary: account identifiers, statements, live balances, VPS access details and credentials remain in private storage.
+- FTMO and Moneta account-specific registers remain pending owner-provided evidence.
+
 ## 2026-12-17 — Full Validation SOP v2.4 migrated
 
 - Added the complete approved Validation SOP v2.4 stage/gate specification, including the reconstruction-only `RECON_PARITY` boundary, the complete validation sequence, statistical-selection gates, OOS/HOLDOUT protections, strategy/book risk, platform parity, forward evidence and standardized reporting contract.
