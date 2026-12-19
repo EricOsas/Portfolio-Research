@@ -15,7 +15,7 @@ document needs hand editing.
 | `strategies/mt5|nt8/` | Mirror of the live terminal source trees (`MQL5/Experts`, `bin/Custom/Strategies`). |
 | `analysis/build_equity_reports.py` | Parses exports, writes `reports/nt8/`, `reports/mt5/`, `reports/run_summary.json`, and the platform `README.md` files. |
 | `analysis/build_live_and_prop_reports.py` | Builds `reports/normalized-live/` and `reports/prop-firms/` from the normalized ledgers. |
-| `.github/workflows/build-equity-reports.yml` | Runs both engines on any change under `trades/**` or `analysis/**` and commits the output. |
+| `.github/workflows/build-equity-reports.yml` | Runs both engines only on engine-input changes (`trades/**`, `analysis/*.py`, `analysis/strategies.json`, `analysis/requirements.txt`, `strategies/mt5/**`, the workflow file) and commits the output. Docs and other paths are inert. |
 
 ## Step 1 — Export the trades
 

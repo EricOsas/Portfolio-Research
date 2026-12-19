@@ -2,6 +2,14 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-19 - PR #4 merged; CI trigger narrowed to engine inputs
+
+- Merged PR #4 (`docs/full-validation-sop-v2.4-2026-12-17` -> `main`), commit `36f6603`. `research-standard/VALIDATION-SOP-v2.4.md`, MODEL/RUNLOG v2.4 templates, VARIABLE-* and migration manifest now on `main`.
+- Narrowed `.github/workflows/build-equity-reports.yml` `push.paths` to engine inputs only: `trades/**`, `analysis/*.py`, `analysis/strategies.json`, `analysis/requirements.txt`, `strategies/mt5/**`, the workflow file itself. Removed the `analysis/**` and `.github/workflows/**` broad patterns.
+- Updated `README.md` (CI trigger boundary section), `REPO-SESSION.md`, `analysis/ADDING-A-STRATEGY.md`. No engine code or directory moves: every script resolves paths from `Path(__file__).resolve().parents[1]`, unchanged.
+- Verified: workflow YAML parses via PyYAML; `analysis/build_equity_reports.py` AST-parses. Did not run the 180-minute Monte Carlo rebuild (GitHub-only).
+- Next: none.
+
 ## 2026-12-19 — Experts mirror synced; X9 mirror replaced; v2 panel standard in force
 
 - `analysis/sync_experts.py` mirrored terminal `MQL5\Experts` -> `strategies/mt5`: 34 changed files across all 15 EAs (explanatory tooltips, canonical toggle click contract, X9 v2 panel) plus rebuilt `.ex5`.

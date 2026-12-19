@@ -140,3 +140,7 @@ This is separate from [adding an existing exported strategy](analysis/ADDING-A-S
 
 SOP and registry files live under `research-standard/**` and must remain outside expensive report-build workflow triggers.
 
+### CI trigger boundary
+
+`.github/workflows/build-equity-reports.yml` runs the report + Monte Carlo rebuild only when an engine input changes: `trades/**`, `analysis/*.py`, `analysis/strategies.json`, `analysis/requirements.txt`, `strategies/mt5/**`, or the workflow file itself. Everything else - docs, `research-standard/**`, handoff notes, new methodology files, unrelated workflows - is inert and can be added without triggering a rebuild. Use `workflow_dispatch` to force a run.
+

@@ -206,5 +206,5 @@ Agents may add new variable types, families and templates when the registry lack
 
 Owner approval is still required for changes to validation gates, trial accounting, IS/OOS/HOLDOUT protections, data-consumption rules, verdict thresholds, risk limits or owner hard constraints. Pin the SOP and registry versions/commit SHAs in every strategy specification and run manifest.
 
-SOP-only changes under `research-standard/**` must not trigger the portfolio report rebuild. Do not add this directory to `.github/workflows/build-equity-reports.yml` path filters. Preserve the existing single-writer/main-branch discipline and do not push directly to main unless explicitly authorized.
+SOP-only changes under `research-standard/**` must not trigger the portfolio report rebuild. Do not add this directory to `.github/workflows/build-equity-reports.yml` path filters (engine inputs only: `trades/**`, `analysis/*.py`, `analysis/strategies.json`, `analysis/requirements.txt`, `strategies/mt5/**`, the workflow file). Preserve the existing single-writer/main-branch discipline and do not push directly to main unless explicitly authorized.
 
