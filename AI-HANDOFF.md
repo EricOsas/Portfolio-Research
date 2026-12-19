@@ -12,6 +12,15 @@
 
 Newest entry first. Only what was verified in this session is recorded here.
 
+## 2026-12-19 — Week 3 closeout (12.16–12.18) replayed and appended
+
+- Captured complete week-3 closeout evidence `Documents\Portfolio\Deplotments\Trades\MT5\Five Percent\acc 1\week3-evidence-20261219` (2026-12-19 06:04 local / 07:04 server, after Friday NY close; 80 files incl. tester reports, `capture-manifest.json`); partial `week3-evidence-20261218` kept labelled.
+- Live 12.16–12.18 main 26899008: 17 trips gross +141.53 (12.16 -6.66, 12.17 +114.35, 12.18 +33.84). Final `book_audit.csv` 12.19 06:04 local: balance 5171.13, equity 5171.13, 0 positions, 12 pending XAUUSD. 12.18 OBR `653015474` closed 21:41:08 local @27803.97 (+36.15) after main terminal restored from a restart outage (21:28:57–21:40:41 local).
+- Replay (isolated portable, deployed `.ex5` SHA256 matched all 6, Model=0, exact 12.15 main chart inputs): windows `2026.12.16–2026.12.18` and `2026.12.17–2026.12.19` (12.17–12.18 used for GotobiFix 12.18 closes). 12.16 entry minute+dir 6/6, lots 6/6, exits 4/6, sign 6/6; 12.17 entry 6/6, lots 6/6, exits 4/4 closed, sign 4/4 closed; 12.18 entry 7/7, lots 7/7, exits 6/7, sign 6/7. Unique 12.16–12.18 trips 17: entry minute+dir 17/17, lots 17/17, exits 14/17, P&L sign 16/17. Tester 12.16–12.18 total +142.08 vs live gross +141.53.
+- Classified mismatches: 12.16 X9 #3 trailing exit 1.5 min apart (generated ticks); 12.16 Flash ORB live exit 24 min earlier than tester (unexplained, `WriteTradeLog=false`); 12.18 OBR exit delayed by VPS terminal restart; 12.18 GotobiFix USDJPY short sign flip from fill-price gap; 12.18 OD/Flash/OBR entry price drift 30/15.5/5.9 pts (live fills 1–3 s after minute open).
+- Appended Week 3 closeout to `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-15-week3-live-vs-backtest.md` (Status table updated; SOP path now `Deplotments\Trades\WEEKLY-LIVE-PARITY-SOP.md`); SOP §8 addendum updated. No EA code changed; no deploy/restart. Temp portable tester/helper/VPS cache deleted; no portable MT5 processes.
+- Next: next weekly trigger after Friday 12.25 NY close; replay window must include prior-day GotobiFix opens; watch if Flash ORB early exits repeat.
+
 ## 2026-12-16 (later) — Week-3 12.15 replay appended; 12.14 exits now matched
 
 - Appended 12.15 replay to `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-15-week3-live-vs-backtest.md` (isolated `/portable` MT5, deployed hashes, exact week-3 chart inputs, history synced through 12.15).
