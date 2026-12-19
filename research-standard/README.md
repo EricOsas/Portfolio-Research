@@ -12,8 +12,8 @@
 3. Read [VARIABLE-REGISTRY.md](VARIABLE-REGISTRY.md) and all applicable family files.
 4. Read [Validation SOP v2.4](VALIDATION-SOP-v2.4.md) and its [MODEL](MODEL-TEMPLATE-v2.4.md) and [RUNLOG](RUNLOG-TEMPLATE-v2.4.md) templates before designing or running research. If a required stage, gate, threshold, or data rule remains unclear, stop the affected stage and report the exact ambiguity. Do not invent a substitute.
 5. For any strategy that enters demo or live deployment, also read [Live Validation and Maintenance v1.0](LIVE-VALIDATION-AND-MAINTENANCE-v1.0.md) and use the [Live Runlog](LIVE-RUNLOG-TEMPLATE-v1.0.md).
-5. Pin the exact SOP version, SOP file hash, SOP Git commit SHA, registry version and registry commit SHA in the strategy specification and every run manifest.
-6. Use the v2.4 MODEL and RUNLOG templates. Keep completed research artifacts, proprietary strategy details and account data in approved private storage.
+6. Pin the exact SOP version, SOP file hash, SOP Git commit SHA, registry version and registry commit SHA in the strategy specification and every run manifest.
+7. Use the v2.4 MODEL and RUNLOG templates. Keep completed research artifacts, proprietary strategy details and account data in approved private storage.
 
 ## What this standard governs
 
