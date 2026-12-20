@@ -515,6 +515,16 @@ void UpdateHUD(datetime serverTime,datetime nyTime,double emaValue,double curren
    string statusText=state;
    string clockCap="",clockVal="",clockTip="";
    ODPanelClock(serverTime,clockCap,clockVal,clockTip);
+   // ---- a lower clock row that repeats the header clock's zone is dropped
+   int keep=0;
+   for(int i=0;i<rn;i++)
+   {
+      if(cap[i]==clockCap) continue;
+      if(keep!=i){cap[keep]=cap[i]; val[keep]=val[i]; ink[keep]=ink[i]; tf[keep]=tf[i];}
+      keep++;
+   }
+   rn=keep;
+
    string clockShow=ShortToString(183)+" "+clockVal;
    int bi=ODBadgeIndex(statusText);
    string badgeText=ODBadgeText(statusText);

@@ -479,6 +479,16 @@ void TTUpdatePanel(datetime now)
 
    string clockCap="",clockVal="",clockTip="";
    TTPanelClock(now,clockCap,clockVal,clockTip);
+   // ---- a lower clock row that repeats the header clock's zone is dropped
+   int keep=0;
+   for(int i=0;i<rn;i++)
+   {
+      if(cap[i]==clockCap) continue;
+      if(keep!=i){cap[keep]=cap[i]; val[keep]=val[i]; ink[keep]=ink[i]; tf[keep]=tf[i];}
+      keep++;
+   }
+   rn=keep;
+
    string clockShow=ShortToString(183)+" "+clockVal;
    int bi=TTBadgeIndex(ttStatus);
    string badgeText=TTBadgeText(ttStatus);

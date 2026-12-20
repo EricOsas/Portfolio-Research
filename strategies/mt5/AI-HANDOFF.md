@@ -1,3 +1,22 @@
+## Forty-eighth pass - 2026-12-20: redundant clock rows dropped; v1 backups and stale doc copy removed
+
+- Deleted `C:\Users\Administrator\AppData\Local\Temp\opencode\panel_v1_backup\` (whole dir).
+- Deleted stale `1. X9\docs\ChartVisuals.mqh` (904-line doc copy, not compiled, PK-16 WARN source).
+  `1. X9\docs\README.md` references only `../ChartVisuals.mqh`.
+- Redundant-clock filter added to all 14 EA `ChartVisuals.mqh` with KV rows (not X9: it has no
+  lower clock row): after `*PanelClock(...,clockCap,...)` rotates `cap/val/ink/tf` arrays in place
+  and drops any row whose caption equals `clockCap`, before width tiers/wrapping. Header NY hides
+  the `New York` row; switching `InpPanelTimezone` brings it back. `Central`, `UTC`, `Server` rows
+  are never a `PANEL_TZ` caption, so they stay.
+- Headless compile (this session, one EA per invocation): RBE 11893 ms, TokyoCoil 10682, VB 13129,
+  VWP 12403, TT 9193, OBR 12720, OpenDrive 9394, NQP 13670, OS 12649, Sigma 12126, Flash 11810,
+  GotobiFix 7834, NBM 8996, FVG 10668 - all `Result: 0 errors, 0 warnings`. (VWP/OBR/Flash were
+  recompiled via explicit `.mq5`, not `mcomp.ps1` which picked `ADXPane.mq5` in those folders.)
+- `panel_lint.py --all` -> 15/15 files PASS, 0 FAIL, 0 WARN (docs copy deletion cleared PK-16).
+- `PANEL_STANDARD.md` 5.2 gained the no-duplicate-clock rule; 9 compliance note updated.
+- Not run / unverified: no backtest, live deployment, trades or screenshot audit.
+- Next: visual screenshot audit of v2 panels on a portable terminal.
+
 ## Forty-seventh pass - 2026-12-20: panel v2 ported to all remaining 15 EAs
 
 - Ported the v2 panel body (palette, `Segoe UI Semibold` 9 pt title + `Consolas` 8 pt body, status badge +
