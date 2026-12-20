@@ -5,7 +5,7 @@ Separate account-rule simulations using normalized strategy R-multiples and bloc
 | Account | Status | Risk dial |
 |---|---|---|
 | [The5ers $20,000 Bootcamp](The5ers-20K-Bootcamp/README.md) | **live**, Phase 1 | 0.15%/sleeve, evaluation and funded |
-| [Moneta Funded $10,000 2-Step Standard](Moneta-2Step-10K/README.md) | **not live** — demo rehearsal, account not yet purchased | per-run ladder, see stage sizing |
+| [Moneta Funded $10,000 2-Step Standard](Moneta-2Step-10K/README.md) | **live**, account purchased 2026-12-20, not yet deployed | per-run ladder, see stage sizing |
 | [Tradeify $50,000 Growth futures](Tradeify-50K-Growth-Futures/README.md) | **simulation only** — no account held | whole micros, see stage sizing |
 
 Everything here is rebuilt from the trade exports by `analysis/build_live_and_prop_reports.py`,

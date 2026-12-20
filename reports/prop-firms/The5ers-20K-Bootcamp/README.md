@@ -1,6 +1,6 @@
 # The5ers $20,000 Bootcamp
 
-**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are [set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), and the live-versus-model notes for week 1 are under `live/`.
+**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are [set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), and the live-versus-model notes are under `live/`. Live chart inputs captured 2026-12-19 confirm the dial (RiskMoney 7.19 / 7.34 / 6.67 per sleeve = 0.14% of the $5,000 step; Gold sits on the 0.01-lot floor).
 
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_challenge_payout.csv)
@@ -15,8 +15,8 @@
 - [Week 1 model audit](live/2026-12-06-week1-model-audit.md)
 - [2026-12-07-vps-live-state](live/2026-12-07-vps-live-state.md)
 - [2026-12-08-tokyocoil-10015-requote](live/2026-12-08-tokyocoil-10015-requote.md)
-- [Week 1 live vs backtest](live/2026-12-14-week2-live-vs-backtest.md)
-- [Week 1 live vs backtest](live/2026-12-15-week3-live-vs-backtest.md)
+- [Week 2 live vs backtest](live/2026-12-14-week2-live-vs-backtest.md)
+- [Week 3 live vs backtest](live/2026-12-15-week3-live-vs-backtest.md)
 
 The model uses normalized daily R-multiples and a 5-trading-day block bootstrap aligned to complete Monday-Friday weeks. Each simulation uses 5,000 paths over 252 trading days. Risk ladder is USD 10–100 total book risk per trade, allocated equally across sleeves. That ladder is a continuous-sizing idealization: it does not enforce broker minimum lots. At 0.01 lot Gold X9 (Low) already risks about USD 9.90 per trade (0.20% of the $5k Step 1), so the real stage risk is set by that floor, not by the ladder. [Stage sizing with real lot floors](reports/stage_sizing.md) models the book with minimum-lot floors, the mid-account switch to the funded book, and per-sleeve percent sizing; [underlying CSV](reports/stage_sizing.csv). MT5 cash flows are divided by traded volume before the R unit is calibrated, so balance-compounding exports (Gold X9, Tokyo Coil) enter at per-lot risk.
 

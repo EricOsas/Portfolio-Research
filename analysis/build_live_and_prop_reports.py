@@ -2065,7 +2065,7 @@ Separate account-rule simulations using normalized strategy R-multiples and bloc
 | Account | Status | Risk dial |
 |---|---|---|
 | [The5ers $20,000 Bootcamp](The5ers-20K-Bootcamp/README.md) | **live**, Phase 1 | 0.15%/sleeve, evaluation and funded |
-| [Moneta Funded $10,000 2-Step Standard](Moneta-2Step-10K/README.md) | **not live** — demo rehearsal, account not yet purchased | per-run ladder, see stage sizing |
+| [Moneta Funded $10,000 2-Step Standard](Moneta-2Step-10K/README.md) | **live**, account purchased 2026-12-20, not yet deployed | per-run ladder, see stage sizing |
 | [Tradeify $50,000 Growth futures](Tradeify-50K-Growth-Futures/README.md) | **simulation only** — no account held | whole micros, see stage sizing |
 
 Everything here is rebuilt from the trade exports by `analysis/build_live_and_prop_reports.py`,
@@ -2127,12 +2127,14 @@ Results are conditional on historical export distributions and the assumptions i
                 "\n**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve "
                 "across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are "
                 "[set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), "
-                "and the live-versus-model notes for week 1 are under `live/`.\n")
+                "and the live-versus-model notes are under `live/`. Live chart inputs captured "
+                "2026-12-19 confirm the dial (RiskMoney 7.19 / 7.34 / 6.67 per sleeve = 0.14% of the "
+                "$5,000 step; Gold sits on the 0.01-lot floor).\n")
         elif firm.startswith("Moneta"):
             status_note = (
-                "\n**Status: not live.** No Moneta account has been purchased yet; a demo terminal "
-                "runs the book as a rehearsal. Everything below simulates the 2-step rules ahead of "
-                "that purchase and is rebuilt on every run.\n")
+                "\n**Status: live account purchased 2026-12-20.** No trades are deployed to it yet, "
+                "so everything below still simulates the 2-step rules ahead of deployment and is "
+                "rebuilt on every run.\n")
         else:
             status_note = (
                 "\n**Status: simulation only.** No Tradeify account is held, so this folder models "
@@ -2142,16 +2144,16 @@ Results are conditional on historical export distributions and the assumptions i
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
                             + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)"
                             + chr(10) + "- [Pre-configured EA set files](../../../set-files/The5ers-20K-Bootcamp/README.md)")
-            # Hand-written live notes live in live/; the CI rebuild must not drop their links.
-            for note in sorted((d / "live").glob("*.md")):
-                label = ("Week 1 live vs backtest" if "live-vs-backtest" in note.name
-                         else "Week 1 model audit" if "model-audit" in note.name
-                         else note.stem)
-                extra_links += chr(10) + f"- [{label}](live/{note.name})"
         if firm.startswith("Moneta"):
             extra_links += (chr(10) + "- [Stage sizing with real lot floors](reports/stage_sizing.md)"
                             + chr(10) + "- [Stage sizing data](reports/stage_sizing.csv)"
                             + chr(10) + "- [Pre-configured EA set files](../../../set-files/Moneta-2Step-10K/README.md)")
+        # Hand-written live notes live in live/; the CI rebuild must not drop their links.
+        for note in sorted((d / "live").glob("*.md")):
+            m = re.search(r"week(\d+)-(live-vs-backtest|model-audit)", note.name)
+            label = (f"Week {m.group(1)} " + ("live vs backtest" if m.group(2) == "live-vs-backtest" else "model audit")
+                     if m else note.stem)
+            extra_links += chr(10) + f"- [{label}](live/{note.name})"
         chart_extra = ""
         if firm=="Tradeify-50K-Growth-Futures":
             extra_links += "\n- [Intraday MAE / soft-DLL stress](reports/mae_soft_dll_stress.csv)"
