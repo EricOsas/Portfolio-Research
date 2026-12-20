@@ -39,6 +39,11 @@ Book target USD 100.00 per trade (actual USD 97.62, 98% of target).
 
 ## How to load a stage
 
+0. Apply the chart template **first** - no EA goes on a chart that has none. Gold =
+   `EricWhite-Orange.tpl` (fallback `EricWhite-Blue.tpl`), NAS/DE40 = `EricWhite-Blue.tpl`,
+   any XXXJPY = `EricWhite-Black.tpl`, anything else = `EricWhite-Blue.tpl`. The templates
+   live in `MQL5\Profiles\Templates`; copy that folder from an existing terminal when
+   deploying a fresh one.
 1. Open one chart per row in the table and attach that EA.
 2. `Right click > Load` the matching `.set` from this folder (or drag it onto the chart).
 3. Confirm the size shown in the EA panel before enabling trading.
@@ -59,8 +64,14 @@ input under the floor silently becomes 0.01 lot anyway.
 
 - Phase 1 (target 5%) and Phase 2 (target 10%) run the same book and the same lots; the
   binding constraint is Phase 2, which needs twice the R in the same 8% static budget.
-- The funded stage drops gold. The 4% daily loss is a hard breach at Moneta, so the
-  funded book is sized well below it.
+- The funded stage keeps Gold X9 (Low) and adds GotobiFix EURJPY + Tokyo Coil;
+  Overnight Bias ORB stays. Flash ORB is dropped: it is the weakest sleeve and it
+  trades USTEC, the same symbol as OBR. Owner decision 2026-12-20, evidence in
+  `reports/prop-firms/Moneta-2Step-10K/live/2026-12-20-gold-x9-decision.md`.
+- Funded rule risk: Moneta auto-closes at a 2% same-symbol floating loss
+  (USD 200 on USD 10,000). Gold X9 (Low) ran up to 15 same-side XAUUSD legs;
+  11 legs at 0.02 lots is USD 218 open risk. Watch the ladder count, and drop gold
+  to 0.01 lot (USD 148 peak) if the trigger is ever hit.
 - News: no new or held exposure from 5 minutes before to 5 minutes after high-impact
   releases, in evaluation and funded. The sets enable the EAs' news guard
   (`News_Impact=1`, `News_Window=10`, modifications paused, pendings cancelled).
