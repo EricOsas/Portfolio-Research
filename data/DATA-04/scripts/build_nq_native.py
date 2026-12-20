@@ -26,7 +26,7 @@ sys.path.insert(0, str(BT / 'engine'))
 import marketdata as md
 import ncd
 PRICE_COLS = ('open', 'high', 'low', 'close')
-DB = Path(r'C:\Users\Administrator\Documents\NinjaTrader 8\db\minute')
+DB = Path.home() / 'Documents' / 'NinjaTrader 8' / 'db' / 'minute'
 SQLITE = DB.parent / 'NinjaTrader.sqlite'
 CORE = Path(r'C:\Program Files\NinjaTrader 8\bin\NinjaTrader.Core.dll')
 OUT = BT / 'CME Data/OHLC/NQ/NQ_1m_continuous.csv'

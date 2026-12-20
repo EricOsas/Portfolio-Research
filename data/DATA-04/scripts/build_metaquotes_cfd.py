@@ -16,7 +16,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "engine"))
 import marketdata as md
 
-MC_BASES = Path(r"C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\MetaQuotes-Demo\history")
+def _terminal_root() -> Path:
+    """MT5 data dir. MT5_TERMINAL_ID wins, else the first terminal that has broker bases."""
+    root = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "MetaQuotes" / "Terminal"
+    tid = os.environ.get("MT5_TERMINAL_ID")
+    if tid:
+        return root / tid
+    for d in sorted(root.iterdir()) if root.exists() else []:
+        if (d / "bases").is_dir():
+            return d
+    return root / "<TERMINAL_ID>"
+
+
+MC_BASES = _terminal_root() / "bases" / "MetaQuotes-Demo" / "history"
 FMT = "<q4dqiq"  # server_wall_epoch, open, high, low, close, tick_volume, spread, real_volume
 SZ = 60
 HEADER = ",".join(md.SCHEMA)

@@ -132,7 +132,7 @@ def validate(frame: pd.DataFrame, *, min_year: int = 2000) -> None:
         raise ValueError("invalid volume")
 
 
-def validate_csv(path: Path, *, chunk_rows: int = 1_000_000) -> dict:
+def validate_csv(path: Path, *, chunk_rows: int = 1_000_000, min_year: int = 2000) -> dict:
     """Stream-validate a complete canonical CSV (schema, UTC, NY, OHLC, volume, uniqueness)."""
     with path.open("r", encoding="utf-8", newline="") as fh:
         header = fh.readline().rstrip("\r\n").split(",")
@@ -143,7 +143,7 @@ def validate_csv(path: Path, *, chunk_rows: int = 1_000_000) -> dict:
     first_utc = None
     last_utc = None
     for chunk in pd.read_csv(path, chunksize=chunk_rows):
-        validate(chunk)
+        validate(chunk, min_year=min_year)
         ts = pd.to_datetime(chunk["ts_utc"], utc=True)
         if prev_last is not None and not (ts.iloc[0] > prev_last):
             raise ValueError("cross-chunk ordering/duplicate UTC")

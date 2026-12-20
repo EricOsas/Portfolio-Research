@@ -1,330 +1,962 @@
 {
  "DE40": {
-  "close_delta_max": 1560.5,
-  "close_delta_mean": 2.529187,
+  "close_delta_max": 5.5,
+  "close_delta_mean": 5e-06,
   "close_delta_median": 0.0,
-  "close_delta_p95": 4.8,
-  "close_exact": 2736145,
-  "common_minutes": 2954307,
-  "ic_first_ny": "2015-07-07T17:00:00",
-  "ic_last_ny": "2026-11-27T15:59:00",
-  "ic_minutes": 3299535,
-  "ic_only_minutes": 345228,
+  "close_delta_p95": 0.0,
+  "close_exact": 3312814,
+  "common_minutes": 3312820,
+  "comparison": "ic_hcc_vs_ic_canonical",
+  "ic_first_ny": "2012-08-05T17:00:00",
+  "ic_last_ny": "2026-12-18T15:59:00",
+  "ic_minutes": 3320745,
+  "ic_only_minutes": 7925,
   "ic_parser": {
    "anomalies_total": 0,
    "conflicts_total": 42,
-   "files": 12,
-   "per_file": [
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2015.hcc",
-     "uniq": 124
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2016.hcc",
-     "uniq": 5684
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2017.hcc",
-     "uniq": 248854
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2018.hcc",
-     "uniq": 335369
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2019.hcc",
-     "uniq": 337736
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2020.hcc",
-     "uniq": 343867
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2021.hcc",
-     "uniq": 344441
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2022.hcc",
-     "uniq": 344884
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2023.hcc",
-     "uniq": 343394
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2024.hcc",
-     "uniq": 340331
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2025.hcc",
-     "uniq": 339042
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 42,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40\\2026.hcc",
-     "uniq": 315809
-    }
-   ]
-  },
-  "mq_first_ny": "2017-11-14T17:00:00",
-  "mq_last_ny": "2026-12-18T14:59:00",
-  "mq_minutes": 2980593,
-  "mq_only_minutes": 26286,
-  "ohlc_exact": 2695360,
-  "status": "compared",
-  "symbol": "DE40",
-  "volume_exact": 2702200
- },
- "EURJPY": {
-  "close_delta_max": 1.871,
-  "close_delta_mean": 0.013215,
-  "close_delta_median": 0.004,
-  "close_delta_p95": 0.048,
-  "close_exact": 202223,
-  "common_minutes": 3240333,
-  "ic_first_ny": "2015-10-05T17:00:00",
-  "ic_last_ny": "2026-12-18T16:56:00",
-  "ic_minutes": 4146927,
-  "ic_only_minutes": 906594,
-  "ic_parser": {
-   "anomalies_total": 0,
-   "conflicts_total": 0,
-   "files": 12,
-   "per_file": [
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2015.hcc",
-     "uniq": 88570
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2016.hcc",
-     "uniq": 373428
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2017.hcc",
-     "uniq": 372395
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2018.hcc",
-     "uniq": 371890
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2019.hcc",
-     "uniq": 372032
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2020.hcc",
-     "uniq": 373264
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2021.hcc",
-     "uniq": 372743
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2022.hcc",
-     "uniq": 371699
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2023.hcc",
-     "uniq": 371769
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2024.hcc",
-     "uniq": 373886
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2025.hcc",
-     "uniq": 372372
-    },
-    {
-     "anomalies": 0,
-     "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2026.hcc",
-     "uniq": 332879
-    }
-   ]
-  },
-  "mq_first_ny": "2018-03-04T17:00:00",
-  "mq_last_ny": "2026-12-18T16:59:00",
-  "mq_minutes": 3275758,
-  "mq_only_minutes": 35425,
-  "ohlc_exact": 5646,
-  "status": "compared",
-  "symbol": "EURJPY",
-  "volume_exact": 51448
- },
- "USDJPY": {
-  "close_delta_max": 2.474,
-  "close_delta_mean": 0.006544,
-  "close_delta_median": 0.001,
-  "close_delta_p95": 0.012,
-  "close_exact": 2143452,
-  "common_minutes": 5356473,
-  "ic_first_ny": "2012-07-05T17:00:00",
-  "ic_last_ny": "2026-12-18T16:56:00",
-  "ic_minutes": 5368467,
-  "ic_only_minutes": 11994,
-  "ic_parser": {
-   "anomalies_total": 0,
-   "conflicts_total": 2,
    "files": 15,
    "per_file": [
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2012.hcc",
-     "uniq": 178604
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2012.hcc",
+     "uniq": 102
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2013.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2013.hcc",
+     "uniq": 255
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2014.hcc",
+     "uniq": 255
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2015.hcc",
+     "uniq": 257
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2016.hcc",
+     "uniq": 5684
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2017.hcc",
+     "uniq": 248854
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2018.hcc",
+     "uniq": 335369
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2019.hcc",
+     "uniq": 337736
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2020.hcc",
+     "uniq": 343867
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2021.hcc",
+     "uniq": 344441
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2022.hcc",
+     "uniq": 344884
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2023.hcc",
+     "uniq": 343394
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2024.hcc",
+     "uniq": 340331
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2025.hcc",
+     "uniq": 339042
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 42,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\DE40\\2026.hcc",
+     "uniq": 336274
+    }
+   ]
+  },
+  "mq_first_ny": "2017-03-27T05:45:00",
+  "mq_last_ny": "2026-12-18T15:59:00",
+  "mq_minutes": 3312820,
+  "mq_only_minutes": 0,
+  "ohlc_exact": 3312814,
+  "status": "compared",
+  "symbol": "DE40",
+  "volume_exact": 3312813
+ },
+ "EURJPY": {
+  "close_delta_max": 0.0,
+  "close_delta_mean": 0.0,
+  "close_delta_median": 0.0,
+  "close_delta_p95": 0.0,
+  "close_exact": 10003474,
+  "common_minutes": 10003474,
+  "comparison": "ic_hcc_vs_ic_canonical",
+  "ic_first_ny": "1998-07-09T17:00:00",
+  "ic_last_ny": "2026-12-18T16:56:00",
+  "ic_minutes": 10003599,
+  "ic_only_minutes": 125,
+  "ic_parser": {
+   "anomalies_total": 1352,
+   "conflicts_total": 0,
+   "files": 34,
+   "per_file": [
+    {
+     "anomalies": 179,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1993.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1994.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1995.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1996.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 258,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1997.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 135,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1998.hcc",
+     "uniq": 125
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\1999.hcc",
+     "uniq": 298227
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2000.hcc",
+     "uniq": 156131
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2001.hcc",
+     "uniq": 355793
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2002.hcc",
+     "uniq": 364447
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2003.hcc",
+     "uniq": 365386
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2004.hcc",
+     "uniq": 368490
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2005.hcc",
+     "uniq": 372110
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2006.hcc",
+     "uniq": 360994
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2007.hcc",
+     "uniq": 336637
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2008.hcc",
+     "uniq": 360324
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2009.hcc",
+     "uniq": 365729
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2010.hcc",
+     "uniq": 367986
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2011.hcc",
+     "uniq": 369098
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2012.hcc",
+     "uniq": 369929
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2013.hcc",
+     "uniq": 368696
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2014.hcc",
+     "uniq": 367001
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2015.hcc",
+     "uniq": 370894
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2016.hcc",
+     "uniq": 373428
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2017.hcc",
+     "uniq": 372395
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2018.hcc",
+     "uniq": 371890
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2019.hcc",
+     "uniq": 372032
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2020.hcc",
+     "uniq": 373264
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2021.hcc",
+     "uniq": 372743
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2022.hcc",
+     "uniq": 371699
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2023.hcc",
+     "uniq": 371769
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2024.hcc",
+     "uniq": 373886
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2025.hcc",
+     "uniq": 372372
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\EURJPY\\2026.hcc",
+     "uniq": 360124
+    }
+   ]
+  },
+  "mq_first_ny": "1999-01-04T06:15:00",
+  "mq_last_ny": "2026-12-18T16:56:00",
+  "mq_minutes": 10003474,
+  "mq_only_minutes": 0,
+  "ohlc_exact": 10003474,
+  "status": "compared",
+  "symbol": "EURJPY",
+  "volume_exact": 10003474
+ },
+ "GBPJPY": {
+  "close_delta_max": 0.0,
+  "close_delta_mean": 0.0,
+  "close_delta_median": 0.0,
+  "close_delta_p95": 0.0,
+  "close_exact": 10126269,
+  "common_minutes": 10126269,
+  "comparison": "ic_hcc_vs_ic_canonical",
+  "ic_first_ny": "1998-07-09T17:00:00",
+  "ic_last_ny": "2026-12-18T16:56:00",
+  "ic_minutes": 10126394,
+  "ic_only_minutes": 125,
+  "ic_parser": {
+   "anomalies_total": 1352,
+   "conflicts_total": 0,
+   "files": 34,
+   "per_file": [
+    {
+     "anomalies": 184,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1993.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 259,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1994.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 254,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1995.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 258,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1996.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1997.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 136,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1998.hcc",
+     "uniq": 125
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\1999.hcc",
+     "uniq": 272278
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2000.hcc",
+     "uniq": 303730
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2001.hcc",
+     "uniq": 341167
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2002.hcc",
+     "uniq": 361853
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2003.hcc",
+     "uniq": 363554
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2004.hcc",
+     "uniq": 365096
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2005.hcc",
+     "uniq": 370995
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2006.hcc",
+     "uniq": 364349
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2007.hcc",
+     "uniq": 354738
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2008.hcc",
+     "uniq": 362790
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2009.hcc",
+     "uniq": 365965
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2010.hcc",
+     "uniq": 368049
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2011.hcc",
+     "uniq": 369058
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2012.hcc",
+     "uniq": 369916
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2013.hcc",
+     "uniq": 368693
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2014.hcc",
+     "uniq": 366991
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2015.hcc",
+     "uniq": 370999
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2016.hcc",
+     "uniq": 373140
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2017.hcc",
+     "uniq": 372377
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2018.hcc",
+     "uniq": 371921
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2019.hcc",
+     "uniq": 372013
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2020.hcc",
+     "uniq": 373050
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2021.hcc",
+     "uniq": 372589
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2022.hcc",
+     "uniq": 372058
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2023.hcc",
+     "uniq": 372137
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2024.hcc",
+     "uniq": 373760
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2025.hcc",
+     "uniq": 372483
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2026.hcc",
+     "uniq": 360520
+    }
+   ]
+  },
+  "mq_first_ny": "1999-01-04T01:38:00",
+  "mq_last_ny": "2026-12-18T16:56:00",
+  "mq_minutes": 10126269,
+  "mq_only_minutes": 0,
+  "ohlc_exact": 10126269,
+  "status": "compared",
+  "symbol": "GBPJPY",
+  "volume_exact": 10126269
+ },
+ "USDJPY": {
+  "close_delta_max": 0.002,
+  "close_delta_mean": 0.0,
+  "close_delta_median": 0.0,
+  "close_delta_p95": 0.0,
+  "close_exact": 10092991,
+  "common_minutes": 10092992,
+  "comparison": "ic_hcc_vs_ic_canonical",
+  "ic_first_ny": "1998-07-09T17:00:00",
+  "ic_last_ny": "2026-12-18T16:56:00",
+  "ic_minutes": 10093117,
+  "ic_only_minutes": 125,
+  "ic_parser": {
+   "anomalies_total": 7039,
+   "conflicts_total": 2,
+   "files": 56,
+   "per_file": [
+    {
+     "anomalies": 239,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1971.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 251,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1972.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 250,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1973.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 250,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1974.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 250,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1975.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 252,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1976.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 250,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1977.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 250,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1978.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 250,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1979.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 251,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1980.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 251,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1981.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 251,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1982.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 259,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1983.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1984.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1985.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1986.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1987.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1988.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1989.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1990.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1991.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 262,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1992.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1993.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1994.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1995.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 261,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1996.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 260,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1997.hcc",
+     "uniq": 0
+    },
+    {
+     "anomalies": 135,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1998.hcc",
+     "uniq": 125
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\1999.hcc",
+     "uniq": 294491
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2000.hcc",
+     "uniq": 328927
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2001.hcc",
+     "uniq": 353833
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2002.hcc",
+     "uniq": 358173
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2003.hcc",
+     "uniq": 360285
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2004.hcc",
+     "uniq": 347320
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2005.hcc",
+     "uniq": 370609
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2006.hcc",
+     "uniq": 359138
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2007.hcc",
+     "uniq": 326143
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2008.hcc",
+     "uniq": 346363
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2009.hcc",
+     "uniq": 352656
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2010.hcc",
+     "uniq": 367049
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2011.hcc",
+     "uniq": 368497
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2012.hcc",
+     "uniq": 369645
+    },
+    {
+     "anomalies": 0,
+     "conflicts": 0,
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2013.hcc",
      "uniq": 368682
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2014.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2014.hcc",
      "uniq": 366401
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2015.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2015.hcc",
      "uniq": 370855
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2016.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2016.hcc",
      "uniq": 373328
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2017.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2017.hcc",
      "uniq": 372350
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2018.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2018.hcc",
      "uniq": 371768
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2019.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2019.hcc",
      "uniq": 371938
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2020.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2020.hcc",
      "uniq": 372067
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2021.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2021.hcc",
      "uniq": 372261
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2022.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2022.hcc",
      "uniq": 371658
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2023.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2023.hcc",
      "uniq": 371966
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2024.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2024.hcc",
      "uniq": 373514
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2025.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2025.hcc",
      "uniq": 372494
     },
     {
      "anomalies": 0,
      "conflicts": 2,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2026.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USDJPY\\2026.hcc",
      "uniq": 360581
     }
    ]
   },
-  "mq_first_ny": "2011-05-11T17:00:00",
-  "mq_last_ny": "2026-12-18T16:59:00",
-  "mq_minutes": 5795339,
-  "mq_only_minutes": 438866,
-  "ohlc_exact": 1779593,
+  "mq_first_ny": "1999-01-04T00:08:00",
+  "mq_last_ny": "2026-12-18T16:56:00",
+  "mq_minutes": 10092992,
+  "mq_only_minutes": 0,
+  "ohlc_exact": 10092991,
   "status": "compared",
   "symbol": "USDJPY",
-  "volume_exact": 1831981
+  "volume_exact": 10092990
  },
  "USTEC": {
-  "close_delta_max": 838.2,
-  "close_delta_mean": 5.738906,
+  "close_delta_max": 11.5,
+  "close_delta_mean": 6e-06,
   "close_delta_median": 0.0,
-  "close_delta_p95": 27.8,
-  "close_exact": 1104207,
-  "common_minutes": 1502440,
+  "close_delta_p95": 0.0,
+  "close_exact": 3407276,
+  "common_minutes": 3407279,
+  "comparison": "ic_hcc_vs_ic_canonical",
   "ic_first_ny": "2012-08-05T17:00:00",
   "ic_last_ny": "2026-12-18T16:59:00",
   "ic_minutes": 3415342,
-  "ic_only_minutes": 1912902,
+  "ic_only_minutes": 8063,
   "ic_parser": {
    "anomalies_total": 0,
    "conflicts_total": 9,
@@ -333,115 +965,116 @@
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2012.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2012.hcc",
      "uniq": 105
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2013.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2013.hcc",
      "uniq": 259
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2014.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2014.hcc",
      "uniq": 259
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2015.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2015.hcc",
      "uniq": 259
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2016.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2016.hcc",
      "uniq": 5688
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2017.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2017.hcc",
      "uniq": 253838
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2018.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2018.hcc",
      "uniq": 348057
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2019.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2019.hcc",
      "uniq": 348860
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2020.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2020.hcc",
      "uniq": 348216
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2021.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2021.hcc",
      "uniq": 352485
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2022.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2022.hcc",
      "uniq": 353962
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2023.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2023.hcc",
      "uniq": 352268
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2024.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2024.hcc",
      "uniq": 354901
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2025.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2025.hcc",
      "uniq": 352505
     },
     {
      "anomalies": 0,
      "conflicts": 9,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2026.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2026.hcc",
      "uniq": 343680
     }
    ]
   },
-  "mq_first_ny": "2022-07-06T05:39:00",
-  "mq_last_ny": "2026-12-18T15:59:00",
-  "mq_minutes": 1510731,
-  "mq_only_minutes": 8291,
-  "ohlc_exact": 978561,
+  "mq_first_ny": "2017-04-03T14:53:00",
+  "mq_last_ny": "2026-12-18T16:59:00",
+  "mq_minutes": 3407279,
+  "mq_only_minutes": 0,
+  "ohlc_exact": 3407276,
   "status": "compared",
   "symbol": "USTEC",
-  "volume_exact": 1025760
+  "volume_exact": 3407273
  },
  "XAUUSD": {
-  "close_delta_max": 193.18,
-  "close_delta_mean": 0.3527,
-  "close_delta_median": 0.07,
-  "close_delta_p95": 0.78,
-  "close_exact": 153058,
-  "common_minutes": 3404727,
+  "close_delta_max": 0.53,
+  "close_delta_mean": 0.0,
+  "close_delta_median": 0.0,
+  "close_delta_p95": 0.0,
+  "close_exact": 3434933,
+  "common_minutes": 3434935,
+  "comparison": "ic_hcc_vs_ic_canonical",
   "ic_first_ny": "1998-07-09T17:00:00",
   "ic_last_ny": "2026-12-18T16:56:00",
   "ic_minutes": 3446999,
-  "ic_only_minutes": 42272,
+  "ic_only_minutes": 12064,
   "ic_parser": {
    "anomalies_total": 57,
    "conflicts_total": 13,
@@ -450,186 +1083,186 @@
     {
      "anomalies": 57,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\1998.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\1998.hcc",
      "uniq": 124
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\1999.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\1999.hcc",
      "uniq": 259
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2000.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2000.hcc",
      "uniq": 260
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2001.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2001.hcc",
      "uniq": 261
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2002.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2002.hcc",
      "uniq": 261
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2003.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2003.hcc",
      "uniq": 261
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2004.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2004.hcc",
      "uniq": 262
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2005.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2005.hcc",
      "uniq": 260
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2006.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2006.hcc",
      "uniq": 262
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2007.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2007.hcc",
      "uniq": 473
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2008.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2008.hcc",
      "uniq": 260
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2009.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2009.hcc",
      "uniq": 259
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2010.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2010.hcc",
      "uniq": 272
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2011.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2011.hcc",
      "uniq": 311
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2012.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2012.hcc",
      "uniq": 295
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2013.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2013.hcc",
      "uniq": 259
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2014.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2014.hcc",
      "uniq": 258
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2015.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2015.hcc",
      "uniq": 258
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2016.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2016.hcc",
      "uniq": 5688
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2017.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2017.hcc",
      "uniq": 262960
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2018.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2018.hcc",
      "uniq": 353687
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2019.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2019.hcc",
      "uniq": 353355
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2020.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2020.hcc",
      "uniq": 354550
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2021.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2021.hcc",
      "uniq": 352946
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2022.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2022.hcc",
      "uniq": 353794
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2023.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2023.hcc",
      "uniq": 352516
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2024.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2024.hcc",
      "uniq": 355665
     },
     {
      "anomalies": 0,
      "conflicts": 0,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2025.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2025.hcc",
      "uniq": 354160
     },
     {
      "anomalies": 0,
      "conflicts": 13,
-     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2026.hcc",
+     "file": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history\\XAUUSD\\2026.hcc",
      "uniq": 342823
     }
    ]
   },
-  "mq_first_ny": "2004-11-15T18:06:00",
-  "mq_last_ny": "2026-12-18T15:59:00",
-  "mq_minutes": 7069509,
-  "mq_only_minutes": 3664782,
-  "ohlc_exact": 11633,
+  "mq_first_ny": "2017-04-05T03:22:00",
+  "mq_last_ny": "2026-12-18T16:56:00",
+  "mq_minutes": 3434935,
+  "mq_only_minutes": 0,
+  "ohlc_exact": 3434933,
   "status": "compared",
   "symbol": "XAUUSD",
-  "volume_exact": 48415
+  "volume_exact": 3434931
  }
 }

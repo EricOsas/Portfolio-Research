@@ -2,6 +2,29 @@
 
 Generated 2026-12-20T12:29:58Z from a read-only decode of the MT5 terminal history cache plus an MQL5 `CopyRates` cross-check. No canonical dataset, raw `.hcc` file or registry entry was modified, moved or deleted by this pass.
 
+## 0. Correction and outcome (added 2026-12-20, after the admin directive)
+
+This document is the pre-directive, read-only evidence pass. Two of its statements were
+superseded by the rebuild measurements and must not be used as current:
+
+1. **Dense start (sections 5, 6, 10).** The "first dense bar" is not 2017-01-02 18:00 NY. The
+   2017 file still carries top-of-hour bars until April. The first genuine M1 bar is
+   XAUUSD `2017-04-05 03:22 NY` (`2017-04-05T07:22:00Z`), USTEC `2017-04-03 14:53 NY`
+   (`2017-04-03T18:53:00Z`), DE40 `2017-03-27 05:45 NY` (`2017-03-27T09:45:00Z`); for the FX
+   pairs it is USDJPY `1999-01-04 00:08 NY`, EURJPY `1999-01-04 06:15 NY`, GBPJPY
+   `1999-01-04 01:38 NY`. The 2017 hourly prefix is counted inside the pre-boundary exclusions.
+2. **Planned outcome (section 10) and blocking decisions (section 11).** All six were rebuilt
+   IC Markets-only, verified and published; the exact files listed there were pruned after
+   their replacements passed. See `DATA-04-IC-ONLY-REBUILD-COMPLETION-2026-12-20.md` for the
+   executed record, final row counts, hashes, exclusions and the CopyRates reconciliation.
+
+Section 12's account identifier and terminal directory are placeholders (`<ACCOUNT_ID>`,
+`<TERMINAL_ID>`) in this tracked copy.
+
+The MetaQuotes-Demo reference `.hcc` cache was later deleted on user instruction 2026-12-20
+(20 files, 422,181,750 bytes; see `DATA-04-METAQUOTES-CACHE-DELETED-2026-12-20.json`); the IC
+raw cache is untouched.
+
 ## 1. Why this pass exists
 
 The owner refreshed IC Markets history on 2026-12-20 by opening the monthly timeframe for every required symbol, and cleared the owner rules: IC Markets primary, MetaQuotes for earlier years only, never in the tail, no price adjustment, no averaging. The admin ruling of the same day approved that policy in principle but withheld the rebuild until DE40 and USDJPY seams were verified. This document supplies that evidence and records that the seam question is now void, because the refresh removed every cross-provider boundary.
@@ -143,7 +166,7 @@ Nothing above authorizes a rebuild, a deletion or an EdgeOS change on its own.
 
 Source caches (untouched by this pass):
 
-- IC Markets: `%APPDATA%\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\ICMarketsSC-Demo\history\<SYMBOL>\<YYYY>.hcc`. Server `ICMarketsSC-Demo`, account `53070013` (probe log `D04_probe_status.txt` and terminal lock names). Symbols are unsuffixed `XAUUSD`, `USTEC`, `DE40`, `USDJPY`, `EURJPY`, `GBPJPY`.
+- IC Markets: `%APPDATA%\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\<SYMBOL>\<YYYY>.hcc`. Server `ICMarketsSC-Demo`, account `<ACCOUNT_ID>` (probe log `D04_probe_status.txt` and terminal lock names). Symbols are unsuffixed `XAUUSD`, `USTEC`, `DE40`, `USDJPY`, `EURJPY`, `GBPJPY`.
 - MetaQuotes: `...\bases\MetaQuotes-Demo\history\<SYMBOL>\<YYYY>.hcc`. No GBPJPY directory exists in this cache.
 - Record format: 60-byte `<q4dqiq` records decoded by `engine/build_metaquotes_cfd.py::parse_file`; one day-summary record per file skipped.
 

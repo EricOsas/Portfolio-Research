@@ -1,30 +1,49 @@
-"""DATA-04 cross-provider overlap comparison (read-only, streaming, no CSV writes).
+"""DATA-04 IC cache vs IC canonical consistency check (read-only, streaming).
 
-For each CFD instrument present in both MT5 servers, compares ICMarketsSC-Demo
-.hcc minutes against the already-built MetaQuotes canonical CSV (ts_ny join key):
-counts, common/one-sided minutes, close/OHLC/volume agreement and price delta.
+All six CFD canonicals are IC Markets-only after the 2026-12-20 rebuild, so the
+old cross-provider overlap is void. This instead decodes the ICMarketsSC-Demo
+.hcc cache and merges it against each IC canonical CSV (ts_ny join key): rows,
+common/cache-only/canonical-only minutes, close/OHLC/volume agreement. Cache-only
+minutes are the documented excluded sparse/pre-1998 rows. The legacy "mq_*" keys
+below now denote the canonical CSV side.
 
 Memory-light: a single sorted merge over (a) IC .hcc decoded one year file at a
-time and (b) the MetaQuotes canonical CSV streamed in order. Nothing is written
-except the JSON report.
+time and (b) the canonical CSV streamed in order. Nothing is written except the
+JSON report.
 
 Usage: python engine/data04_overlap.py [SYM ...]
 """
 from __future__ import annotations
-import json, sys
+import json, os, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Administrator\Documents\Portfolio\Strategies\Building & Testing")
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "engine"))
 import build_metaquotes_cfd as b
 
-IC_BASE = Path(r"C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\ICMarketsSC-Demo\history")
-MQ_CSV = {"XAUUSD": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_metaquotes.csv",
-          "DE40": "CFD data/OHLCV/DE40/DE40_1m_metaquotes.csv",
-          "USDJPY": "CFD data/OHLCV/USDJPY/USDJPY_1m_metaquotes.csv",
-          "EURJPY": "CFD data/OHLCV/EURJPY/EURJPY_1m_metaquotes.csv",
-          "USTEC": "CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv"}
+
+def _san(s: str) -> str:
+    home = str(Path.home())
+    appdata = os.environ.get("APPDATA", "")
+    if appdata:
+        s = s.replace(appdata.replace("\\", "\\\\"), "%APPDATA%").replace(appdata, "%APPDATA%")
+    if home:
+        s = s.replace(home.replace("\\", "\\\\"), "%USERPROFILE%").replace(home, "%USERPROFILE%")
+    tb = Path(appdata) / "MetaQuotes" / "Terminal" if appdata else None
+    if tb and tb.is_dir():
+        for tid in sorted((p.name for p in tb.iterdir() if p.is_dir()), key=len, reverse=True):
+            if len(tid) >= 8:
+                s = s.replace(tid, "<TERMINAL_ID>")
+    return s.replace("53070013", "<ACCOUNT_ID>")
+
+IC_BASE = b.MC_BASES.parents[1] / "ICMarketsSC-Demo" / "history"
+MQ_CSV = {"XAUUSD": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_icmarkets.csv",
+          "USTEC": "CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv",
+          "DE40": "CFD data/OHLCV/DE40/DE40_1m_icmarkets.csv",
+          "USDJPY": "CFD data/OHLCV/USDJPY/USDJPY_1m_icmarkets.csv",
+          "EURJPY": "CFD data/OHLCV/EURJPY/EURJPY_1m_icmarkets.csv",
+          "GBPJPY": "CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv"}
 SERVER_OFFSET = timedelta(hours=7)
 
 
@@ -118,7 +137,7 @@ def compare(sym: str):
         return round(dabs[min(len(dabs) - 1, int(len(dabs) * p))], 6) if dabs else None
 
     return {
-        "symbol": sym, "status": "compared",
+        "symbol": sym, "status": "compared", "comparison": "ic_hcc_vs_ic_canonical",
         "ic_minutes": ic_n, "mq_minutes": mq_n,
         "common_minutes": common, "ic_only_minutes": ic_only, "mq_only_minutes": mq_only,
         "close_exact": close_exact, "ohlc_exact": ohlc_exact, "volume_exact": vol_exact,
@@ -135,7 +154,7 @@ def compare(sym: str):
 
 
 def main(argv):
-    syms = argv[1:] or ["XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY"]
+    syms = argv[1:] or ["XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY"]
     rep = {}
     for s in syms:
         print("compare", s, flush=True)
@@ -146,7 +165,9 @@ def main(argv):
               "mq_only", r.get("mq_only_minutes"), "close_exact", r.get("close_exact"),
               "p95", r.get("close_delta_p95"), flush=True)
     dest = ROOT / "engine" / "DATA-04-overlap.json"
-    dest.write_text(json.dumps(rep, indent=1, sort_keys=True), encoding="utf-8")
+    txt = json.dumps(rep, indent=1, sort_keys=True)
+    txt = _san(txt)
+    dest.write_text(txt, encoding="utf-8")
     print("wrote", dest)
 
 

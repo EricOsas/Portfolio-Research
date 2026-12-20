@@ -7,7 +7,7 @@ against the live canonical, appends only newer minutes, validates the whole
 staged file, then publishes atomically and re-registers the dataset.
 """
 from __future__ import annotations
-import argparse, json, shutil, sys
+import argparse, json, os, shutil, sys
 from datetime import timedelta
 from io import StringIO
 from pathlib import Path
@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "engine"))
 import marketdata as md
 
 CANON = ROOT / "CFD data/OHLCV/USTEC/USTEC_1m_continuous.csv"
-EXPORT = Path(r"C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\Common\Files\USTEC_M1_tail.csv")
+EXPORT = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "MetaQuotes" / "Terminal" / "Common" / "Files" / "USTEC_M1_tail.csv"
 HEADER = ",".join(md.SCHEMA)
 
 def load_export() -> pd.DataFrame:
