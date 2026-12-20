@@ -1,3 +1,12 @@
+## 2026-12-20 (later 3) — DATA-04 IC-only seam/coverage evidence + raw .hcc hash manifest (read-only; rebuild not executed)
+
+- Admin ruling withheld rebuild pending DE40/USDJPY seam evidence and restricted MetaQuotes to earlier dates only (never a tail). Read-only fresh decode of MT5 `.hcc` caches (ICMarketsSC-Demo + MetaQuotes-Demo) shows IC Markets starts earlier than MetaQuotes for every symbol or at the same instant (DE40), so no cross-provider seam exists in any of the six planned canonicals; MetaQuotes prefix yields nothing.
+- Evidence doc: `data/DATA-04/reports/DATA-04-IC-ONLY-REBUILD-EVIDENCE-2026-12-20.md` (sections: fresh coverage, no-seam conclusion, IC internal sparse→dense transitions 2016→2017-01-02 18:00 NY for XAUUSD/USTEC/DE40 and 1998→1999-01-04 for JPY pairs with zero overlap, 2016 ~22 bars/day not M1, pre-1998 row exclusion, 2026 CopyRates cross-check and live-vs-VSS snapshot decode equality, terminal spec table, planned outcome).
+- Hash manifest: `data/DATA-04/reports/DATA-04-RAW-HCC-HASHES-2026-12-20.json` (257 raw `.hcc` files, 4,846,950,816 bytes, per-file SHA-256; nothing modified/deleted).
+- Committed/pushed: `d0e6b32` on `EricOsas/Portfolio-Research` main, merged with origin/main bot refresh at `cd14f5e` (`HEAD == origin/main`). Unrelated modified `analysis/` + `reports/normalized-live` files in the worktree were left untouched.
+- Open blockers awaiting admin: (1) green light to rebuild/verify/prune; (2) sparse-region handling (keep and label vs start at first dense bar); (3) whether pre-1998 daily rows stay excluded.
+- Existing scripts untouched in this pass; `data04_verify.py` already carries finite/non-positive OHLC checks from the earlier audit; `README_DATA.md` stale FDAX numbers remain for the audit-fix batch.
+
 ## 2026-12-20 (later 2) — removed stray stock MT5 Experts folders from working tree
 
 - `strategies/mt5/Advisors` (8), `Examples` (34), `Free Robots` (56) deleted from the working tree. They were **untracked and never committed**: `git log --all -- strategies/mt5/Advisors|Examples|Free Robots` empty, not in `git ls-tree -r origin/main`, and absent from the terminal `MQL5\Experts` mirror source (`D0E8209F77C8CF37AD8BF550E51FF075`) — so they were never pushed.
