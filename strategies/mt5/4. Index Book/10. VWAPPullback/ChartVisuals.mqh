@@ -471,8 +471,10 @@ string VWPTitleTip(bool collapsed)
    return "VWAP Pullback dashboard: opening range, ADX, VWAP, position and sizing controls.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string VWPToggleTip(bool collapsed)
+string VWPToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -513,7 +515,7 @@ void VWPChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,VWPToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,VWPToggleTip(shownCollapsed,vwpPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(vwpSeenN>=ArraySize(VWPSeen)) ArrayResize(VWPSeen,vwpSeenN+64);
    VWPSeen[vwpSeenN++]=btn;

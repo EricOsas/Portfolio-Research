@@ -665,8 +665,10 @@ string RBETitleTip(bool collapsed)
    return "Range Breakout EA dashboard: New York opening range, daily trade counts and cost settings.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string RBEToggleTip(bool collapsed)
+string RBEToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -727,7 +729,7 @@ void RBEChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,RBEToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,RBEToggleTip(shownCollapsed,rbPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(rbSeenN>=ArraySize(RBSeen)) ArrayResize(RBSeen,rbSeenN+64);
    RBSeen[rbSeenN++]=btn;

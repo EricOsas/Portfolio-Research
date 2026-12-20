@@ -374,8 +374,10 @@ string GfTitleTip(bool collapsed)
    return "Gotobi Fix dashboard: Tokyo clock, Gotobi phase, hedge legs, position and recovery state.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string GfToggleTip(bool collapsed)
+string GfToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -416,7 +418,7 @@ void GfChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,GfToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,GfToggleTip(shownCollapsed,gfPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(gfSeenN>=ArraySize(GfSeen)) ArrayResize(GfSeen,gfSeenN+64);
    GfSeen[gfSeenN++]=btn;

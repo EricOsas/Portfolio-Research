@@ -472,8 +472,10 @@ string VaultTitleTip(bool collapsed)
    return "Vault Break dashboard: Central session levels, daily trades, cost and sizing controls.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string VaultToggleTip(bool collapsed)
+string VaultToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -514,7 +516,7 @@ void VBChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,VaultToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,VaultToggleTip(shownCollapsed,vbPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(vbSeenN>=ArraySize(VBSeen)) ArrayResize(VBSeen,vbSeenN+64);
    VBSeen[vbSeenN++]=btn;

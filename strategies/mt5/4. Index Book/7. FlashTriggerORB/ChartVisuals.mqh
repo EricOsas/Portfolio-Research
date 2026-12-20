@@ -466,8 +466,10 @@ string FlashTitleTip(bool collapsed)
    return "Flash Trigger ORB dashboard: 14:30-14:45 UTC trigger candle, entries, trail and sizing controls.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string FlashToggleTip(bool collapsed)
+string FlashToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -508,7 +510,7 @@ void FlashChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,FlashToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,FlashToggleTip(shownCollapsed,flashPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(flashSeenN>=ArraySize(FlashSeen)) ArrayResize(FlashSeen,flashSeenN+64);
    FlashSeen[flashSeenN++]=btn;

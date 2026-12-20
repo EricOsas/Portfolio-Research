@@ -463,8 +463,10 @@ string SigmaTitleTip(bool collapsed)
    return "Sigma Breakout dashboard: RTH open slot bands, entries, position and sizing controls.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string SigmaToggleTip(bool collapsed)
+string SigmaToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -505,7 +507,7 @@ void SigmaChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,SigmaToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,SigmaToggleTip(shownCollapsed,sigmaPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(sigmaSeenN>=ArraySize(SigmaSeen)) ArrayResize(SigmaSeen,sigmaSeenN+64);
    SigmaSeen[sigmaSeenN++]=btn;

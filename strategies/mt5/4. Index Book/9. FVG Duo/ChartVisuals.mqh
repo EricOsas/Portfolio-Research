@@ -435,8 +435,10 @@ string FvgTitleTip(bool collapsed)
    return "FVG Duo dashboard: Open Drive and Trend FVG services, risk budget, position and session PnL.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string FvgToggleTip(bool collapsed)
+string FvgToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -477,7 +479,7 @@ void FvgChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,FvgToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,FvgToggleTip(shownCollapsed,fvgPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(fvgSeenN>=ArraySize(FvgSeen)) ArrayResize(FvgSeen,fvgSeenN+64);
    FvgSeen[fvgSeenN++]=btn;
@@ -721,12 +723,10 @@ void OnChartEvent(const int id,const long &lparam,const double &dparam,const str
    }
    if(id==CHARTEVENT_CHART_CHANGE)
    {
-      fvgPanelRestack=true;
       UpdateDashboard(fvgPanelStatus,fvgPanelClock,fvgPanelPosition,fvgPanelNet);
       return;
    }
-   if((id==CHARTEVENT_OBJECT_CREATE && !panelObject) ||
-      (id==CHARTEVENT_OBJECT_DELETE && panelObject)) fvgPanelRestack=true;
+   if(id==CHARTEVENT_OBJECT_CREATE && !panelObject) fvgPanelRestack=true;
 }
 void ConfigurePanelLayering()
 {

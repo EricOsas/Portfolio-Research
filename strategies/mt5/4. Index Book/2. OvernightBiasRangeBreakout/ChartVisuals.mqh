@@ -489,8 +489,10 @@ string OBRTitleTip(bool collapsed)
    return "Overnight Bias Breakout dashboard: overnight bias, New York range and trade controls.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string OBRToggleTip(bool collapsed)
+string OBRToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -531,7 +533,7 @@ void OBRChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,OBRToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,OBRToggleTip(shownCollapsed,obrPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(obrSeenN>=ArraySize(OBRSeen)) ArrayResize(OBRSeen,obrSeenN+64);
    OBRSeen[obrSeenN++]=btn;

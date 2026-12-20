@@ -359,8 +359,10 @@ string TTPanelTitleTip(bool collapsed)
    return "Tuesday Turnaround dashboard: Friday/Monday reference levels, model state, risk and news status.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string TTPanelToggleTip(bool collapsed)
+string TTPanelToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -401,7 +403,7 @@ void TTChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,TTPanelToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,TTPanelToggleTip(shownCollapsed,ttPanelAutoCollapsed));
    // register the toggle name for the row sweep
    string keep=TTPrefix()+"Row_PanelToggle";
    if(ttSeenN>=ArraySize(TTSeen)) ArrayResize(TTSeen,ttSeenN+64);

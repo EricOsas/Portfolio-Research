@@ -374,8 +374,10 @@ string OD_TitleTip(bool collapsed)
    return "OpenDrive dashboard: New York 09:30 cash-open signal, sizing, trail and news state.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string OD_ToggleTip(bool collapsed)
+string OD_ToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -416,7 +418,7 @@ void ODChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,OD_ToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,OD_ToggleTip(shownCollapsed,gPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(gSeenN>=ArraySize(ODSeen)) ArrayResize(ODSeen,gSeenN+64);
    ODSeen[gSeenN++]=btn;

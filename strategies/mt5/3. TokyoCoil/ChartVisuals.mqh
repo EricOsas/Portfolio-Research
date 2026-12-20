@@ -450,8 +450,10 @@ string TcTitleTip(bool collapsed)
    return "Tokyo Coil dashboard: 20:00-23:00 New York range, arming state and risk controls.\nCurrent: " +
           (collapsed ? "collapsed - detail rows hidden" : "expanded - detail rows visible");
 }
-string TcToggleTip(bool collapsed)
+string TcToggleTip(bool collapsed,bool autoCollapsed)
 {
+   if(autoCollapsed && !collapsed)
+      return "Panel collapsed automatically: the chart window is too small to show it. Enlarge the chart to expand it.";
    return "Collapse/expand control: switches the dashboard between its title bar and full detail rows.\nCurrent: " +
           (collapsed ? "collapsed - click to expand" : "expanded - click to collapse");
 }
@@ -492,7 +494,7 @@ void TcChromeTitle(int x,int y,int w,string header,bool shownCollapsed)
    ObjectSetInteger(0,btn,OBJPROP_BORDER_COLOR,CLR_PANEL_BG);   // flat: only the +/- glyph shows
    ObjectSetInteger(0,btn,OBJPROP_STATE,false);
    ObjectSetString(0,btn,OBJPROP_TEXT,shownCollapsed?"+":"-");
-   ObjectSetString(0,btn,OBJPROP_TOOLTIP,TcToggleTip(shownCollapsed));
+   ObjectSetString(0,btn,OBJPROP_TOOLTIP,TcToggleTip(shownCollapsed,tcPanelAutoCollapsed));
    // register the toggle name for the row sweep
    if(tcSeenN>=ArraySize(TcSeen)) ArrayResize(TcSeen,tcSeenN+64);
    TcSeen[tcSeenN++]=btn;

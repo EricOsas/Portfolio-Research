@@ -1,3 +1,20 @@
+## Fiftieth pass - 2026-12-21: FVG panel restack loop fixed; auto-collapse warning on all toggle tooltips
+
+- FVG flash root cause: `OnChartEvent` set `fvgPanelRestack=true` on `CHARTEVENT_OBJECT_DELETE`
+  for any panel object. A restack deletes all panel objects (`ObjectsDeleteAll(0,FvgPanelPrefix())`),
+  those delete events set the flag again, so every render wiped and rebuilt the panel forever.
+  Removed the panel-delete clause; `CHARTEVENT_CHART_CHANGE` now re-renders without forcing a
+  full delete/rebuild; non-panel `CHARTEVENT_OBJECT_CREATE` still queues a restack.
+- Toggle tooltip in all 14 non-X9 EAs now takes `(collapsed, autoCollapsed)` and returns the
+  warning `Panel collapsed automatically: the chart window is too small to show it. Enlarge the
+  chart to expand it.` when auto-collapsed (X9 already had this). `PANEL_STANDARD.md` §5.6 updated.
+- Headless compile this session (one EA per invocation via `mf.ps1`): RBE 17155 ms, TokyoCoil
+  15571, VB 22502, OBR 23221, OpenDrive 13035, NQP 22171, OS 16796, Sigma 18278, Flash 18772,
+  NBM 11657, FVG 13814, VWP 15679, TT 13461, GotobiFix 11023 - all `Result: 0 errors, 0 warnings`.
+- `panel_lint.py --all <Experts>` -> 15/15 PASS. X9 source untouched.
+- Not run: no visual screenshot, backtest, live deployment or trades.
+- Next: portable-terminal visual check of FVG panel (no flash, restack once) and auto-collapse tooltip.
+
 ## Forty-ninth pass - 2026-12-20: light theme aligned to Gold X9 dim-light revamp across all 15 EAs
 
 - User reported the v2 standard includes Gold X9's light-mode colour revamp and the other EAs did
