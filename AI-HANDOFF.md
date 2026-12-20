@@ -1,3 +1,12 @@
+## 2026-12-20 (later 5) — The5ers funded book switched on owner approval: Gold X9 (Low) 0.02 + OBR + GotobiFix EURJPY + Tokyo Coil
+
+- Owner approved the recommended funded book: **Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17** (Flash ORB dropped). Book 1R USD 107.25, first payout 97.0%, funded breach 0.14%, median 103 days, expected first payout USD 265.
+- `analysis/analyze_the5ers_sizing.py`: `FUNDED_APPROVED_BOOK` + `FUNDED_APPROVED_LOTS`; plan_switch, the stage schedule row for $20,000 and the stage_sizing.md narrative now use it (re-run exit 0; CRLF-only CSV churn reverted). funded_gold_books.csv first row relabelled "no-gold 4 (previous book)".
+- `analysis/build_set_files.py`: The5ers Funded pulls the same constants; `stage_alloc` supports explicit per-sleeve lots; The5ers notes rewritten. `set-files/The5ers-20K-Bootcamp/Funded` now `01. Gold X9 Low.set` (0.02), `02. Overnight Bias ORB.set` (0.49), `03. GotobiFix EURJPY.set` (0.28), `04. Tokyo Coil.set` (0.17); magics 760401-760404 in that order. `set-files/The5ers-20K-Bootcamp/{README,DEPLOY-VPS}.md` and `set-files/README.md` regenerated; same files published to `C:/Users/Administrator/Documents/Portfolio/Set-Files` and copied to the VPS set folder `MQL5\Experts\Set-Files\The5ers-20K-Bootcamp` (all 31 files sha256-matched).
+- This commit also carries earlier uncommitted hunks in `build_set_files.py` from the other session (chart-template section in DEPLOY-VPS, Moneta funded notes, `Gold_X9` exe stem). Moneta/FTM regenerated set folders were NOT published from this session.
+- Live account 26899008 is still Phase-1 evaluation, so the VPS chart profile was left untouched (no EA swap, no restart). Funded sets take over at the switch.
+- `reports/prop-firms/The5ers-20K-Bootcamp/README.md` status line + funded plan paragraph updated; decision note records the approval.
+
 ## 2026-12-20 (later 4) — The5ers funded: Gold X9 decision note; funded-book table in stage_sizing; rules re-verified
 
 - New `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-20-gold-x9-funded-decision.md` (read-only analysis; no set/VPS change).
