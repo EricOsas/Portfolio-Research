@@ -109,12 +109,16 @@ def main(argv=None):
     anomalies_total = 0
     first_ts = None
     last_ts = None
+    file_audit = []
     with tmp.open("w", encoding="utf-8", newline="") as fh:
         fh.write(HEADER + "\n")
         for f in files:
-            recs, conflicts, anomalies = parse_file(d / f, sym)
+            fpath = d / f
+            recs, conflicts, anomalies = parse_file(fpath, sym)
             conflicts_total += conflicts
             anomalies_total += anomalies
+            file_audit.append(dict(file=str(fpath), bytes=fpath.stat().st_size, sha256=md.sha256(fpath),
+                                   uniq=len(recs), conflicts=conflicts, anomalies=anomalies))
             ts = sorted(recs)
             if not ts:
                 continue
@@ -146,9 +150,19 @@ def main(argv=None):
     if not args.write:
         print("dry run (stage kept):", tmp)
         return 0
+    validation = md.validate_csv(tmp)
     os.replace(tmp, out)
     if h.hexdigest() != md.sha256(out):
         raise SystemExit("published hash mismatch")
+    audit_path = out.with_suffix(".sources.json")
+    md.atomic_json(audit_path, dict(
+        kind="cfd", symbol=sym, source=source, base=str(base),
+        built_utc=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        rows=total, first_utc=first_ts[0] if first_ts else None,
+        last_utc=last_ts[0] if last_ts else None, sha256=sha, bytes=out.stat().st_size,
+        conflicts=conflicts_total, anomalies=anomalies_total,
+        staged_validation=validation, files=file_audit,
+    ))
     # register
     small = pd.DataFrame({"ts_utc": [first_ts[0], last_ts[0]], "contract": [sym, sym]})
     key = args.key or sym

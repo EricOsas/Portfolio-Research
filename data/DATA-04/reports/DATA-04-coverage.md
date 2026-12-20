@@ -1,6 +1,6 @@
 # DATA-04 coverage verdict
 
-Generated 2026-12-20T00:19:31Z from `data_index.json` and the per-dataset
+Generated 2026-12-20T01:49:36Z from `data_index.json` and the per-dataset
 `*.sources.json` audit sidecars. Every row count, first/last timestamp and SHA-256
 below is read from the local registry, not retyped. Generating this report
 does not modify any dataset.
@@ -10,6 +10,29 @@ Clock rule for every CFD row: `ts_utc` is true UTC derived by strict
 year-round for both MetaQuotes-Demo and ICMarketsSC-Demo); `ts_ny` is the
 derived New York time; bars are open-stamped; `volume` is provider tick
 volume, not exchange-traded volume.
+
+## Status summary (2026-12-20 reconciliation pass)
+
+| Dataset | Status | Reason |
+|---|---|---|
+| XAUUSD | READY | MetaQuotes single source, owner-preferred ('perfect as they are', owner 2026-12-19). IC overlap differs materially (4.5% closes exact, p95 |d| 0.78): no composite. |
+| USTEC | BLOCKED | Unapproved composite candidate, kept unchanged. IC alone covers 2012-08-05..2026-12-18 with 3,415,342 rows and a later tail (21:59Z vs 20:59Z) than the 3,348,911-row composite; seam 2022-07-06T09:38Z->09:39Z; p95 |d| 27.8 over 1,502,440 common minutes. Needs owner/coverage reconciliation before acceptance. |
+| USTEC_ICMarkets | READY | Measured coverage winner for USTEC (earliest start, latest tail, most rows). |
+| USTEC_MetaQuotes | LIMITED | Kept for reference; only covers 2022-07-06 onward (1,510,731 rows). |
+| DE40 | LIMITED | MetaQuotes single source, owner-preferred. IC has earlier start (2015 vs 2017) and more rows but a stale tail (IC last 2026-11-27, MQ last 2026-12-18); no composite. |
+| USDJPY | READY | MetaQuotes single source, owner-preferred; also the wider coverage (5,795,339 vs 5,368,467 IC rows). |
+| EURJPY | LIMITED | MetaQuotes single source by explicit owner preference ('perfect as they are'); IC is the measured coverage winner (4,146,927 vs 3,275,758 rows, earlier start, 906,594 IC-only minutes). Not reconciled against coverage evidence. |
+| GBPJPY | LIMITED | IC Markets only (MetaQuotes-Demo carries no GBPJPY). Tail stale: last bar 2026-11-20T21:56Z from a 2026.hcc last written 2026-11-22. |
+| NQ | READY | NinjaTrader 8 native rebuild, owner-authorized 2026-12-19; 0 errors, 0 quarantined. |
+| GC | READY | NinjaTrader 8 native rebuild, owner-authorized 2026-12-19; 0 errors, 0 quarantined. Chicago-time archive kept separate, never blended. |
+| FDAX | READY | NinjaTrader 8 native rebuild; owner expansion recorded 2026-12-19 (owner message item 5: 'Extract and patch NQ, 6J, FDAX and GC from NinjaTrader separately'). 6 rows quarantined (5 all-zero + 1 pre-existing bad bar), 0 errors. |
+| 6J | READY | NinjaTrader 8 native rebuild; owner expansion recorded 2026-12-19 (same message item 5). 60 rows quarantined (duplicate UTC DST artifact in 6J 12-25), 0 errors. |
+
+Out of scope (kept untouched, not part of M1 acceptance):
+
+| Registry entry | Kind | Built | Rows | Reason |
+|---|---|---|---:|---|
+| USTEC_TICKS | cfd_ticks | 2026-11-29T16:29:35Z | 28,548,113 | Pre-existing registry entry outside the DATA-04 M1 scope; not verified, not modified, and excluded from the M1 acceptance report. USTEC_TICKS predates DATA-04 (built 2026-11-29T16:29:35Z, file mtime 2026-11-29); tick extraction was not authorized in DATA-04. |
 
 ## CFD (MT5 `.hcc` offline decode)
 
@@ -39,23 +62,23 @@ Full SHA-256 values and the complete audit summary per dataset are in
 ## Independent re-read (`data04_verify.py`)
 
 Every dataset was re-read from disk and re-hashed, and each row was checked for
-monotonic UTC, `ts_utc` -> `ts_ny` America/New_York round-trip, OHLC integrity
-(including non-positive prices), integer volume, and gap statistics.
+monotonic UTC, duplicate timestamps, `ts_utc` -> `ts_ny` America/New_York round-trip,
+OHLC integrity (finite, positive, high/low bounds), integer volume, and gap statistics.
 
-| Dataset | Rows | Index rows match | SHA match | Non-monotonic | NY mismatch | Invalid OHLC | Bad volume | Gaps > 1m |
-|---|---:|---|---|---:|---:|---:|---:|---:|
-| XAUUSD | 7,069,509 | True | True | 0 | 0 | 0 | 0 | 192,946 |
-| USTEC | 3,348,911 | True | True | 0 | 0 | 0 | 0 | 18,028 |
-| USTEC_ICMarkets | 3,415,342 | True | True | 0 | 0 | 0 | 0 | 17,695 |
-| USTEC_MetaQuotes | 1,510,731 | True | True | 0 | 0 | 0 | 0 | 1,577 |
-| DE40 | 2,980,593 | True | True | 0 | 0 | 0 | 0 | 21,708 |
-| USDJPY | 5,795,339 | True | True | 0 | 0 | 0 | 0 | 5,132 |
-| EURJPY | 3,275,758 | True | True | 0 | 0 | 0 | 0 | 1,418 |
-| GBPJPY | 4,140,111 | True | True | 0 | 0 | 0 | 0 | 4,099 |
-| NQ | 5,105,824 | True | True | 0 | 0 | 0 | 0 | 106,070 |
-| GC | 5,930,719 | True | True | 0 | 0 | 0 | 0 | 57,761 |
-| FDAX | 4,092,767 | True | True | 0 | 0 | 0 | 0 | 135,735 |
-| 6J | 2,407,444 | True | True | 0 | 0 | 0 | 0 | 52,355 |
+| Dataset | Rows | Index rows match | SHA match | Non-monotonic | Duplicates | NY mismatch | Non-finite OHLC | Non-positive OHLC | Bad H/L | Bad volume | Malformed | Gaps > 1m |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| XAUUSD | 7,069,509 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 192,946 |
+| USTEC | 3,348,911 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18,028 |
+| USTEC_ICMarkets | 3,415,342 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17,695 |
+| USTEC_MetaQuotes | 1,510,731 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1,577 |
+| DE40 | 2,980,593 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 21,708 |
+| USDJPY | 5,795,339 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5,132 |
+| EURJPY | 3,275,758 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1,418 |
+| GBPJPY | 4,140,111 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4,099 |
+| NQ | 5,105,824 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 106,070 |
+| GC | 5,930,719 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 57,761 |
+| FDAX | 4,092,767 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 135,735 |
+| 6J | 2,407,444 | True | True | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 52,355 |
 
 Gaps are reported, never filled. Market closures (weekends, holidays, daily
 maintenance) are expected; the largest gaps per dataset are in the JSON.
@@ -64,7 +87,8 @@ maintenance) are expected; the largest gaps per dataset are in the JSON.
 
 IC minutes decoded from `.hcc`; MetaQuotes minutes read from the canonical CSV. Join
 key is the derived New York minute, so a clock-convention error would show up as a
-near-zero common count, not as a plausible small offset.
+near-zero common count, not as a plausible small offset. IC parser conflicts/anomalies
+are retained per file in `ic_parser`.
 
 | Dataset | IC minutes | MQ minutes | Common | IC only | MQ only | Close exact | OHLC exact | Volume exact | median |\|d\| p95 | max |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -76,7 +100,17 @@ near-zero common count, not as a plausible small offset.
 
 Interpretation is deliberately conservative: two feeds can agree on the clock and
 still be different products (different liquidity, different last-tick selection,
-different spread model). Only USTEC is composited — an explicit hard time split, never
-an average — because MetaQuotes has no earlier coverage for it and the owner asked for
-the two feeds to be joined there. The other instruments keep the single provider the
-owner approved (MetaQuotes for XAUUSD/DE40/USDJPY/EURJPY, IC Markets for GBPJPY).
+different spread model).
+
+### Source-selection rationale
+
+- **USTEC composite**: owner asked on 2026-12-19 to stitch IC Markets and MetaQuotes;
+  the build uses a hard time split (never an average) at the seam. Measured coverage,
+  however, shows IC alone covers the same era and extends 1 hour later every day, so the
+  composite is retained as an **unapproved composite candidate** (BLOCKED pending
+  owner/coverage reconciliation) and all three USTEC files stay unchanged.
+- **XAUUSD, USDJPY**: MetaQuotes is both the owner preference and the wider coverage.
+- **DE40, EURJPY**: MetaQuotes is the explicit owner preference ('perfect as they are',
+  owner 2026-12-19) while IC Markets has the measured wider/earlier coverage — recorded
+  as owner preference (LIMITED), not as a coverage win.
+- **GBPJPY**: IC Markets only; stale tail disclosed.

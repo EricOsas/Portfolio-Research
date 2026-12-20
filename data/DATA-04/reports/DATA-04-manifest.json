@@ -3,6 +3,7 @@
   "6J": {
    "audit": {
     "absent_local_file_dates": 288,
+    "anomalies": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -10,6 +11,7 @@
      "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
     },
     "completeness": null,
+    "conflicts": null,
     "contracts_first_last": [
      "6J 03-20",
      "6J 03-27"
@@ -25,7 +27,8 @@
     ],
     "quarantined_rows": 60,
     "rows": 2407444,
-    "sha256": "c44cbe91f7741babab5676a7f46444fd1e82424cbea59c66584edf4bad5979c1"
+    "sha256": "c44cbe91f7741babab5676a7f46444fd1e82424cbea59c66584edf4bad5979c1",
+    "staged_validation": null
    },
    "audit_file": "6J_1m_continuous.sources.json",
    "bytes_on_disk": 218977656,
@@ -38,6 +41,7 @@
     "6J 06-21"
    ],
    "contracts_total": 29,
+   "data04_status": "READY",
    "first_utc": "2020-01-01T23:00:00Z",
    "key": "6J",
    "kind": "futures",
@@ -49,6 +53,7 @@
    "rows": 2407444,
    "sha256": "c44cbe91f7741babab5676a7f46444fd1e82424cbea59c66584edf4bad5979c1",
    "source": "CME",
+   "status_reason": "NinjaTrader 8 native rebuild; owner expansion recorded 2026-12-19 (same message item 5). 60 rows quarantined (duplicate UTC DST artifact in 6J 12-25), 0 errors.",
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "DE40": {
@@ -57,6 +62,7 @@
     "DE40"
    ],
    "contracts_total": 1,
+   "data04_status": "LIMITED",
    "first_utc": "2017-11-14T22:00:00Z",
    "key": "DE40",
    "kind": "cfd",
@@ -68,6 +74,7 @@
    "rows": 2980593,
    "sha256": "2bffed9786f39d3facd2c275b664548ef9713cb0c5d6dc7616fea2a9acd97ea1",
    "source": "MetaQuotes-Demo",
+   "status_reason": "MetaQuotes single source, owner-preferred. IC has earlier start (2015 vs 2017) and more rows but a stale tail (IC last 2026-11-27, MQ last 2026-12-18); no composite.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "EURJPY": {
@@ -76,6 +83,7 @@
     "EURJPY"
    ],
    "contracts_total": 1,
+   "data04_status": "LIMITED",
    "first_utc": "2018-03-04T22:00:00Z",
    "key": "EURJPY",
    "kind": "cfd",
@@ -87,11 +95,13 @@
    "rows": 3275758,
    "sha256": "479f3f28bcd8fcb2bc1246af953605a4abdd85c268ff3424a1474f9ef7aa5294",
    "source": "MetaQuotes-Demo",
+   "status_reason": "MetaQuotes single source by explicit owner preference ('perfect as they are'); IC is the measured coverage winner (4,146,927 vs 3,275,758 rows, earlier start, 906,594 IC-only minutes). Not reconciled against coverage evidence.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "FDAX": {
    "audit": {
     "absent_local_file_dates": 1132,
+    "anomalies": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -99,6 +109,7 @@
      "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
     },
     "completeness": null,
+    "conflicts": null,
     "contracts_first_last": [
      "FDAX 03-10",
      "FDAX 03-27"
@@ -114,7 +125,8 @@
     ],
     "quarantined_rows": 6,
     "rows": 4092767,
-    "sha256": "d0c599c7115046b78ba27d8af24cda3cac3a4da3dca8d2d70b215b0e5efe4f34"
+    "sha256": "d0c599c7115046b78ba27d8af24cda3cac3a4da3dca8d2d70b215b0e5efe4f34",
+    "staged_validation": null
    },
    "audit_file": "FDAX_1m_continuous.sources.json",
    "bytes_on_disk": 351852424,
@@ -127,6 +139,7 @@
     "FDAX 06-11"
    ],
    "contracts_total": 69,
+   "data04_status": "READY",
    "first_utc": "2009-12-28T07:00:00Z",
    "key": "FDAX",
    "kind": "futures",
@@ -138,6 +151,7 @@
    "rows": 4092767,
    "sha256": "d0c599c7115046b78ba27d8af24cda3cac3a4da3dca8d2d70b215b0e5efe4f34",
    "source": "CME",
+   "status_reason": "NinjaTrader 8 native rebuild; owner expansion recorded 2026-12-19 (owner message item 5: 'Extract and patch NQ, 6J, FDAX and GC from NinjaTrader separately'). 6 rows quarantined (5 all-zero + 1 pre-existing bad bar), 0 errors.",
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "GBPJPY": {
@@ -146,6 +160,7 @@
     "GBPJPY"
    ],
    "contracts_total": 1,
+   "data04_status": "LIMITED",
    "first_utc": "2015-10-11T21:05:00Z",
    "key": "GBPJPY",
    "kind": "cfd",
@@ -157,11 +172,13 @@
    "rows": 4140111,
    "sha256": "d26de1aa764f0bc21c8b6348bba1552b1ba647b5996ea7dc71514509909acb04",
    "source": "ICMarketsSC-Demo",
+   "status_reason": "IC Markets only (MetaQuotes-Demo carries no GBPJPY). Tail stale: last bar 2026-11-20T21:56Z from a 2026.hcc last written 2026-11-22.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "GC": {
    "audit": {
     "absent_local_file_dates": 765,
+    "anomalies": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -169,6 +186,7 @@
      "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
     },
     "completeness": null,
+    "conflicts": null,
     "contracts_first_last": [
      "GC 02-10",
      "GC 02-27"
@@ -182,7 +200,8 @@
     "quarantine_reasons": [],
     "quarantined_rows": 0,
     "rows": 5930719,
-    "sha256": "a62c91e28df7cc6a06499e303ea26361d080a15300e7145f466e3ef0907635b3"
+    "sha256": "a62c91e28df7cc6a06499e303ea26361d080a15300e7145f466e3ef0907635b3",
+    "staged_validation": null
    },
    "audit_file": "GC_1m_continuous.sources.json",
    "bytes_on_disk": 481886171,
@@ -195,6 +214,7 @@
     "GC 02-11"
    ],
    "contracts_total": 86,
+   "data04_status": "READY",
    "first_utc": "2009-12-28T05:00:00Z",
    "key": "GC",
    "kind": "futures",
@@ -206,11 +226,13 @@
    "rows": 5930719,
    "sha256": "a62c91e28df7cc6a06499e303ea26361d080a15300e7145f466e3ef0907635b3",
    "source": "CME",
+   "status_reason": "NinjaTrader 8 native rebuild, owner-authorized 2026-12-19; 0 errors, 0 quarantined. Chicago-time archive kept separate, never blended.",
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "NQ": {
    "audit": {
     "absent_local_file_dates": 633,
+    "anomalies": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -218,6 +240,7 @@
      "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
     },
     "completeness": null,
+    "conflicts": null,
     "contracts_first_last": [
      "NQ 03-12",
      "NQ 03-27"
@@ -231,7 +254,8 @@
     "quarantine_reasons": [],
     "quarantined_rows": 0,
     "rows": 5105824,
-    "sha256": "3f201ff36fdf6cc9b0b254e7dd76c83239953a280255639d0bc9e36264457bcc"
+    "sha256": "3f201ff36fdf6cc9b0b254e7dd76c83239953a280255639d0bc9e36264457bcc",
+    "staged_validation": null
    },
    "audit_file": "NQ_1m_continuous.sources.json",
    "bytes_on_disk": 435061714,
@@ -244,6 +268,7 @@
     "NQ 06-13"
    ],
    "contracts_total": 61,
+   "data04_status": "READY",
    "first_utc": "2012-01-03T11:00:00Z",
    "key": "NQ",
    "kind": "futures",
@@ -255,6 +280,7 @@
    "rows": 5105824,
    "sha256": "3f201ff36fdf6cc9b0b254e7dd76c83239953a280255639d0bc9e36264457bcc",
    "source": "CME",
+   "status_reason": "NinjaTrader 8 native rebuild, owner-authorized 2026-12-19; 0 errors, 0 quarantined.",
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "USDJPY": {
@@ -263,6 +289,7 @@
     "USDJPY"
    ],
    "contracts_total": 1,
+   "data04_status": "READY",
    "first_utc": "2011-05-11T21:00:00Z",
    "key": "USDJPY",
    "kind": "cfd",
@@ -274,13 +301,16 @@
    "rows": 5795339,
    "sha256": "4faaac2177ff017451d42f11da048bd31deb5d1a069e9b56174354b0999b8a6c",
    "source": "MetaQuotes-Demo",
+   "status_reason": "MetaQuotes single source, owner-preferred; also the wider coverage (5,795,339 vs 5,368,467 IC rows).",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "USTEC": {
    "audit": {
     "absent_local_file_dates": 0,
+    "anomalies": null,
     "clock": {},
     "completeness": null,
+    "conflicts": null,
     "contracts_first_last": null,
     "contracts_with_data": 0,
     "errors": 0,
@@ -291,7 +321,8 @@
     "quarantine_reasons": [],
     "quarantined_rows": 0,
     "rows": 3348911,
-    "sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4"
+    "sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4",
+    "staged_validation": null
    },
    "audit_file": "USTEC_1m_composite.sources.json",
    "bytes_on_disk": 305455361,
@@ -300,6 +331,7 @@
     "USTEC_MetaQuotes"
    ],
    "contracts_total": 2,
+   "data04_status": "BLOCKED",
    "first_utc": "2012-08-05T21:00:00Z",
    "key": "USTEC",
    "kind": "cfd",
@@ -311,6 +343,7 @@
    "rows": 3348911,
    "sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4",
    "source": "ICMarketsSC-Demo+MetaQuotes-Demo",
+   "status_reason": "Unapproved composite candidate, kept unchanged. IC alone covers 2012-08-05..2026-12-18 with 3,415,342 rows and a later tail (21:59Z vs 20:59Z) than the 3,348,911-row composite; seam 2022-07-06T09:38Z->09:39Z; p95 |d| 27.8 over 1,502,440 common minutes. Needs owner/coverage reconciliation before acceptance.",
    "timezone_rule": "true UTC per source (server wall = NY+7h); America/New_York derived"
   },
   "USTEC_ICMarkets": {
@@ -319,6 +352,7 @@
     "USTEC"
    ],
    "contracts_total": 1,
+   "data04_status": "READY",
    "first_utc": "2012-08-05T21:00:00Z",
    "key": "USTEC_ICMarkets",
    "kind": "cfd",
@@ -330,6 +364,7 @@
    "rows": 3415342,
    "sha256": "e7576582f05963beaeee78fa65aa73241f5dad33d9d4348b765010ab9db0be5e",
    "source": "ICMarketsSC-Demo",
+   "status_reason": "Measured coverage winner for USTEC (earliest start, latest tail, most rows).",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "USTEC_MetaQuotes": {
@@ -338,6 +373,7 @@
     "USTEC"
    ],
    "contracts_total": 1,
+   "data04_status": "LIMITED",
    "first_utc": "2022-07-06T09:39:00Z",
    "key": "USTEC_MetaQuotes",
    "kind": "cfd",
@@ -349,24 +385,8 @@
    "rows": 1510731,
    "sha256": "d255df93c9f1b3b99779d3696968cee6bc663ac237b16c6bd0209ec9a9d968fb",
    "source": "MetaQuotes-Demo",
+   "status_reason": "Kept for reference; only covers 2022-07-06 onward (1,510,731 rows).",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
-  },
-  "USTEC_TICKS": {
-   "bytes_on_disk": 1912723786,
-   "contracts": [],
-   "contracts_total": 0,
-   "first_utc": "2026-07-12T22:00:15.017Z",
-   "key": "USTEC_TICKS",
-   "kind": "cfd_ticks",
-   "last_utc": "2026-11-27T18:14:44.956Z",
-   "origin": null,
-   "path": "CFD data/TICKS/USTEC/USTEC_ticks_continuous.csv",
-   "raw_source_status": null,
-   "roll_rule": null,
-   "rows": 28548113,
-   "sha256": "34ef199eb04aa4a44d4beef2e0450ec2b189a115a48228a439e36fd4dbef1c24",
-   "source": "MetaTrader 5 CopyTicksRange (real broker ticks, bid/ask)",
-   "timezone_rule": "ts_utc = true UTC; ts_ny = same instant in America/New_York. MT5 time_msc is broker server wall time (server = NY + 7h, US DST) and was shifted by -7h before localization."
   },
   "XAUUSD": {
    "bytes_on_disk": 574799738,
@@ -374,6 +394,7 @@
     "XAUUSD"
    ],
    "contracts_total": 1,
+   "data04_status": "READY",
    "first_utc": "2004-11-15T23:06:00Z",
    "key": "XAUUSD",
    "kind": "cfd",
@@ -385,9 +406,36 @@
    "rows": 7069509,
    "sha256": "6904fecdff1798e5686652720987fe714c5ed1dfbf94f0385d7dbc4fd3e0b7a9",
    "source": "MetaQuotes-Demo",
+   "status_reason": "MetaQuotes single source, owner-preferred ('perfect as they are', owner 2026-12-19). IC overlap differs materially (4.5% closes exact, p95 |d| 0.78): no composite.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   }
  },
- "generated_utc": "2026-12-20T00:19:31Z",
+ "generated_utc": "2026-12-20T01:49:36Z",
+ "m1_datasets": [
+  "XAUUSD",
+  "USTEC",
+  "USTEC_ICMarkets",
+  "USTEC_MetaQuotes",
+  "DE40",
+  "USDJPY",
+  "EURJPY",
+  "GBPJPY",
+  "NQ",
+  "GC",
+  "FDAX",
+  "6J"
+ ],
+ "out_of_scope_registry_entries": {
+  "USTEC_TICKS": {
+   "built_utc": "2026-11-29T16:29:35Z",
+   "first_utc": "2026-07-12T22:00:15.017Z",
+   "key": "USTEC_TICKS",
+   "kind": "cfd_ticks",
+   "last_utc": "2026-11-27T18:14:44.956Z",
+   "path": "CFD data/TICKS/USTEC/USTEC_ticks_continuous.csv",
+   "reason": "Pre-existing registry entry outside the DATA-04 M1 scope; not verified, not modified, and excluded from the M1 acceptance report. USTEC_TICKS predates DATA-04 (built 2026-11-29T16:29:35Z, file mtime 2026-11-29); tick extraction was not authorized in DATA-04.",
+   "rows": 28548113
+  }
+ },
  "root": "C:\\Users\\Administrator\\Documents\\Portfolio\\Strategies\\Building & Testing"
 }

@@ -32,11 +32,20 @@ def ny_key(server_epoch: int) -> str:
     return (datetime.fromtimestamp(server_epoch, timezone.utc) - SERVER_OFFSET).strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def ic_minutes(icdir: Path, sym: str):
-    """Yield (ts_ny, o,h,l,c,v) in ascending order, one year file at a time."""
+def ic_minutes(icdir: Path, sym: str, parser: dict | None = None):
+    """Yield (ts_ny, o,h,l,c,v) in ascending order, one year file at a time.
+
+    Per-file parser conflict/anomaly counts from ``build_metaquotes_cfd.parse_file``
+    are accumulated into ``parser`` instead of being discarded.
+    """
     prev_key = None
     for f in sorted(x for x in icdir.iterdir() if x.suffix == ".hcc"):
-        recs, _, _ = b.parse_file(f, sym)
+        recs, conflicts, anomalies = b.parse_file(f, sym)
+        if parser is not None:
+            parser.setdefault("files", []).append(
+                {"file": str(f), "uniq": len(recs), "conflicts": conflicts, "anomalies": anomalies})
+            parser["conflicts_total"] = parser.get("conflicts_total", 0) + conflicts
+            parser["anomalies_total"] = parser.get("anomalies_total", 0) + anomalies
         for t in sorted(recs):
             k = ny_key(t)
             if k == prev_key:
@@ -61,7 +70,8 @@ def compare(sym: str):
         return {"symbol": sym, "status": "single_source",
                 "ic_present": icdir.is_dir(), "mq_present": mqpath.exists()}
 
-    gi = ic_minutes(icdir, sym)
+    parser: dict = {}
+    gi = ic_minutes(icdir, sym, parser)
     gm = mq_minutes(mqpath)
     a = next(gi, None)
     c = next(gm, None)
@@ -117,6 +127,10 @@ def compare(sym: str):
         "close_delta_mean": round(sum(dabs) / len(dabs), 6) if dabs else None,
         "ic_first_ny": ic_first, "ic_last_ny": ic_last,
         "mq_first_ny": mq_first, "mq_last_ny": mq_last,
+        "ic_parser": {"files": len(parser.get("files", [])),
+                      "conflicts_total": parser.get("conflicts_total", 0),
+                      "anomalies_total": parser.get("anomalies_total", 0),
+                      "per_file": parser.get("files", [])},
     }
 
 

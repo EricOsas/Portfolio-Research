@@ -1,0 +1,2282 @@
+{
+ "generated_utc": "2026-12-20T01:42:03Z",
+ "hcc_parser_audit": {
+  "DE40": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40",
+   "conflicts_total": 0,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 40542,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2012.hcc",
+     "sha256": "cdbe27a000bb65d188f96a82a868bb105a50a61557de649ef086d0a77a8cbe29",
+     "unique_minutes": 102
+    },
+    {
+     "anomalies": 0,
+     "bytes": 78639,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2013.hcc",
+     "sha256": "d549f10f6cd722c599d74875d136daaeb9bf697e3d3639928a30ee95b92f69c0",
+     "unique_minutes": 255
+    },
+    {
+     "anomalies": 0,
+     "bytes": 78639,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2014.hcc",
+     "sha256": "2b0a7df80a9914cc031f527d067b5950dbf0c46342af92643cc8709b937bf610",
+     "unique_minutes": 255
+    },
+    {
+     "anomalies": 0,
+     "bytes": 79137,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2015.hcc",
+     "sha256": "c82eb83718d42af2c9ec1ab63ee941a4b9bf40758e7376aeb5d46bffc6dd6c73",
+     "unique_minutes": 257
+    },
+    {
+     "anomalies": 0,
+     "bytes": 404568,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2016.hcc",
+     "sha256": "bf8ca517b26a7878104a3cf1b45d7cca4d87385da0371387f9ea55dd86953a5d",
+     "unique_minutes": 5684
+    },
+    {
+     "anomalies": 0,
+     "bytes": 17192007,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2017.hcc",
+     "sha256": "08c7abfa90466cd2bf29d2dfe50be5a5168b179660de24e542ed9c30d9d5aa73",
+     "unique_minutes": 248854
+    },
+    {
+     "anomalies": 0,
+     "bytes": 40190604,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2018.hcc",
+     "sha256": "e2fa533471cba03ffaecf32511b11136de6380b4479162dc0914f752d06a202c",
+     "unique_minutes": 334008
+    },
+    {
+     "anomalies": 0,
+     "bytes": 40638342,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2019.hcc",
+     "sha256": "3643e425362448719f2884239cd99fde1579c73bbb95730cbf77c488aef83199",
+     "unique_minutes": 337736
+    },
+    {
+     "anomalies": 0,
+     "bytes": 41375574,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2020.hcc",
+     "sha256": "78b93888fd9e7e665762e8ba5589145efcdd226322021f803ff660fc6d03436b",
+     "unique_minutes": 343867
+    },
+    {
+     "anomalies": 0,
+     "bytes": 41444454,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2021.hcc",
+     "sha256": "f7f7eb83d7ce8d045776f8200a73a28a5a7a6221545f569c90391a89e84fe599",
+     "unique_minutes": 344441
+    },
+    {
+     "anomalies": 0,
+     "bytes": 40608690,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2022.hcc",
+     "sha256": "824d7a8fa3fee9c8e8f25d236f4e3649da15c1613964f75463baa21495909425",
+     "unique_minutes": 337470
+    },
+    {
+     "anomalies": 0,
+     "bytes": 39586134,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2023.hcc",
+     "sha256": "a749faf8cb6e4568b2f58afe99287feeecce1ece0028bc39c54588cfa9c113ab",
+     "unique_minutes": 328955
+    },
+    {
+     "anomalies": 0,
+     "bytes": 38797356,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2024.hcc",
+     "sha256": "f0ba02a70d2bca831ae5299c2861930ac0e9ad0d391847d0ef8ba80cfbb342e8",
+     "unique_minutes": 322385
+    },
+    {
+     "anomalies": 0,
+     "bytes": 32879304,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2025.hcc",
+     "sha256": "e0db625f79d50d9acd905ff622452dc34c37b369f2f800291e0924968f96d940",
+     "unique_minutes": 273175
+    },
+    {
+     "anomalies": 0,
+     "bytes": 53866803,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2026.hcc",
+     "sha256": "7e9a98020f6ad10525e11fc908c947eccfde78027a4a234cdae137df8b04febb",
+     "unique_minutes": 322033
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "MetaQuotes-Demo",
+   "symbol": "DE40",
+   "unique_minutes_total": 3199477
+  },
+  "EURJPY": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY",
+   "conflicts_total": 0,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 19519356,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2013.hcc",
+     "sha256": "93677b992253587df1c82754fa719d1971739a59acff655b1ed5deda8bf53bc9",
+     "unique_minutes": 324352
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22170744,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2014.hcc",
+     "sha256": "2e2df69a131f9c50c1e63f8e0b40b69c9c29dd0a51713d19fe8a6370543e3f88",
+     "unique_minutes": 368441
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21105789,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2015.hcc",
+     "sha256": "7f109791d13051dd64b5487eacc77caffcc363a02a575a3c123bf887a1eff9be",
+     "unique_minutes": 350739
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22469964,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2016.hcc",
+     "sha256": "5f244598c07c53b837c4e96dd7649e6a62aa8542c5dddf73f1722dabd9a2785e",
+     "unique_minutes": 373428
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22300275,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2017.hcc",
+     "sha256": "2f3a37c95d15f0729bfeb00e3be4b7027e386639942bd319707726e4ea0e807b",
+     "unique_minutes": 370603
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22382235,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2018.hcc",
+     "sha256": "e60c4a3edd81a08fa6af2c0d62a0c6ddf36f4ff456c5153a0ff00f51a2b5372e",
+     "unique_minutes": 371969
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22353495,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2019.hcc",
+     "sha256": "5c14695ed309c869ec065e0c2a791853f30eb876119e9747f266f23ea1e84ec3",
+     "unique_minutes": 371490
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22446684,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2020.hcc",
+     "sha256": "8ea8a20107b403be908fc34bde694fb7958260b0336cc905d9fa7cd78644e185",
+     "unique_minutes": 373040
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22456104,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2021.hcc",
+     "sha256": "64b4a7fcfe8c097e01f643b2e6052f3f678ce6075dc367130cf19f81c7fcc98b",
+     "unique_minutes": 373197
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22444584,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2022.hcc",
+     "sha256": "6185189c18eb62f3347f186eb72dca0537d6afa512c548d9afd3467203a2df2e",
+     "unique_minutes": 373005
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22344084,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2023.hcc",
+     "sha256": "2a572266a59bd95e792369779d31c7db1d1dcee6a92fa865017a7072f314635a",
+     "unique_minutes": 371330
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22458804,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2024.hcc",
+     "sha256": "bdf74251328901406d80e94c952e9e7b7b85eee5357c569167d220465dd2e964",
+     "unique_minutes": 373242
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22324344,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2025.hcc",
+     "sha256": "d92c8d66d3326f6495b6bc10260805b5fac39c52fa97e6ed0e85e30665a7db4f",
+     "unique_minutes": 371001
+    },
+    {
+     "anomalies": 0,
+     "bytes": 38848194,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2026.hcc",
+     "sha256": "63837eab6813a2f38cf60a05c483f187b2d9ff49ba4f694659fe1e72da114900",
+     "unique_minutes": 360793
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "MetaQuotes-Demo",
+   "symbol": "EURJPY",
+   "unique_minutes_total": 5126630
+  },
+  "GBPJPY": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY",
+   "conflicts_total": 0,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 4992186,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2015.hcc",
+     "sha256": "04a979161688eda42c44353ddbab3ef63a2481eba35a8d735978549ee8ceab2c",
+     "unique_minutes": 82768
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22452684,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2016.hcc",
+     "sha256": "bc43acdb4ebe52253fa692e35fec58a53842cb6d58c7988c1b8bfc131531de66",
+     "unique_minutes": 373140
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22406715,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2017.hcc",
+     "sha256": "411eec1db97c82c9b06a3c956ea4287fe961f11f87f0ac60e62fdb8f55033892",
+     "unique_minutes": 372377
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22379355,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2018.hcc",
+     "sha256": "1b78cb3e255ef716f7d1af904242eb0a4b3bf6fb4a993a2ddd4208bf1dd37d1f",
+     "unique_minutes": 371921
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22384875,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2019.hcc",
+     "sha256": "452fcd442aaf7797a6f23e6ab7744d1d7fd13880a51e57e7a658aec1b24e383a",
+     "unique_minutes": 372013
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22447284,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2020.hcc",
+     "sha256": "afd3c2e949b771ddc0503529fbf7011e407137dd23ca2e9f7223fb012febc1e9",
+     "unique_minutes": 373050
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22419624,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2021.hcc",
+     "sha256": "75c79f4cddab0b343429bfb04c2d17290d94fbe1d4e167b956c7026749d82e43",
+     "unique_minutes": 372589
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22387575,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2022.hcc",
+     "sha256": "b675faab27616fa73f30f639bd87b975b7355f1eafa22d5f29b3f911e135b472",
+     "unique_minutes": 372058
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22392315,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2023.hcc",
+     "sha256": "f180fa0981a9db96cf1273fe18cb60826bdd36b08f1157da5e8c1d310ef6e8d2",
+     "unique_minutes": 372137
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22489884,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2024.hcc",
+     "sha256": "5b9b195dfa050f9f928dfcf9c7db9edaa20e091be2caa9cecf1a71c00ea519ca",
+     "unique_minutes": 373760
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22413075,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2025.hcc",
+     "sha256": "f84ea6351999be8931a6d1cf03b287bdfaf997e793994f4547fc8750bbc46fb0",
+     "unique_minutes": 372483
+    },
+    {
+     "anomalies": 0,
+     "bytes": 19971672,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2026.hcc",
+     "sha256": "bd6cdd275c5cc563df151c70b87b8501252f17669ead66884e18fa6b4e55fef3",
+     "unique_minutes": 331815
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "GBPJPY",
+   "unique_minutes_total": 4140111
+  },
+  "USDJPY": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY",
+   "conflicts_total": 76,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 16143054,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2010.hcc",
+     "sha256": "6fd344d9a7e1589a6f24a7c1547fe2252eccd71828564eb1ba9277f335a66951",
+     "unique_minutes": 268200
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22174104,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2011.hcc",
+     "sha256": "9d9dcf4c60eb37f5332ed357d4d20e97aaec9eddce33a3a76b8cb32a1a8aeacf",
+     "unique_minutes": 368497
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22242984,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2012.hcc",
+     "sha256": "be2a566bff0918eb10be49faf6c97eb3c76ea75b2fbedb16417f95da8ed5e541",
+     "unique_minutes": 369645
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22185204,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2013.hcc",
+     "sha256": "48afa63533292a29f73cc396fdf136334a6aaad390942c66b9bb3f83059ae18e",
+     "unique_minutes": 368682
+    },
+    {
+     "anomalies": 0,
+     "bytes": 22134684,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2014.hcc",
+     "sha256": "ad0123bd7623f662a9a515d421253b36e93d84b9c308d8183a1dc8913af4fe0f",
+     "unique_minutes": 367840
+    },
+    {
+     "anomalies": 0,
+     "bytes": 42657879,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2015.hcc",
+     "sha256": "37c47d993109c4c744a93b95bf9b3b18f7734e3b14804d59db72932511ae0e0e",
+     "unique_minutes": 370855
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44912784,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2016.hcc",
+     "sha256": "f9d84220c5f6aae4047aa9337f135ec69e4872162c2c63e05bf53b72d72f9ce7",
+     "unique_minutes": 373328
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44580486,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2017.hcc",
+     "sha256": "20e05120995574bea15c51e36e275353f312023b6b72588f1524db8eb34c9a55",
+     "unique_minutes": 370562
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44745606,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2018.hcc",
+     "sha256": "38feb4dbc7447034c25d8368c3f3021d0f2719f7f97a563b9b8d428fe6bbdbab",
+     "unique_minutes": 371938
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44689806,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2019.hcc",
+     "sha256": "548e186cc02aec5f9f772eb3ffd62ec76e87be04422dc6f48d01597ae2f59b2a",
+     "unique_minutes": 371473
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44871624,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2020.hcc",
+     "sha256": "cf055504b2a4e4fe102436bd020bc294e6ebf39c35336b46c172e342eb56304e",
+     "unique_minutes": 372985
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44887344,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2021.hcc",
+     "sha256": "b7a996c4500485916082a8b8f53dc4fae096b4174af7cbe2db6d1ce1c62dfaf1",
+     "unique_minutes": 373116
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44837064,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2022.hcc",
+     "sha256": "c3c104aa7b8c140c4454c100ab7af37aabecc96d48c168fbadc07e3f83c4ee78",
+     "unique_minutes": 372697
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44845629,
+     "conflicts": 5,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2023.hcc",
+     "sha256": "79f4ff82df10596ee4f312592377b02e92451f0a9982499b09fc179f584b383d",
+     "unique_minutes": 371140
+    },
+    {
+     "anomalies": 0,
+     "bytes": 59914488,
+     "conflicts": 71,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2024.hcc",
+     "sha256": "be0939c7ad996da8e62370105b176c2c0bb2dd069ea5073ee135bd528469a134",
+     "unique_minutes": 373134
+    },
+    {
+     "anomalies": 0,
+     "bytes": 44616864,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2025.hcc",
+     "sha256": "306e6981b85229e54fa4be1e0c43b705c8ea0c7648d78f26a69f220588d7b5e8",
+     "unique_minutes": 370862
+    },
+    {
+     "anomalies": 0,
+     "bytes": 42960075,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2026.hcc",
+     "sha256": "e21128fd1dc50c85e00a0be17ede939da230c272cfb86b60979fa2ae81c843ea",
+     "unique_minutes": 360687
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "MetaQuotes-Demo",
+   "symbol": "USDJPY",
+   "unique_minutes_total": 6195641
+  },
+  "USTEC_ICMarkets": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC",
+   "conflicts_total": 9,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 41289,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2012.hcc",
+     "sha256": "e502c08e9a7b0f7c7d2b99c5e8516b794a0e349b4bb7d87bc1077b525d750c91",
+     "unique_minutes": 105
+    },
+    {
+     "anomalies": 0,
+     "bytes": 79635,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2013.hcc",
+     "sha256": "a3a198f9807634bf1efc83b1ec3cb0d626ab7114121ab0aa011690478f6c0e25",
+     "unique_minutes": 259
+    },
+    {
+     "anomalies": 0,
+     "bytes": 79635,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2014.hcc",
+     "sha256": "95c12998595a125eedbc03205ff6cbc99a3b7354605f287b55da8ca6df201656",
+     "unique_minutes": 259
+    },
+    {
+     "anomalies": 0,
+     "bytes": 79635,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2015.hcc",
+     "sha256": "8d24bcea9d1804ea6118d4c967b546e7fc9d2b0ea28aa00c0fdf7e4be825ce78",
+     "unique_minutes": 259
+    },
+    {
+     "anomalies": 0,
+     "bytes": 405186,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2016.hcc",
+     "sha256": "2610a43e7c78039609f3c074b4b2b3608aed22a94fde03012a5ea99cffe7fb17",
+     "unique_minutes": 5688
+    },
+    {
+     "anomalies": 0,
+     "bytes": 15293997,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2017.hcc",
+     "sha256": "c8193e94b24384abfee0a465cb881fe6c93f79274d69674d1f03fb2ef03fc6b1",
+     "unique_minutes": 253838
+    },
+    {
+     "anomalies": 0,
+     "bytes": 20947326,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2018.hcc",
+     "sha256": "9aab9268be9c249ca4aaf7089c91b7ca14097c8ae5068b17d5d2dd157b8c11d6",
+     "unique_minutes": 348057
+    },
+    {
+     "anomalies": 0,
+     "bytes": 20995506,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2019.hcc",
+     "sha256": "32f1c73a89135e9b09aa9b86d85e26bee417b3222b57e414556941859fa6833d",
+     "unique_minutes": 348860
+    },
+    {
+     "anomalies": 0,
+     "bytes": 20957055,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2020.hcc",
+     "sha256": "6e50fefc503ef293c690a2c79bba86be2ab18e2d91883ee6dfadd475192fa0e0",
+     "unique_minutes": 348216
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21213195,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2021.hcc",
+     "sha256": "7643fd0e01b7d836fecfb4a8e89f2a91148e9522ef33d0e48bdf384eead38088",
+     "unique_minutes": 352485
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21301626,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2022.hcc",
+     "sha256": "545d789922dcb09c80d6ef3f176189c5a8ca3a1133028856c302024c898ea18e",
+     "unique_minutes": 353962
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21199797,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2023.hcc",
+     "sha256": "3bf8a2fb673618da4b8040896773fae21276b6d142d900cc207bfca047b9432a",
+     "unique_minutes": 352268
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21358155,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2024.hcc",
+     "sha256": "b2618f568f40853b3cc3cf61e6d54531d846153bf5c434325180074963b1d3f0",
+     "unique_minutes": 354901
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21214206,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2025.hcc",
+     "sha256": "314def0ad660884add52d3df30bff0788b329ec582434f86992f3d33c492f66c",
+     "unique_minutes": 352505
+    },
+    {
+     "anomalies": 0,
+     "bytes": 24780915,
+     "conflicts": 9,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2026.hcc",
+     "sha256": "46ef2b989c1566a279a8a123b3288487f63fef17bb9eb72a05c5de1932d5b284",
+     "unique_minutes": 343680
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "USTEC",
+   "unique_minutes_total": 3415342
+  },
+  "USTEC_MetaQuotes": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC",
+   "conflicts_total": 0,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 10376187,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2022.hcc",
+     "sha256": "3d796306a4121c1f841ba4afd7e0b3fb85f8dcdb6f7ccd0ee9eafd6baf5260ba",
+     "unique_minutes": 172284
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21011517,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2023.hcc",
+     "sha256": "b7d0bcef850d3db5f5719b8d21255ab985881dc3cb14a167dc3fe581df5d51ae",
+     "unique_minutes": 349130
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21212346,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2024.hcc",
+     "sha256": "6c04e4590b01dc38dd978d2e8a64c8c4ebb6c216152699207dd0e8daa1c05442",
+     "unique_minutes": 352474
+    },
+    {
+     "anomalies": 0,
+     "bytes": 17833953,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2025.hcc",
+     "sha256": "c3ea96079dca7e9169ce0ea5473d0998a830f7675735bae544e623e0e9347a54",
+     "unique_minutes": 296284
+    },
+    {
+     "anomalies": 0,
+     "bytes": 37816869,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2026.hcc",
+     "sha256": "cd0d8528f20ad5bbbcd8419b6af206f2e0fb13d2ba297f36addb3e397ebfd830",
+     "unique_minutes": 340559
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "MetaQuotes-Demo",
+   "symbol": "USTEC",
+   "unique_minutes_total": 1510731
+  },
+  "XAUUSD": {
+   "anomalies_total": 0,
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD",
+   "conflicts_total": 0,
+   "files": [
+    {
+     "anomalies": 0,
+     "bytes": 5775054,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2004.hcc",
+     "sha256": "23ba102a9d7024782d27cb999188d734428da2d92f2479379fee5d1cf5420bf9",
+     "unique_minutes": 79595
+    },
+    {
+     "anomalies": 0,
+     "bytes": 8504472,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2005.hcc",
+     "sha256": "f60a7691576fa47f7c324a7864afbca6de6f5eeb199d0ff69f4c7767c4c6baba",
+     "unique_minutes": 140695
+    },
+    {
+     "anomalies": 0,
+     "bytes": 10038183,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2006.hcc",
+     "sha256": "7b389d8d7c0449d73b44d44baf978e3e287d43a8e46c31ef08c4d62e4c0047c5",
+     "unique_minutes": 166260
+    },
+    {
+     "anomalies": 0,
+     "bytes": 14578137,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2007.hcc",
+     "sha256": "2db90728ff057dcf90a62c129619e595c575c3ddd0f2ec82ac9fbe6e456afc4c",
+     "unique_minutes": 241907
+    },
+    {
+     "anomalies": 0,
+     "bytes": 18992346,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2008.hcc",
+     "sha256": "4df04b2ee64db304e8a5139b9dbada3e047d300c15b4de53b234e548f8dd4d72",
+     "unique_minutes": 315474
+    },
+    {
+     "anomalies": 0,
+     "bytes": 19821297,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2009.hcc",
+     "sha256": "e2ccdda757d6b1aea6e24270ab6eb6084abcd0fbb8791f573db8180cc85659f0",
+     "unique_minutes": 329293
+    },
+    {
+     "anomalies": 0,
+     "bytes": 19063128,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2010.hcc",
+     "sha256": "3dbe18a28320666be4751e46106ed299c39317ed404e2a9c45dedc39458ff67f",
+     "unique_minutes": 316660
+    },
+    {
+     "anomalies": 0,
+     "bytes": 19451808,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2011.hcc",
+     "sha256": "b7b2057f7a91378a51dc3208d0d8cd0f3776f8e6711909b7268aac69141101cd",
+     "unique_minutes": 323138
+    },
+    {
+     "anomalies": 0,
+     "bytes": 19859277,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2012.hcc",
+     "sha256": "4204790c6058708ae669591f43fde4caa07d251e0df745d61972b79cffb9fc7c",
+     "unique_minutes": 329926
+    },
+    {
+     "anomalies": 0,
+     "bytes": 20982726,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2013.hcc",
+     "sha256": "fbd7cc15d3ac170a53536a6964b0dc73c7c1bcb5abf6f1e22edd9c5df6075bc4",
+     "unique_minutes": 348647
+    },
+    {
+     "anomalies": 0,
+     "bytes": 20971626,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2014.hcc",
+     "sha256": "f58a3768c1c9b46335f5d555a88c601872c6072b1ae78d66e049b8f19bef6ec9",
+     "unique_minutes": 348462
+    },
+    {
+     "anomalies": 0,
+     "bytes": 20867046,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2015.hcc",
+     "sha256": "00c41db3cc24b230a59aa07b83076df5636ae96c39e7b0eac372c5785d1ad412",
+     "unique_minutes": 346719
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21078906,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2016.hcc",
+     "sha256": "0266efce697c9d63bf9895481eccdc9af99d5bf226f51aa82c9e7b8041747b5c",
+     "unique_minutes": 350250
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21006717,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2017.hcc",
+     "sha256": "9d4ff6caa621c074391885e15f1fa8a5fbcc389ced85fd0ed5bac86a8b8deb2b",
+     "unique_minutes": 349050
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21047706,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2018.hcc",
+     "sha256": "5501c7be3b051309518f7605ad67117793edf8e1f0dfcf3ccf4023a5696e8a9b",
+     "unique_minutes": 349730
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21035046,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2019.hcc",
+     "sha256": "8e64448853e7e6ade0d5058737eba083037d3e95bc55ff048d55357a4b5f3d99",
+     "unique_minutes": 349519
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21139575,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2020.hcc",
+     "sha256": "5fac0063aa60eb1edebc97e35f2812b6038a51265e4aba7e82f8e96d4cd6f3a2",
+     "unique_minutes": 351258
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21125466,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2021.hcc",
+     "sha256": "f31bf34f45dc5ce3666adedff4bacc180120aa229265f9dc5e5db54c659f5406",
+     "unique_minutes": 351026
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21237906,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2022.hcc",
+     "sha256": "d504c8d34a007c3758d1db4be1bf8c7a874811ed05797f6c49b1aa2962c15062",
+     "unique_minutes": 352900
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21229077,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2023.hcc",
+     "sha256": "67c9cb4547493d5c1136561e1ff3f299894a0fc70c2c4e4333352ae2b2e35c43",
+     "unique_minutes": 352756
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21404475,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2024.hcc",
+     "sha256": "ecbf6acd9437900500998ff79a4d66d71a28ee655111c46980ee5132761fc9fa",
+     "unique_minutes": 355673
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21173166,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2025.hcc",
+     "sha256": "77ddcf56a555a3524c4c6da5ed0b31cd91e1de91b182125f51e4efdd9c98a54a",
+     "unique_minutes": 351821
+    },
+    {
+     "anomalies": 0,
+     "bytes": 21043260,
+     "conflicts": 0,
+     "file": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2026.hcc",
+     "sha256": "03817e596611cc7a319f42893d7a6b02a5eef922649048eafb6a795ea53354cb",
+     "unique_minutes": 332477
+    }
+   ],
+   "note": "read-only decode for audit; no CSV was written or replaced",
+   "server": "MetaQuotes-Demo",
+   "symbol": "XAUUSD",
+   "unique_minutes_total": 7133236
+  }
+ },
+ "instrument_specifications": {
+  "detail": "CFD (MT5): terminal symbol specification binaries (symbols-*.dat) are not plaintext and no terminal was launched; digits, point/tick size, contract size, calculation mode, margin and trading sessions are UNKNOWN for XAUUSD, USTEC, DE40, USDJPY, EURJPY and GBPJPY. Observed price decimals and tick-volume integerness were derived from the canonical rows only. Futures (NinjaTrader 8): point value, tick size, merge policy and trading-hours template come from the local NT8 master instrument database (read-only); contract specification details beyond those fields are not in that table.",
+  "mt5_cfd": "UNKNOWN (no terminal launched; binary symbol store not decoded)",
+  "ninjatrader_futures": {
+   "6J": {
+    "currency_code": 7,
+    "description": "Japanese Yen Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "6J",
+    "point_value": 12500000.0,
+    "price_level": 0.006355,
+    "tick_size": 5e-07,
+    "trading_hours_template": "CME FX Futures ETH",
+    "version": 8532
+   },
+   "FDAX": {
+    "currency_code": 3,
+    "description": "DAX Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "FDAX",
+    "point_value": 25.0,
+    "price_level": 11960.0,
+    "tick_size": 1.0,
+    "trading_hours_template": "Eurex Equity Index Futures",
+    "version": 8251
+   },
+   "GC": {
+    "currency_code": 7,
+    "description": "Gold Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "GC",
+    "point_value": 100.0,
+    "price_level": 4518.0,
+    "tick_size": 0.1,
+    "trading_hours_template": "Nymex Metals - Energy ETH",
+    "version": 8549
+   },
+   "NQ": {
+    "currency_code": 7,
+    "description": "E-mini NASDAQ 100 Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "NQ",
+    "point_value": 20.0,
+    "price_level": 29404.25,
+    "tick_size": 0.25,
+    "trading_hours_template": "CME US Index Futures ETH",
+    "version": 8591
+   }
+  },
+  "status": "LIMITED / UNKNOWN"
+ },
+ "inventory": {
+  "CFD data/OHLCV": [
+   {
+    "bytes": 238703306,
+    "mtime_utc": "2026-12-19T16:29:12Z",
+    "path": "CFD data/OHLCV/DE40/DE40_1m_metaquotes.csv"
+   },
+   {
+    "bytes": 271189542,
+    "mtime_utc": "2026-12-19T16:56:33Z",
+    "path": "CFD data/OHLCV/EURJPY/EURJPY_1m_metaquotes.csv"
+   },
+   {
+    "bytes": 343543461,
+    "mtime_utc": "2026-12-19T22:53:44Z",
+    "path": "CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv"
+   },
+   {
+    "bytes": 475495554,
+    "mtime_utc": "2026-12-19T16:36:00Z",
+    "path": "CFD data/OHLCV/USDJPY/USDJPY_1m_metaquotes.csv"
+   },
+   {
+    "bytes": 29402201,
+    "mtime_utc": "2026-12-02T19:54:22Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC.7z"
+   },
+   {
+    "bytes": 305455361,
+    "mtime_utc": "2026-12-19T21:45:57Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC_1m_composite.csv"
+   },
+   {
+    "bytes": 1753,
+    "mtime_utc": "2026-12-19T21:46:39Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC_1m_composite.sources.json"
+   },
+   {
+    "bytes": 22455,
+    "mtime_utc": "2026-11-20T15:34:56Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC_1m_continuous.clock-audit.json"
+   },
+   {
+    "bytes": 256590765,
+    "mtime_utc": "2026-12-02T16:39:47Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC_1m_continuous.csv"
+   },
+   {
+    "bytes": 275795401,
+    "mtime_utc": "2026-12-19T21:36:27Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv"
+   },
+   {
+    "bytes": 125181461,
+    "mtime_utc": "2026-12-19T16:26:41Z",
+    "path": "CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv"
+   },
+   {
+    "bytes": 574799738,
+    "mtime_utc": "2026-12-19T16:19:02Z",
+    "path": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_metaquotes.csv"
+   }
+  ],
+  "CFD data/TICKS": [
+   {
+    "bytes": 3877,
+    "mtime_utc": "2026-11-29T17:03:58Z",
+    "path": "CFD data/TICKS/README.md"
+   },
+   {
+    "bytes": 1912723786,
+    "mtime_utc": "2026-11-29T16:28:33Z",
+    "path": "CFD data/TICKS/USTEC/USTEC_ticks_continuous.csv"
+   },
+   {
+    "bytes": 972,
+    "mtime_utc": "2026-11-29T16:33:29Z",
+    "path": "CFD data/TICKS/USTEC/USTEC_ticks_continuous.source.json"
+   }
+  ],
+  "CME Data/OHLC": [
+   {
+    "bytes": 218977656,
+    "mtime_utc": "2026-12-19T22:27:34Z",
+    "path": "CME Data/OHLC/6J/6J_1m_continuous.csv"
+   },
+   {
+    "bytes": 138292637,
+    "mtime_utc": "2026-11-18T08:21:19Z",
+    "path": "CME Data/OHLC/6J/6J_1m_continuous.pre-repair-808e1af56f6234b3.csv"
+   },
+   {
+    "bytes": 7775299,
+    "mtime_utc": "2026-12-19T22:27:59Z",
+    "path": "CME Data/OHLC/6J/6J_1m_continuous.sources.json"
+   },
+   {
+    "bytes": 351852424,
+    "mtime_utc": "2026-12-19T23:57:13Z",
+    "path": "CME Data/OHLC/FDAX/FDAX_1m_continuous.csv"
+   },
+   {
+    "bytes": 351852779,
+    "mtime_utc": "2026-12-19T22:23:17Z",
+    "path": "CME Data/OHLC/FDAX/FDAX_1m_continuous.pre-repair-7b5431ed58199da8.csv"
+   },
+   {
+    "bytes": 19882009,
+    "mtime_utc": "2026-12-19T23:58:12Z",
+    "path": "CME Data/OHLC/FDAX/FDAX_1m_continuous.sources.json"
+   },
+   {
+    "bytes": 39353346,
+    "mtime_utc": "2026-12-02T17:46:23Z",
+    "path": "CME Data/OHLC/GC/Chicago time 1m.7z"
+   },
+   {
+    "bytes": 481886171,
+    "mtime_utc": "2026-12-19T21:04:58Z",
+    "path": "CME Data/OHLC/GC/GC_1m_continuous.csv"
+   },
+   {
+    "bytes": 9600917,
+    "mtime_utc": "2026-12-19T21:06:00Z",
+    "path": "CME Data/OHLC/GC/GC_1m_continuous.sources.json"
+   },
+   {
+    "bytes": 435061714,
+    "mtime_utc": "2026-12-19T18:22:17Z",
+    "path": "CME Data/OHLC/NQ/NQ_1m_continuous.csv"
+   },
+   {
+    "bytes": 430586490,
+    "mtime_utc": "2026-11-20T16:27:36Z",
+    "path": "CME Data/OHLC/NQ/NQ_1m_continuous.pre-repair-81f5341084dff13a.csv"
+   },
+   {
+    "bytes": 15930818,
+    "mtime_utc": "2026-12-19T18:30:10Z",
+    "path": "CME Data/OHLC/NQ/NQ_1m_continuous.sources.json"
+   }
+  ]
+ },
+ "ninjatrader": {
+  "config_clock": {
+   "GlobalMergePolicy": "MergeNonBackAdjusted",
+   "TimeZoneInfoSerializable": "Eastern Standard Time"
+  },
+  "db_day_present": true,
+  "db_minute_dir": "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\db\\minute",
+  "db_tick_present": true,
+  "folder_count": 849,
+  "instrument_specs": {
+   "6J": {
+    "currency_code": 7,
+    "description": "Japanese Yen Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "6J",
+    "point_value": 12500000.0,
+    "price_level": 0.006355,
+    "tick_size": 5e-07,
+    "trading_hours_template": "CME FX Futures ETH",
+    "version": 8532
+   },
+   "FDAX": {
+    "currency_code": 3,
+    "description": "DAX Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "FDAX",
+    "point_value": 25.0,
+    "price_level": 11960.0,
+    "tick_size": 1.0,
+    "trading_hours_template": "Eurex Equity Index Futures",
+    "version": 8251
+   },
+   "GC": {
+    "currency_code": 7,
+    "description": "Gold Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "GC",
+    "point_value": 100.0,
+    "price_level": 4518.0,
+    "tick_size": 0.1,
+    "trading_hours_template": "Nymex Metals - Energy ETH",
+    "version": 8549
+   },
+   "NQ": {
+    "currency_code": 7,
+    "description": "E-mini NASDAQ 100 Futures",
+    "instrument_type": 0,
+    "merge_policy": 3,
+    "name": "NQ",
+    "point_value": 20.0,
+    "price_level": 29404.25,
+    "tick_size": 0.25,
+    "trading_hours_template": "CME US Index Futures ETH",
+    "version": 8591
+   }
+  },
+  "symbol_prefixes": [
+   "6J",
+   "AUDUSD",
+   "CL",
+   "ES",
+   "EURCHF",
+   "EURGBP",
+   "EURJPY",
+   "EURUSD",
+   "FDAX",
+   "GBPUSD",
+   "GC",
+   "M2K",
+   "M6J",
+   "MBT",
+   "MCL",
+   "MES",
+   "MGC",
+   "MNQ",
+   "MYM",
+   "NNQ",
+   "NQ",
+   "SSPCX",
+   "USDCAD",
+   "USDCHF",
+   "USDJPY",
+   "YM"
+  ],
+  "timeframes": "M1 .ncd files in db/minute; db/tick tick files present but not accessed"
+ },
+ "observed_price_precision": {
+  "6J": {
+   "observed_max_decimals": 7,
+   "per_field": {
+    "close": 7,
+    "high": 7,
+    "low": 7,
+    "open": 7
+   },
+   "volume_integer_sample": true
+  },
+  "DE40": {
+   "observed_max_decimals": 1,
+   "per_field": {
+    "close": 1,
+    "high": 1,
+    "low": 1,
+    "open": 1
+   },
+   "volume_integer_sample": true
+  },
+  "EURJPY": {
+   "observed_max_decimals": 3,
+   "per_field": {
+    "close": 3,
+    "high": 3,
+    "low": 3,
+    "open": 3
+   },
+   "volume_integer_sample": true
+  },
+  "FDAX": {
+   "observed_max_decimals": 1,
+   "per_field": {
+    "close": 1,
+    "high": 1,
+    "low": 1,
+    "open": 1
+   },
+   "volume_integer_sample": true
+  },
+  "GBPJPY": {
+   "observed_max_decimals": 3,
+   "per_field": {
+    "close": 3,
+    "high": 3,
+    "low": 3,
+    "open": 3
+   },
+   "volume_integer_sample": true
+  },
+  "GC": {
+   "observed_max_decimals": 1,
+   "per_field": {
+    "close": 1,
+    "high": 1,
+    "low": 1,
+    "open": 1
+   },
+   "volume_integer_sample": true
+  },
+  "NQ": {
+   "observed_max_decimals": 2,
+   "per_field": {
+    "close": 2,
+    "high": 2,
+    "low": 2,
+    "open": 2
+   },
+   "volume_integer_sample": true
+  },
+  "USDJPY": {
+   "observed_max_decimals": 3,
+   "per_field": {
+    "close": 3,
+    "high": 3,
+    "low": 3,
+    "open": 3
+   },
+   "volume_integer_sample": true
+  },
+  "USTEC": {
+   "observed_max_decimals": 1,
+   "per_field": {
+    "close": 1,
+    "high": 1,
+    "low": 1,
+    "open": 1
+   },
+   "volume_integer_sample": true
+  },
+  "USTEC_ICMarkets": {
+   "observed_max_decimals": 1,
+   "per_field": {
+    "close": 1,
+    "high": 1,
+    "low": 1,
+    "open": 1
+   },
+   "volume_integer_sample": true
+  },
+  "USTEC_MetaQuotes": {
+   "observed_max_decimals": 2,
+   "per_field": {
+    "close": 2,
+    "high": 2,
+    "low": 2,
+    "open": 2
+   },
+   "volume_integer_sample": true
+  },
+  "XAUUSD": {
+   "observed_max_decimals": 2,
+   "per_field": {
+    "close": 2,
+    "high": 2,
+    "low": 2,
+    "open": 2
+   },
+   "volume_integer_sample": true
+  }
+ },
+ "read_only": true,
+ "sources": {
+  "6J": {
+   "audit_file": "CME Data/OHLC/6J/6J_1m_continuous.sources.json",
+   "checked_current": 2275,
+   "clock_provenance": {
+    "GlobalMergePolicy": "MergeNonBackAdjusted",
+    "TimeZoneInfoSerializable": "Eastern Standard Time",
+    "path": "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\Config.xml",
+    "raw_stamp": "Eastern local minute CLOSE; filename local bar-open date",
+    "sha256": "3150ac4d420c26f348de203e346bcc9131dda3af2c85d4434ee9bf8cfbfd529b",
+    "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
+   },
+   "errors": 0,
+   "excluded_files": 40,
+   "excluded_files_present": 40,
+   "hash_match": 2275,
+   "hash_mismatch": 0,
+   "mismatches_sample": [],
+   "missing": 0,
+   "predecessor_backup": "C:\\Users\\Administrator\\Documents\\Portfolio\\Strategies\\Building & Testing\\CME Data\\OHLC\\6J\\6J_1m_continuous.pre-repair-808e1af56f6234b3.csv",
+   "quarantined_rows": 60,
+   "recorded_files": 2275
+  },
+  "DE40": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40",
+   "file_count": 15,
+   "files": [
+    {
+     "bytes": 40542,
+     "mtime_utc": "2026-12-19T19:56:59Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2012.hcc",
+     "sha256": "cdbe27a000bb65d188f96a82a868bb105a50a61557de649ef086d0a77a8cbe29"
+    },
+    {
+     "bytes": 78639,
+     "mtime_utc": "2026-12-19T19:56:56Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2013.hcc",
+     "sha256": "d549f10f6cd722c599d74875d136daaeb9bf697e3d3639928a30ee95b92f69c0"
+    },
+    {
+     "bytes": 78639,
+     "mtime_utc": "2026-12-19T19:56:50Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2014.hcc",
+     "sha256": "2b0a7df80a9914cc031f527d067b5950dbf0c46342af92643cc8709b937bf610"
+    },
+    {
+     "bytes": 79137,
+     "mtime_utc": "2026-12-19T19:56:47Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2015.hcc",
+     "sha256": "c82eb83718d42af2c9ec1ab63ee941a4b9bf40758e7376aeb5d46bffc6dd6c73"
+    },
+    {
+     "bytes": 404568,
+     "mtime_utc": "2026-12-19T19:56:42Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2016.hcc",
+     "sha256": "bf8ca517b26a7878104a3cf1b45d7cca4d87385da0371387f9ea55dd86953a5d"
+    },
+    {
+     "bytes": 17192007,
+     "mtime_utc": "2026-12-19T19:13:19Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2017.hcc",
+     "sha256": "08c7abfa90466cd2bf29d2dfe50be5a5168b179660de24e542ed9c30d9d5aa73"
+    },
+    {
+     "bytes": 40190604,
+     "mtime_utc": "2026-12-19T19:13:20Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2018.hcc",
+     "sha256": "e2fa533471cba03ffaecf32511b11136de6380b4479162dc0914f752d06a202c"
+    },
+    {
+     "bytes": 40638342,
+     "mtime_utc": "2026-12-19T19:13:20Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2019.hcc",
+     "sha256": "3643e425362448719f2884239cd99fde1579c73bbb95730cbf77c488aef83199"
+    },
+    {
+     "bytes": 41375574,
+     "mtime_utc": "2026-12-19T19:13:20Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2020.hcc",
+     "sha256": "78b93888fd9e7e665762e8ba5589145efcdd226322021f803ff660fc6d03436b"
+    },
+    {
+     "bytes": 41444454,
+     "mtime_utc": "2026-12-19T19:13:21Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2021.hcc",
+     "sha256": "f7f7eb83d7ce8d045776f8200a73a28a5a7a6221545f569c90391a89e84fe599"
+    },
+    {
+     "bytes": 40608690,
+     "mtime_utc": "2026-12-19T19:13:21Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2022.hcc",
+     "sha256": "824d7a8fa3fee9c8e8f25d236f4e3649da15c1613964f75463baa21495909425"
+    },
+    {
+     "bytes": 39586134,
+     "mtime_utc": "2026-12-19T19:13:22Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2023.hcc",
+     "sha256": "a749faf8cb6e4568b2f58afe99287feeecce1ece0028bc39c54588cfa9c113ab"
+    },
+    {
+     "bytes": 38797356,
+     "mtime_utc": "2026-12-19T19:13:22Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2024.hcc",
+     "sha256": "f0ba02a70d2bca831ae5299c2861930ac0e9ad0d391847d0ef8ba80cfbb342e8"
+    },
+    {
+     "bytes": 32879304,
+     "mtime_utc": "2026-12-19T19:13:23Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2025.hcc",
+     "sha256": "e0db625f79d50d9acd905ff622452dc34c37b369f2f800291e0924968f96d940"
+    },
+    {
+     "bytes": 53866803,
+     "mtime_utc": "2026-12-19T20:25:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\2026.hcc",
+     "sha256": "7e9a98020f6ad10525e11fc908c947eccfde78027a4a234cdae137df8b04febb"
+    }
+   ],
+   "server": "MetaQuotes-Demo",
+   "symbol": "DE40",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 387260793
+  },
+  "EURJPY": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY",
+   "file_count": 14,
+   "files": [
+    {
+     "bytes": 19519356,
+     "mtime_utc": "2026-12-19T20:25:32Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2013.hcc",
+     "sha256": "93677b992253587df1c82754fa719d1971739a59acff655b1ed5deda8bf53bc9"
+    },
+    {
+     "bytes": 22170744,
+     "mtime_utc": "2026-12-19T20:22:55Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2014.hcc",
+     "sha256": "2e2df69a131f9c50c1e63f8e0b40b69c9c29dd0a51713d19fe8a6370543e3f88"
+    },
+    {
+     "bytes": 21105789,
+     "mtime_utc": "2026-12-19T20:09:55Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2015.hcc",
+     "sha256": "7f109791d13051dd64b5487eacc77caffcc363a02a575a3c123bf887a1eff9be"
+    },
+    {
+     "bytes": 22469964,
+     "mtime_utc": "2026-12-19T20:07:23Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2016.hcc",
+     "sha256": "5f244598c07c53b837c4e96dd7649e6a62aa8542c5dddf73f1722dabd9a2785e"
+    },
+    {
+     "bytes": 22300275,
+     "mtime_utc": "2026-12-19T20:04:24Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2017.hcc",
+     "sha256": "2f3a37c95d15f0729bfeb00e3be4b7027e386639942bd319707726e4ea0e807b"
+    },
+    {
+     "bytes": 22382235,
+     "mtime_utc": "2026-12-19T20:02:28Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2018.hcc",
+     "sha256": "e60c4a3edd81a08fa6af2c0d62a0c6ddf36f4ff456c5153a0ff00f51a2b5372e"
+    },
+    {
+     "bytes": 22353495,
+     "mtime_utc": "2026-12-19T13:59:28Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2019.hcc",
+     "sha256": "5c14695ed309c869ec065e0c2a791853f30eb876119e9747f266f23ea1e84ec3"
+    },
+    {
+     "bytes": 22446684,
+     "mtime_utc": "2026-12-19T13:57:45Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2020.hcc",
+     "sha256": "8ea8a20107b403be908fc34bde694fb7958260b0336cc905d9fa7cd78644e185"
+    },
+    {
+     "bytes": 22456104,
+     "mtime_utc": "2026-12-19T13:56:21Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2021.hcc",
+     "sha256": "64b4a7fcfe8c097e01f643b2e6052f3f678ce6075dc367130cf19f81c7fcc98b"
+    },
+    {
+     "bytes": 22444584,
+     "mtime_utc": "2026-12-19T13:55:29Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2022.hcc",
+     "sha256": "6185189c18eb62f3347f186eb72dca0537d6afa512c548d9afd3467203a2df2e"
+    },
+    {
+     "bytes": 22344084,
+     "mtime_utc": "2026-12-19T13:54:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2023.hcc",
+     "sha256": "2a572266a59bd95e792369779d31c7db1d1dcee6a92fa865017a7072f314635a"
+    },
+    {
+     "bytes": 22458804,
+     "mtime_utc": "2026-12-19T13:53:44Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2024.hcc",
+     "sha256": "bdf74251328901406d80e94c952e9e7b7b85eee5357c569167d220465dd2e964"
+    },
+    {
+     "bytes": 22324344,
+     "mtime_utc": "2026-12-19T13:52:33Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2025.hcc",
+     "sha256": "d92c8d66d3326f6495b6bc10260805b5fac39c52fa97e6ed0e85e30665a7db4f"
+    },
+    {
+     "bytes": 38848194,
+     "mtime_utc": "2026-12-19T20:25:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\2026.hcc",
+     "sha256": "63837eab6813a2f38cf60a05c483f187b2d9ff49ba4f694659fe1e72da114900"
+    }
+   ],
+   "server": "MetaQuotes-Demo",
+   "symbol": "EURJPY",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 325624656
+  },
+  "FDAX": {
+   "audit_file": "CME Data/OHLC/FDAX/FDAX_1m_continuous.sources.json",
+   "checked_current": 5080,
+   "clock_provenance": {
+    "GlobalMergePolicy": "MergeNonBackAdjusted",
+    "TimeZoneInfoSerializable": "Eastern Standard Time",
+    "path": "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\Config.xml",
+    "raw_stamp": "Eastern local minute CLOSE; filename local bar-open date",
+    "sha256": "3150ac4d420c26f348de203e346bcc9131dda3af2c85d4434ee9bf8cfbfd529b",
+    "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
+   },
+   "errors": 0,
+   "excluded_files": 247,
+   "excluded_files_present": 247,
+   "hash_match": 5080,
+   "hash_mismatch": 0,
+   "mismatches_sample": [],
+   "missing": 0,
+   "predecessor_backup": "C:\\Users\\Administrator\\Documents\\Portfolio\\Strategies\\Building & Testing\\CME Data\\OHLC\\FDAX\\FDAX_1m_continuous.pre-repair-7b5431ed58199da8.csv",
+   "quarantined_rows": 6,
+   "recorded_files": 5080
+  },
+  "GBPJPY": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY",
+   "file_count": 12,
+   "files": [
+    {
+     "bytes": 4992186,
+     "mtime_utc": "2026-11-22T12:24:21Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2015.hcc",
+     "sha256": "04a979161688eda42c44353ddbab3ef63a2481eba35a8d735978549ee8ceab2c"
+    },
+    {
+     "bytes": 22452684,
+     "mtime_utc": "2026-11-22T12:24:14Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2016.hcc",
+     "sha256": "bc43acdb4ebe52253fa692e35fec58a53842cb6d58c7988c1b8bfc131531de66"
+    },
+    {
+     "bytes": 22406715,
+     "mtime_utc": "2026-11-22T12:23:52Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2017.hcc",
+     "sha256": "411eec1db97c82c9b06a3c956ea4287fe961f11f87f0ac60e62fdb8f55033892"
+    },
+    {
+     "bytes": 22379355,
+     "mtime_utc": "2026-11-22T12:23:27Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2018.hcc",
+     "sha256": "1b78cb3e255ef716f7d1af904242eb0a4b3bf6fb4a993a2ddd4208bf1dd37d1f"
+    },
+    {
+     "bytes": 22384875,
+     "mtime_utc": "2026-11-22T12:23:09Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2019.hcc",
+     "sha256": "452fcd442aaf7797a6f23e6ab7744d1d7fd13880a51e57e7a658aec1b24e383a"
+    },
+    {
+     "bytes": 22447284,
+     "mtime_utc": "2026-11-22T12:22:56Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2020.hcc",
+     "sha256": "afd3c2e949b771ddc0503529fbf7011e407137dd23ca2e9f7223fb012febc1e9"
+    },
+    {
+     "bytes": 22419624,
+     "mtime_utc": "2026-11-22T12:22:36Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2021.hcc",
+     "sha256": "75c79f4cddab0b343429bfb04c2d17290d94fbe1d4e167b956c7026749d82e43"
+    },
+    {
+     "bytes": 22387575,
+     "mtime_utc": "2026-11-22T12:22:24Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2022.hcc",
+     "sha256": "b675faab27616fa73f30f639bd87b975b7355f1eafa22d5f29b3f911e135b472"
+    },
+    {
+     "bytes": 22392315,
+     "mtime_utc": "2026-10-11T10:39:56Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2023.hcc",
+     "sha256": "f180fa0981a9db96cf1273fe18cb60826bdd36b08f1157da5e8c1d310ef6e8d2"
+    },
+    {
+     "bytes": 22489884,
+     "mtime_utc": "2026-10-11T10:39:49Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2024.hcc",
+     "sha256": "5b9b195dfa050f9f928dfcf9c7db9edaa20e091be2caa9cecf1a71c00ea519ca"
+    },
+    {
+     "bytes": 22413075,
+     "mtime_utc": "2026-10-11T10:39:42Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2025.hcc",
+     "sha256": "f84ea6351999be8931a6d1cf03b287bdfaf997e793994f4547fc8750bbc46fb0"
+    },
+    {
+     "bytes": 19971672,
+     "mtime_utc": "2026-11-22T12:25:10Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\2026.hcc",
+     "sha256": "bd6cdd275c5cc563df151c70b87b8501252f17669ead66884e18fa6b4e55fef3"
+    }
+   ],
+   "server": "ICMarketsSC-Demo",
+   "symbol": "GBPJPY",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 249137244
+  },
+  "GC": {
+   "audit_file": "CME Data/OHLC/GC/GC_1m_continuous.sources.json",
+   "checked_current": 5457,
+   "clock_provenance": {
+    "GlobalMergePolicy": "MergeNonBackAdjusted",
+    "TimeZoneInfoSerializable": "Eastern Standard Time",
+    "path": "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\Config.xml",
+    "raw_stamp": "Eastern local minute CLOSE; filename local bar-open date",
+    "sha256": "3150ac4d420c26f348de203e346bcc9131dda3af2c85d4434ee9bf8cfbfd529b",
+    "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
+   },
+   "errors": 0,
+   "excluded_files": 307,
+   "excluded_files_present": 307,
+   "hash_match": 5457,
+   "hash_mismatch": 0,
+   "mismatches_sample": [],
+   "missing": 0,
+   "predecessor_backup": null,
+   "quarantined_rows": null,
+   "recorded_files": 5457
+  },
+  "ICMarketsSC-Demo:DE40": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\DE40",
+   "file_count": 12,
+   "note": "alternative provider feed; overlap compared only",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "DE40",
+   "years": [
+    "2015.hcc",
+    "2016.hcc",
+    "2017.hcc",
+    "2018.hcc",
+    "2019.hcc",
+    "2020.hcc",
+    "2021.hcc",
+    "2022.hcc",
+    "2023.hcc",
+    "2024.hcc",
+    "2025.hcc",
+    "2026.hcc"
+   ]
+  },
+  "ICMarketsSC-Demo:EURJPY": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\EURJPY",
+   "file_count": 12,
+   "note": "alternative provider feed; overlap compared only",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "EURJPY",
+   "years": [
+    "2015.hcc",
+    "2016.hcc",
+    "2017.hcc",
+    "2018.hcc",
+    "2019.hcc",
+    "2020.hcc",
+    "2021.hcc",
+    "2022.hcc",
+    "2023.hcc",
+    "2024.hcc",
+    "2025.hcc",
+    "2026.hcc"
+   ]
+  },
+  "ICMarketsSC-Demo:GER40": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GER40",
+   "file_count": 1,
+   "note": "not used in canonical datasets",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "GER40",
+   "years": [
+    "2026.hcc"
+   ]
+  },
+  "ICMarketsSC-Demo:USDJPY": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USDJPY",
+   "file_count": 15,
+   "note": "alternative provider feed; overlap compared only",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "USDJPY",
+   "years": [
+    "2012.hcc",
+    "2013.hcc",
+    "2014.hcc",
+    "2015.hcc",
+    "2016.hcc",
+    "2017.hcc",
+    "2018.hcc",
+    "2019.hcc",
+    "2020.hcc",
+    "2021.hcc",
+    "2022.hcc",
+    "2023.hcc",
+    "2024.hcc",
+    "2025.hcc",
+    "2026.hcc"
+   ]
+  },
+  "ICMarketsSC-Demo:XAUUSD": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\XAUUSD",
+   "file_count": 29,
+   "note": "alternative provider feed; overlap compared only",
+   "server": "ICMarketsSC-Demo",
+   "symbol": "XAUUSD",
+   "years": [
+    "1998.hcc",
+    "1999.hcc",
+    "2000.hcc",
+    "2001.hcc",
+    "2002.hcc",
+    "2003.hcc",
+    "2004.hcc",
+    "2005.hcc",
+    "2006.hcc",
+    "2007.hcc",
+    "2008.hcc",
+    "2009.hcc",
+    "2010.hcc",
+    "2011.hcc",
+    "2012.hcc",
+    "2013.hcc",
+    "2014.hcc",
+    "2015.hcc",
+    "2016.hcc",
+    "2017.hcc",
+    "2018.hcc",
+    "2019.hcc",
+    "2020.hcc",
+    "2021.hcc",
+    "2022.hcc",
+    "2023.hcc",
+    "2024.hcc",
+    "2025.hcc",
+    "2026.hcc"
+   ]
+  },
+  "ICMarketsSC-Demo:ticks": {
+   "processed": false,
+   "reason": "tick history out of scope; not accessed",
+   "tick_dirs_present": [
+    "ABTC.NAS",
+    "ABTC.NAS-24",
+    "BTCT.NAS-24",
+    "BTCUSD",
+    "DE40",
+    "EURJPY",
+    "EURUSD",
+    "GBPJPY",
+    "GBPUSD",
+    "GERN.NAS",
+    "GERN.NAS-24",
+    "UK100",
+    "US30",
+    "US500",
+    "USDJPY",
+    "USTEC",
+    "XAUUSD"
+   ]
+  },
+  "MetaQuotes-Demo:ticks": {
+   "processed": false,
+   "reason": "tick history out of scope; not accessed",
+   "tick_dirs_present": [
+    "XAUUSD"
+   ]
+  },
+  "NQ": {
+   "audit_file": "CME Data/OHLC/NQ/NQ_1m_continuous.sources.json",
+   "checked_current": 4835,
+   "clock_provenance": {
+    "GlobalMergePolicy": "MergeNonBackAdjusted",
+    "TimeZoneInfoSerializable": "Eastern Standard Time",
+    "path": "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\Config.xml",
+    "raw_stamp": "Eastern local minute CLOSE; filename local bar-open date",
+    "sha256": "3150ac4d420c26f348de203e346bcc9131dda3af2c85d4434ee9bf8cfbfd529b",
+    "utc_rule": "strict America/New_York localization -> utc_us; subtract60s once"
+   },
+   "errors": 0,
+   "excluded_files": 892,
+   "excluded_files_present": 892,
+   "hash_match": 4835,
+   "hash_mismatch": 0,
+   "mismatches_sample": [],
+   "missing": 0,
+   "predecessor_backup": "C:\\Users\\Administrator\\Documents\\Portfolio\\Strategies\\Building & Testing\\CME Data\\OHLC\\NQ\\NQ_1m_continuous.pre-repair-81f5341084dff13a.csv",
+   "quarantined_rows": null,
+   "recorded_files": 4835
+  },
+  "USDJPY": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY",
+   "file_count": 17,
+   "files": [
+    {
+     "bytes": 16143054,
+     "mtime_utc": "2026-12-19T20:25:36Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2010.hcc",
+     "sha256": "6fd344d9a7e1589a6f24a7c1547fe2252eccd71828564eb1ba9277f335a66951"
+    },
+    {
+     "bytes": 22174104,
+     "mtime_utc": "2026-12-19T20:23:06Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2011.hcc",
+     "sha256": "9d9dcf4c60eb37f5332ed357d4d20e97aaec9eddce33a3a76b8cb32a1a8aeacf"
+    },
+    {
+     "bytes": 22242984,
+     "mtime_utc": "2026-12-19T14:00:10Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2012.hcc",
+     "sha256": "be2a566bff0918eb10be49faf6c97eb3c76ea75b2fbedb16417f95da8ed5e541"
+    },
+    {
+     "bytes": 22185204,
+     "mtime_utc": "2026-12-19T13:58:29Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2013.hcc",
+     "sha256": "48afa63533292a29f73cc396fdf136334a6aaad390942c66b9bb3f83059ae18e"
+    },
+    {
+     "bytes": 22134684,
+     "mtime_utc": "2026-12-19T13:57:15Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2014.hcc",
+     "sha256": "ad0123bd7623f662a9a515d421253b36e93d84b9c308d8183a1dc8913af4fe0f"
+    },
+    {
+     "bytes": 42657879,
+     "mtime_utc": "2026-12-19T13:40:59Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2015.hcc",
+     "sha256": "37c47d993109c4c744a93b95bf9b3b18f7734e3b14804d59db72932511ae0e0e"
+    },
+    {
+     "bytes": 44912784,
+     "mtime_utc": "2026-12-19T13:40:59Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2016.hcc",
+     "sha256": "f9d84220c5f6aae4047aa9337f135ec69e4872162c2c63e05bf53b72d72f9ce7"
+    },
+    {
+     "bytes": 44580486,
+     "mtime_utc": "2026-12-19T13:40:59Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2017.hcc",
+     "sha256": "20e05120995574bea15c51e36e275353f312023b6b72588f1524db8eb34c9a55"
+    },
+    {
+     "bytes": 44745606,
+     "mtime_utc": "2026-12-19T13:41:00Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2018.hcc",
+     "sha256": "38feb4dbc7447034c25d8368c3f3021d0f2719f7f97a563b9b8d428fe6bbdbab"
+    },
+    {
+     "bytes": 44689806,
+     "mtime_utc": "2026-12-19T13:41:00Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2019.hcc",
+     "sha256": "548e186cc02aec5f9f772eb3ffd62ec76e87be04422dc6f48d01597ae2f59b2a"
+    },
+    {
+     "bytes": 44871624,
+     "mtime_utc": "2026-12-19T13:41:00Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2020.hcc",
+     "sha256": "cf055504b2a4e4fe102436bd020bc294e6ebf39c35336b46c172e342eb56304e"
+    },
+    {
+     "bytes": 44887344,
+     "mtime_utc": "2026-12-19T13:41:00Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2021.hcc",
+     "sha256": "b7a996c4500485916082a8b8f53dc4fae096b4174af7cbe2db6d1ce1c62dfaf1"
+    },
+    {
+     "bytes": 44837064,
+     "mtime_utc": "2026-12-19T13:41:00Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2022.hcc",
+     "sha256": "c3c104aa7b8c140c4454c100ab7af37aabecc96d48c168fbadc07e3f83c4ee78"
+    },
+    {
+     "bytes": 44845629,
+     "mtime_utc": "2026-12-19T13:41:00Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2023.hcc",
+     "sha256": "79f4ff82df10596ee4f312592377b02e92451f0a9982499b09fc179f584b383d"
+    },
+    {
+     "bytes": 59914488,
+     "mtime_utc": "2026-12-19T13:41:01Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2024.hcc",
+     "sha256": "be0939c7ad996da8e62370105b176c2c0bb2dd069ea5073ee135bd528469a134"
+    },
+    {
+     "bytes": 44616864,
+     "mtime_utc": "2026-12-19T13:41:01Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2025.hcc",
+     "sha256": "306e6981b85229e54fa4be1e0c43b705c8ea0c7648d78f26a69f220588d7b5e8"
+    },
+    {
+     "bytes": 42960075,
+     "mtime_utc": "2026-12-19T20:25:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\2026.hcc",
+     "sha256": "e21128fd1dc50c85e00a0be17ede939da230c272cfb86b60979fa2ae81c843ea"
+    }
+   ],
+   "server": "MetaQuotes-Demo",
+   "symbol": "USDJPY",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 653399679
+  },
+  "USTEC_ICMarkets": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC",
+   "file_count": 15,
+   "files": [
+    {
+     "bytes": 41289,
+     "mtime_utc": "2026-10-14T11:29:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2012.hcc",
+     "sha256": "e502c08e9a7b0f7c7d2b99c5e8516b794a0e349b4bb7d87bc1077b525d750c91"
+    },
+    {
+     "bytes": 79635,
+     "mtime_utc": "2026-10-14T11:29:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2013.hcc",
+     "sha256": "a3a198f9807634bf1efc83b1ec3cb0d626ab7114121ab0aa011690478f6c0e25"
+    },
+    {
+     "bytes": 79635,
+     "mtime_utc": "2026-10-14T11:29:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2014.hcc",
+     "sha256": "95c12998595a125eedbc03205ff6cbc99a3b7354605f287b55da8ca6df201656"
+    },
+    {
+     "bytes": 79635,
+     "mtime_utc": "2026-10-14T11:29:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2015.hcc",
+     "sha256": "8d24bcea9d1804ea6118d4c967b546e7fc9d2b0ea28aa00c0fdf7e4be825ce78"
+    },
+    {
+     "bytes": 405186,
+     "mtime_utc": "2026-10-14T11:29:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2016.hcc",
+     "sha256": "2610a43e7c78039609f3c074b4b2b3608aed22a94fde03012a5ea99cffe7fb17"
+    },
+    {
+     "bytes": 15293997,
+     "mtime_utc": "2026-10-14T11:29:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2017.hcc",
+     "sha256": "c8193e94b24384abfee0a465cb881fe6c93f79274d69674d1f03fb2ef03fc6b1"
+    },
+    {
+     "bytes": 20947326,
+     "mtime_utc": "2026-10-14T11:29:35Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2018.hcc",
+     "sha256": "9aab9268be9c249ca4aaf7089c91b7ca14097c8ae5068b17d5d2dd157b8c11d6"
+    },
+    {
+     "bytes": 20995506,
+     "mtime_utc": "2026-10-14T11:29:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2019.hcc",
+     "sha256": "32f1c73a89135e9b09aa9b86d85e26bee417b3222b57e414556941859fa6833d"
+    },
+    {
+     "bytes": 20957055,
+     "mtime_utc": "2026-10-14T11:29:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2020.hcc",
+     "sha256": "6e50fefc503ef293c690a2c79bba86be2ab18e2d91883ee6dfadd475192fa0e0"
+    },
+    {
+     "bytes": 21213195,
+     "mtime_utc": "2026-10-14T11:29:38Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2021.hcc",
+     "sha256": "7643fd0e01b7d836fecfb4a8e89f2a91148e9522ef33d0e48bdf384eead38088"
+    },
+    {
+     "bytes": 21301626,
+     "mtime_utc": "2026-10-14T11:29:39Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2022.hcc",
+     "sha256": "545d789922dcb09c80d6ef3f176189c5a8ca3a1133028856c302024c898ea18e"
+    },
+    {
+     "bytes": 21199797,
+     "mtime_utc": "2026-10-14T11:29:39Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2023.hcc",
+     "sha256": "3bf8a2fb673618da4b8040896773fae21276b6d142d900cc207bfca047b9432a"
+    },
+    {
+     "bytes": 21358155,
+     "mtime_utc": "2026-10-14T11:29:40Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2024.hcc",
+     "sha256": "b2618f568f40853b3cc3cf61e6d54531d846153bf5c434325180074963b1d3f0"
+    },
+    {
+     "bytes": 21214206,
+     "mtime_utc": "2026-10-14T11:29:40Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2025.hcc",
+     "sha256": "314def0ad660884add52d3df30bff0788b329ec582434f86992f3d33c492f66c"
+    },
+    {
+     "bytes": 24780915,
+     "mtime_utc": "2026-12-19T13:10:58Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\2026.hcc",
+     "sha256": "46ef2b989c1566a279a8a123b3288487f63fef17bb9eb72a05c5de1932d5b284"
+    }
+   ],
+   "server": "ICMarketsSC-Demo",
+   "symbol": "USTEC",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 209947158
+  },
+  "USTEC_MetaQuotes": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC",
+   "file_count": 5,
+   "files": [
+    {
+     "bytes": 10376187,
+     "mtime_utc": "2026-12-19T13:45:01Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2022.hcc",
+     "sha256": "3d796306a4121c1f841ba4afd7e0b3fb85f8dcdb6f7ccd0ee9eafd6baf5260ba"
+    },
+    {
+     "bytes": 21011517,
+     "mtime_utc": "2026-12-19T13:44:34Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2023.hcc",
+     "sha256": "b7d0bcef850d3db5f5719b8d21255ab985881dc3cb14a167dc3fe581df5d51ae"
+    },
+    {
+     "bytes": 21212346,
+     "mtime_utc": "2026-12-19T13:43:58Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2024.hcc",
+     "sha256": "6c04e4590b01dc38dd978d2e8a64c8c4ebb6c216152699207dd0e8daa1c05442"
+    },
+    {
+     "bytes": 17833953,
+     "mtime_utc": "2026-12-19T13:43:18Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2025.hcc",
+     "sha256": "c3ea96079dca7e9169ce0ea5473d0998a830f7675735bae544e623e0e9347a54"
+    },
+    {
+     "bytes": 37816869,
+     "mtime_utc": "2026-12-19T20:25:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\2026.hcc",
+     "sha256": "cd0d8528f20ad5bbbcd8419b6af206f2e0fb13d2ba297f36addb3e397ebfd830"
+    }
+   ],
+   "server": "MetaQuotes-Demo",
+   "symbol": "USTEC",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 108250872
+  },
+  "XAUUSD": {
+   "cache_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD",
+   "file_count": 23,
+   "files": [
+    {
+     "bytes": 5775054,
+     "mtime_utc": "2026-12-19T20:23:54Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2004.hcc",
+     "sha256": "23ba102a9d7024782d27cb999188d734428da2d92f2479379fee5d1cf5420bf9"
+    },
+    {
+     "bytes": 8504472,
+     "mtime_utc": "2026-12-19T13:11:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2005.hcc",
+     "sha256": "f60a7691576fa47f7c324a7864afbca6de6f5eeb199d0ff69f4c7767c4c6baba"
+    },
+    {
+     "bytes": 10038183,
+     "mtime_utc": "2026-12-19T13:11:46Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2006.hcc",
+     "sha256": "7b389d8d7c0449d73b44d44baf978e3e287d43a8e46c31ef08c4d62e4c0047c5"
+    },
+    {
+     "bytes": 14578137,
+     "mtime_utc": "2026-12-19T13:12:13Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2007.hcc",
+     "sha256": "2db90728ff057dcf90a62c129619e595c575c3ddd0f2ec82ac9fbe6e456afc4c"
+    },
+    {
+     "bytes": 18992346,
+     "mtime_utc": "2026-12-19T13:12:38Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2008.hcc",
+     "sha256": "4df04b2ee64db304e8a5139b9dbada3e047d300c15b4de53b234e548f8dd4d72"
+    },
+    {
+     "bytes": 19821297,
+     "mtime_utc": "2026-12-19T13:12:50Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2009.hcc",
+     "sha256": "e2ccdda757d6b1aea6e24270ab6eb6084abcd0fbb8791f573db8180cc85659f0"
+    },
+    {
+     "bytes": 19063128,
+     "mtime_utc": "2026-12-19T13:12:59Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2010.hcc",
+     "sha256": "3dbe18a28320666be4751e46106ed299c39317ed404e2a9c45dedc39458ff67f"
+    },
+    {
+     "bytes": 19451808,
+     "mtime_utc": "2026-12-19T13:13:15Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2011.hcc",
+     "sha256": "b7b2057f7a91378a51dc3208d0d8cd0f3776f8e6711909b7268aac69141101cd"
+    },
+    {
+     "bytes": 19859277,
+     "mtime_utc": "2026-12-19T13:13:38Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2012.hcc",
+     "sha256": "4204790c6058708ae669591f43fde4caa07d251e0df745d61972b79cffb9fc7c"
+    },
+    {
+     "bytes": 20982726,
+     "mtime_utc": "2026-12-19T13:14:06Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2013.hcc",
+     "sha256": "fbd7cc15d3ac170a53536a6964b0dc73c7c1bcb5abf6f1e22edd9c5df6075bc4"
+    },
+    {
+     "bytes": 20971626,
+     "mtime_utc": "2026-12-19T13:14:26Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2014.hcc",
+     "sha256": "f58a3768c1c9b46335f5d555a88c601872c6072b1ae78d66e049b8f19bef6ec9"
+    },
+    {
+     "bytes": 20867046,
+     "mtime_utc": "2026-12-19T13:14:48Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2015.hcc",
+     "sha256": "00c41db3cc24b230a59aa07b83076df5636ae96c39e7b0eac372c5785d1ad412"
+    },
+    {
+     "bytes": 21078906,
+     "mtime_utc": "2026-12-19T13:15:20Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2016.hcc",
+     "sha256": "0266efce697c9d63bf9895481eccdc9af99d5bf226f51aa82c9e7b8041747b5c"
+    },
+    {
+     "bytes": 21006717,
+     "mtime_utc": "2026-12-19T13:15:48Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2017.hcc",
+     "sha256": "9d4ff6caa621c074391885e15f1fa8a5fbcc389ced85fd0ed5bac86a8b8deb2b"
+    },
+    {
+     "bytes": 21047706,
+     "mtime_utc": "2026-12-19T13:15:58Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2018.hcc",
+     "sha256": "5501c7be3b051309518f7605ad67117793edf8e1f0dfcf3ccf4023a5696e8a9b"
+    },
+    {
+     "bytes": 21035046,
+     "mtime_utc": "2026-12-19T13:16:11Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2019.hcc",
+     "sha256": "8e64448853e7e6ade0d5058737eba083037d3e95bc55ff048d55357a4b5f3d99"
+    },
+    {
+     "bytes": 21139575,
+     "mtime_utc": "2026-12-19T13:16:32Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2020.hcc",
+     "sha256": "5fac0063aa60eb1edebc97e35f2812b6038a51265e4aba7e82f8e96d4cd6f3a2"
+    },
+    {
+     "bytes": 21125466,
+     "mtime_utc": "2026-12-19T13:16:59Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2021.hcc",
+     "sha256": "f31bf34f45dc5ce3666adedff4bacc180120aa229265f9dc5e5db54c659f5406"
+    },
+    {
+     "bytes": 21237906,
+     "mtime_utc": "2026-12-19T13:17:21Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2022.hcc",
+     "sha256": "d504c8d34a007c3758d1db4be1bf8c7a874811ed05797f6c49b1aa2962c15062"
+    },
+    {
+     "bytes": 21229077,
+     "mtime_utc": "2026-12-19T13:17:38Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2023.hcc",
+     "sha256": "67c9cb4547493d5c1136561e1ff3f299894a0fc70c2c4e4333352ae2b2e35c43"
+    },
+    {
+     "bytes": 21404475,
+     "mtime_utc": "2026-12-19T13:18:01Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2024.hcc",
+     "sha256": "ecbf6acd9437900500998ff79a4d66d71a28ee655111c46980ee5132761fc9fa"
+    },
+    {
+     "bytes": 21173166,
+     "mtime_utc": "2026-12-19T13:18:50Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2025.hcc",
+     "sha256": "77ddcf56a555a3524c4c6da5ed0b31cd91e1de91b182125f51e4efdd9c98a54a"
+    },
+    {
+     "bytes": 21043260,
+     "mtime_utc": "2026-12-19T20:25:37Z",
+     "path": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\2026.hcc",
+     "sha256": "03817e596611cc7a319f42893d7a6b02a5eef922649048eafb6a795ea53354cb"
+    }
+   ],
+   "server": "MetaQuotes-Demo",
+   "symbol": "XAUUSD",
+   "timeframes_present": "M1 only (.hcc year files; MT5 history cache is 1-minute)",
+   "total_bytes": 431426400
+  }
+ },
+ "ustec_seam": {
+  "composite_rows": 3348911,
+  "composite_tail_note": "composite ends 2026-12-18T20:59:00Z (MQ tail); IC ends 21:59:00Z",
+  "ic_around": [
+   {
+    "close": "11750.7",
+    "contract": "USTEC",
+    "high": "11754.7",
+    "low": "11749.8",
+    "open": "11754",
+    "ts_ny": "2022-07-06T05:37:00",
+    "ts_utc": "2022-07-06T09:37:00Z",
+    "volume": "89"
+   },
+   {
+    "close": "11748.9",
+    "contract": "USTEC",
+    "high": "11752.3",
+    "low": "11747.8",
+    "open": "11750.8",
+    "ts_ny": "2022-07-06T05:38:00",
+    "ts_utc": "2022-07-06T09:38:00Z",
+    "volume": "80"
+   },
+   {
+    "close": "11750.4",
+    "contract": "USTEC",
+    "high": "11751.7",
+    "low": "11746.2",
+    "open": "11747.9",
+    "ts_ny": "2022-07-06T05:39:00",
+    "ts_utc": "2022-07-06T09:39:00Z",
+    "volume": "87"
+   },
+   {
+    "close": "11757.5",
+    "contract": "USTEC",
+    "high": "11758.7",
+    "low": "11749",
+    "open": "11750.2",
+    "ts_ny": "2022-07-06T05:40:00",
+    "ts_utc": "2022-07-06T09:40:00Z",
+    "volume": "88"
+   }
+  ],
+  "ic_rows_total": 3415342,
+  "mq_around": [
+   {
+    "close": "11750.4",
+    "contract": "USTEC",
+    "high": "11751.7",
+    "low": "11746.3",
+    "open": "11747.4",
+    "ts_ny": "2022-07-06T05:39:00",
+    "ts_utc": "2022-07-06T09:39:00Z",
+    "volume": "58"
+   },
+   {
+    "close": "11757.5",
+    "contract": "USTEC",
+    "high": "11758.7",
+    "low": "11749",
+    "open": "11750.2",
+    "ts_ny": "2022-07-06T05:40:00",
+    "ts_utc": "2022-07-06T09:40:00Z",
+    "volume": "88"
+   }
+  ],
+  "mq_rows_total": 1510731,
+  "seam_first_mq_utc": "2022-07-06T09:39:00Z",
+  "seam_last_ic_utc": "2022-07-06T09:38:00Z"
+ }
+}

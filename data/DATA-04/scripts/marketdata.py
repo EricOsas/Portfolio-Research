@@ -132,6 +132,31 @@ def validate(frame: pd.DataFrame, *, min_year: int = 2000) -> None:
         raise ValueError("invalid volume")
 
 
+def validate_csv(path: Path, *, chunk_rows: int = 1_000_000) -> dict:
+    """Stream-validate a complete canonical CSV (schema, UTC, NY, OHLC, volume, uniqueness)."""
+    with path.open("r", encoding="utf-8", newline="") as fh:
+        header = fh.readline().rstrip("\r\n").split(",")
+        if header != SCHEMA:
+            raise ValueError(f"bad header in {path}: {header}")
+    rows = 0
+    prev_last = None
+    first_utc = None
+    last_utc = None
+    for chunk in pd.read_csv(path, chunksize=chunk_rows):
+        validate(chunk)
+        ts = pd.to_datetime(chunk["ts_utc"], utc=True)
+        if prev_last is not None and not (ts.iloc[0] > prev_last):
+            raise ValueError("cross-chunk ordering/duplicate UTC")
+        if first_utc is None:
+            first_utc = chunk["ts_utc"].iloc[0]
+        prev_last = ts.iloc[-1]
+        last_utc = chunk["ts_utc"].iloc[-1]
+        rows += len(chunk)
+    if not rows:
+        raise ValueError(f"empty dataset: {path}")
+    return {"rows": rows, "first_utc": first_utc, "last_utc": last_utc}
+
+
 def atomic_json(path: Path, value) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     try:

@@ -14,6 +14,28 @@ ts_utc,ts_ny,open,high,low,close,volume,contract
 two are never mixed inside a dataset. Every row count, timestamp and SHA-256 is read
 from `data_index.json`, not retyped by hand.
 
+## Review status (2026-12-20 reconciliation pass)
+
+| Dataset | Status | Reason |
+|---|---|---|
+| XAUUSD | READY | MetaQuotes only (owner preference; also wider coverage). |
+| USTEC | BLOCKED | Unapproved composite candidate: IC alone covers 2012-08-05..2026-12-18 with 3,415,342 rows and a 21:59Z tail; composite has 3,348,911 rows, ends 20:59Z and seams at 2022-07-06T09:38Z -> 09:39Z. Kept unchanged pending owner/coverage reconciliation. |
+| USTEC_ICMarkets | READY | Measured coverage winner for USTEC. |
+| USTEC_MetaQuotes | LIMITED | Kept for reference; only 2022-07-06 onward. |
+| DE40 | LIMITED | MetaQuotes by owner preference; IC earlier (2015) but stale tail (2026-11-27). |
+| USDJPY | READY | MetaQuotes only (owner preference and wider coverage). |
+| EURJPY | LIMITED | MetaQuotes by explicit owner preference; IC has wider, earlier coverage (4,146,927 vs 3,275,758 rows). |
+| GBPJPY | LIMITED | IC only; stale tail 2026-11-20T21:56Z. |
+| NQ, GC, FDAX, 6J | READY | NinjaTrader 8 rebuild; FDAX and 6J authorized by the owner message of 2026-12-19T20:41:38Z item 5. Quarantined rows: FDAX 6, 6J 60. |
+| USTEC_TICKS (registry entry) | OUT OF SCOPE | Pre-existing 2026-11-29 tick dataset; not touched or verified here. |
+
+CFD instrument specifications (digits, point/tick size, contract size, calc mode, trading
+session) are UNKNOWN offline: MT5 `symbols-*.dat` is binary and no terminal was launched.
+Futures point value, tick size, merge policy and trading-hours template come from the local
+NinjaTrader 8 master instrument database read-only. See `DATA-04-provenance.md` for source
+paths, raw `.hcc`/`.ncd` hashes, before/after inventory, the USTEC seam rows and the scope
+authorization record.
+
 ## Current record — CFD (MT5 `.hcc` offline decode)
 
 | Dataset | Rows | First UTC | Last UTC | Source |
@@ -50,17 +72,23 @@ invalid bar on `2019-03-14T03:59Z`). The pre-repair CSV is kept beside it as
 | `DATA-04-coverage.md` | human-readable coverage verdict |
 | `DATA-04-manifest.json` | machine-readable manifest: every registry field + audit summary |
 | `DATA-04-verify.json` | independent full re-read: rows, recomputed SHA-256, monotonic UTC, `ts_ny` round-trip, OHLC integrity, volume type, gap statistics |
-| `DATA-04-overlap.json` | IC Markets vs MetaQuotes overlap per CFD instrument |
+| `DATA-04-overlap.json` | IC Markets vs MetaQuotes overlap per CFD instrument, incl. per-file IC parser conflict/anomaly counts |
+| `DATA-04-provenance.json` / `DATA-04-provenance.md` | read-only source identity, cache dirs, instrument specs/UNKNOWNs, timeframes, raw `.hcc`/`.ncd` preservation hashes, before/after inventory, USTEC seam rows, scope authorization |
 | `DATA-04-PERSISTENT-INGESTION-PROPOSAL.md` | design only; nothing implemented |
 
-Regenerate all four reports:
+Regenerate the read-only reports (no dataset is written):
 
 ```bat
 cd "C:\Users\Administrator\Documents\Portfolio\Strategies\Building & Testing"
-python engine\data04_manifest.py
-python engine\data04_verify.py
+python engine\data04_verify.py --jobs=6
 python engine\data04_overlap.py
+python engine\data04_provenance.py
+python engine\data04_manifest.py
 ```
+
+`data04_manifest.py` embeds the verify and overlap results, so run it last. It also
+separates the twelve DATA-04 M1 datasets from unrelated pre-existing registry entries
+(`USTEC_TICKS`).
 
 ## Builders
 
