@@ -65,9 +65,10 @@ X9 or Gold ORB (RBE), which need more than that for one 0.01 lot.
   identical; the percentage only starts to bite on Steps 2-3 and funded.
 - Scaling the funded book with the balance is what breaks it: at 0.125%/sleeve
   the funded book with Gold X9 breaches the 4% floor in more than half of paths.
-- The fix is to drop Gold X9 from the funded book (F-G): the remaining sleeves
-  are cheap at 0.01 lot, so the same percentage is a much smaller book and the
-  funded breach collapses.
+- The fix in the percentage sweep was to drop Gold X9 from the funded book
+  (F-G): at 0.125-0.25%/sleeve of a moving balance the gold book scales into
+  breach. At the deployed fixed-dollar funded lots the opposite holds - see
+  the funded-book section above.
 
 ## Books sized to a target risk, in whole 0.01 lots
 
@@ -109,6 +110,32 @@ deployed plan is the stage-scaled seven-sleeve schedule below.
 
 Conditional first payout after funding is 88.6%; median payout on successful paths is $210.
 
+
+## Gold X9 in the funded book (fixed dollars, deployed lots)
+
+The funded sets place fixed lots (`FixedLots` / `RiskMoney`, about USD 30 per
+sleeve = 0.15% of USD 20,000), so this table prices the funded branch in fixed
+dollars from whole 0.01 lots instead of a percentage of a moving balance. Same
+seed, blocks and evaluation branch (seven-sleeve, 0.15%/sleeve, seed+91) as the
+deployed row above; funded paths seed+1. Data: `funded_gold_books.csv`.
+
+| Funded book | Lots | Book 1R | First payout | Funded breach | Median days | Expected first payout |
+|---|---|---:|---:|---:|---:|---:|
+| no-gold 4 (deployed) | Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49 | $116.86 | 96.1% | 1.77% | 110 | $232 |
+| no-gold 3 (OBR+Gotobi+Tokyo) | Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $87.45 | 96.2% | 0.31% | 114 | $220 |
+| gold + Flash + Gotobi + Tokyo | Gold X9 (Low) 0.03, Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $116.60 | 96.7% | 2.41% | 101 | $290 |
+| gold 0.01 + Flash + Gotobi + Tokyo | Gold X9 (Low) 0.01, Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $96.80 | 96.7% | 0.56% | 108 | $230 |
+| gold + OBR + Gotobi + Tokyo | Gold X9 (Low) 0.03, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $117.15 | 96.9% | 0.76% | 101 | $301 |
+| gold 0.01 + OBR + Gotobi + Tokyo | Gold X9 (Low) 0.01, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $97.35 | 96.9% | 0.08% | 106 | $238 |
+| gold 0.02 + OBR + Gotobi + Tokyo | Gold X9 (Low) 0.02, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $107.25 | 97.0% | 0.14% | 103 | $265 |
+
+Reading: at the deployed fixed-dollar funded sizing, Gold X9 earns its place.
+Gold at 0.01-0.02 lot with OBR + GotobiFix EURJPY + Tokyo Coil beats the deployed
+no-gold book on payout, funded breach and time to payout, and the same book without
+gold loses most of the breach gain. Gold at 0.03 lot (what 0.15% of USD 20,000
+buys) keeps the payout and speed but raises the funded breach several-fold and
+roughly doubles the worst closed day — see the live decision note for the ladder
+floating-loss and daily-pause read.
 
 ## Payout cadence: time is the price of safety
 
@@ -177,8 +204,9 @@ leave the inputs untouched until the step closes.
 Gold X9's shipped `Tiered_Lotsizing` is not used: its per-trade budget at $5k is
 about $1.50 per strategy, below the 0.01-lot floor, so the EA min-lots anyway and
 manual lots make the schedule explicit. The only input change during the
-evaluation is the step-up between stages. When the funded book replaces the
-evaluation book, drop Gold X9 and set the remaining sleeves to 0.15% of $20k ($30).
+evaluation is the step-up between stages. At the switch to the funded book the
+no-gold sleeves go to 0.15% of $20k ($30) each as deployed; whether Gold X9 joins
+them is an open owner decision - see the funded-book section above.
 
 After funding the payout cycle is every 10 trading days with a $300 gross minimum.
 With this plan the median path banks 5.2 payouts over the

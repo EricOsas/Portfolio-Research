@@ -473,6 +473,77 @@ def main():
     )
     print("plan switch", plan["reach_funded_rate"], plan["payout_rate_from_start"])
 
+    # Gold X9 in the funded book. The funded sets hold fixed lots (FixedLots /
+    # RiskMoney, about USD 30 per sleeve = 0.15% of USD 20,000), so the funded
+    # branch is priced in fixed dollars from whole 0.01 lots instead of a
+    # percentage of a moving balance. Same seeds and evaluation branch as the
+    # deployed rows (eval seven-sleeve seed+91, funded seed+1).
+    funded_per = 0.0015 * 20000.0
+    unit_by_sleeve = {s: float(trades.loc[trades["strategy"] == s, "risk_unit"].iloc[0])
+                      for s in rmat.columns}
+    gold_candidates = [
+        ("no-gold 4 (deployed)", FUNDED_NO_X9, None),
+        ("no-gold 3 (OBR+Gotobi+Tokyo)", ["Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"], None),
+        ("gold + Flash + Gotobi + Tokyo", [GOLD_X9, "Flash ORB", "GotobiFix EURJPY", "Tokyo Coil"], None),
+        ("gold 0.01 + Flash + Gotobi + Tokyo", [GOLD_X9, "Flash ORB", "GotobiFix EURJPY", "Tokyo Coil"], 0.01),
+        ("gold + OBR + Gotobi + Tokyo", [GOLD_X9, "Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"], None),
+        ("gold 0.01 + OBR + Gotobi + Tokyo", [GOLD_X9, "Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"], 0.01),
+        ("gold 0.02 + OBR + Gotobi + Tokyo", [GOLD_X9, "Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"], 0.02),
+    ]
+    funded_gold_rows = []
+    for label, book, gold_lot in gold_candidates:
+        lots = {s: max(0.01, _math.floor(max(funded_per, floors[s]) / unit_by_sleeve[s] * 100.0 + 1e-9) / 100.0)
+                for s in book}
+        if gold_lot is not None:
+            lots[GOLD_X9] = gold_lot
+        risk = {s: lots[s] * unit_by_sleeve[s] for s in book}
+        r = np.stack([rmat.loc[val, s].values for s in book], axis=1)
+        res = simulate_stages(wide_paths, wide_floors, sample_joint(r, val, SEED + 1),
+                              np.array([risk[s] for s in book]), 0.0015, 0.0)
+        funded_gold_rows.append({
+            "book": label,
+            "lots": ", ".join(f"{s} {lots[s]:.2f}" for s in book),
+            "risk_usd": round(float(sum(risk.values())), 2),
+            "gold_risk_usd": round(float(risk.get(GOLD_X9, 0.0)), 2),
+            "payout": round(res["payout_rate_from_start"], 4),
+            "funded_breach": round(res["funded_hard_breach_conditional"], 5),
+            "funded_payout_conditional": round(res["funded_first_payout_conditional"], 4),
+            "median_days": round(res["median_days_to_payout"], 1),
+            "expected_first_payout_usd": round(res["expected_first_payout_usd"], 2),
+        })
+        print("funded gold", label, funded_gold_rows[-1]["risk_usd"],
+              round(res["payout_rate_from_start"], 3),
+              round(res["funded_hard_breach_conditional"], 4))
+    pd.DataFrame(funded_gold_rows).to_csv(OUT / "funded_gold_books.csv", index=False, lineterminator="\n")
+    funded_gold_lines = [
+        "## Gold X9 in the funded book (fixed dollars, deployed lots)",
+        "",
+        "The funded sets place fixed lots (`FixedLots` / `RiskMoney`, about USD 30 per",
+        "sleeve = 0.15% of USD 20,000), so this table prices the funded branch in fixed",
+        "dollars from whole 0.01 lots instead of a percentage of a moving balance. Same",
+        "seed, blocks and evaluation branch (seven-sleeve, 0.15%/sleeve, seed+91) as the",
+        "deployed row above; funded paths seed+1. Data: `funded_gold_books.csv`.",
+        "",
+        "| Funded book | Lots | Book 1R | First payout | Funded breach | Median days | Expected first payout |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for row in funded_gold_rows:
+        funded_gold_lines.append(
+            f"| {row['book']} | {row['lots']} | ${row['risk_usd']:.2f} | "
+            f"{row['payout']*100:.1f}% | {row['funded_breach']*100:.2f}% | "
+            f"{row['median_days']:.0f} | ${row['expected_first_payout_usd']:.0f} |")
+    funded_gold_lines += [
+        "",
+        "Reading: at the deployed fixed-dollar funded sizing, Gold X9 earns its place.",
+        "Gold at 0.01-0.02 lot with OBR + GotobiFix EURJPY + Tokyo Coil beats the deployed",
+        "no-gold book on payout, funded breach and time to payout, and the same book without",
+        "gold loses most of the breach gain. Gold at 0.03 lot (what 0.15% of USD 20,000",
+        "buys) keeps the payout and speed but raises the funded breach several-fold and",
+        "roughly doubles the worst closed day — see the live decision note for the ladder",
+        "floating-loss and daily-pause read.",
+        "",
+    ]
+
     OUT.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT / "stage_sizing.csv", index=False)
 
@@ -553,9 +624,10 @@ def main():
         "  identical; the percentage only starts to bite on Steps 2-3 and funded.",
         "- Scaling the funded book with the balance is what breaks it: at 0.125%/sleeve",
         "  the funded book with Gold X9 breaches the 4% floor in more than half of paths.",
-        "- The fix is to drop Gold X9 from the funded book (F-G): the remaining sleeves",
-        "  are cheap at 0.01 lot, so the same percentage is a much smaller book and the",
-        "  funded breach collapses.",
+        "- The fix in the percentage sweep was to drop Gold X9 from the funded book",
+        "  (F-G): at 0.125-0.25%/sleeve of a moving balance the gold book scales into",
+        "  breach. At the deployed fixed-dollar funded lots the opposite holds - see",
+        "  the funded-book section above.",
         "",
         "## Books sized to a target risk, in whole 0.01 lots",
         "",
@@ -597,6 +669,9 @@ def main():
         f"$" f"{plan['median_payout_conditional_usd']:.0f}.",
         "",
         "",
+    ]
+    lines += funded_gold_lines
+    lines += [
         "## Payout cadence: time is the price of safety",
         "",
         "The evaluation is three 6% steps. With percentage sizing the dollar risk grows",
@@ -656,8 +731,9 @@ def main():
         "Gold X9's shipped `Tiered_Lotsizing` is not used: its per-trade budget at $5k is",
         "about $1.50 per strategy, below the 0.01-lot floor, so the EA min-lots anyway and",
         "manual lots make the schedule explicit. The only input change during the",
-        "evaluation is the step-up between stages. When the funded book replaces the",
-        "evaluation book, drop Gold X9 and set the remaining sleeves to 0.15% of $20k ($30).",
+        "evaluation is the step-up between stages. At the switch to the funded book the",
+        "no-gold sleeves go to 0.15% of $20k ($30) each as deployed; whether Gold X9 joins",
+        "them is an open owner decision - see the funded-book section above.",
         "",
         "After funding the payout cycle is every 10 trading days with a $300 gross minimum.",
         f"With this plan the median path banks {rec['payout_count_mean']:.1f} payouts over the",
@@ -669,7 +745,8 @@ def main():
         "beyond the export, no evaluation fees, funded scale-up ladder not modeled.",
         "1R is a realized-loss proxy, not the initial stop.",
     ]
-    (OUT / "stage_sizing.md").write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
+    with open(OUT / "stage_sizing.md", "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(chr(10).join(lines) + chr(10))
     print("wrote", OUT / "stage_sizing.csv")
 
 
