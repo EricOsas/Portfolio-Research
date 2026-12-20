@@ -1,3 +1,12 @@
+## 2026-12-20 — DATA-04 local completion mirrored to data/DATA-04
+
+- Mirrored `engine` builder/verifier/overlap scripts and DATA-04 reports from
+  `Building & Testing\engine` into `data/DATA-04/{scripts,reports}` (no large CSVs).
+- 12 canonical datasets verified by full re-read, all index rows/SHA match; FDAX rebuilt after
+  fixing the zero-OHLC validator hole (5 rows removed, quarantined 6, new sha `d0c599c7115046b7`).
+- Key facts: `data/DATA-04/reports/DATA-04-coverage.md`, `DATA-04-overlap.json`.
+- Not run: no backtest, no promotion, no EdgeOS ingestion.
+
 # AI handoff — Portfolio-Research
 
 Newest entry first. Only what was verified in this session is recorded here.
