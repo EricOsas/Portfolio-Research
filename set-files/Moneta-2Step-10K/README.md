@@ -28,14 +28,14 @@ Book target USD 50.00 per trade (actual USD 44.26, 89% of target).
 
 ## Funded
 
-Book target USD 100.00 per trade (actual USD 97.62, 98% of target).
+Book target USD 100.00 per trade (actual USD 92.58, 93% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
-| 1 | Flash ORB | USTEC | 0.38 | 24.83 | 770301 |
-| 2 | GotobiFix EURJPY | EURJPY | 0.24 | 24.99 | 770302 |
-| 3 | Tokyo Coil | USDJPY | 0.14 | 23.34 | 770303 |
-| 4 | Overnight Bias ORB | USTEC | 0.40 | 24.46 | 770304 |
+| 1 | Gold X9 Low | XAUUSD | 0.02 | 19.80 | 770301 |
+| 2 | Overnight Bias ORB | USTEC | 0.40 | 24.46 | 770302 |
+| 3 | GotobiFix EURJPY | EURJPY | 0.24 | 24.99 | 770303 |
+| 4 | Tokyo Coil | USDJPY | 0.14 | 23.34 | 770304 |
 
 ## How to load a stage
 

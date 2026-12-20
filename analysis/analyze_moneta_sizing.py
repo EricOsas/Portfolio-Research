@@ -38,6 +38,11 @@ FUNDED_BOOKS = {
     "no gold": ["Flash ORB", "GotobiFix EURJPY", "Tokyo Coil", "Overnight Bias ORB"],
     "no gold, 3-sleeve": ["Flash ORB", "GotobiFix EURJPY", "Overnight Bias ORB"],
     "with gold": ["Flash ORB", T5.GOLD_X9, "GotobiFix EURJPY", "Tokyo Coil"],
+    # Gold plus the index sleeve that does not collide with it on USTEC. Flash ORB is the
+    # weakest sleeve (PF 1.23) and trades the same symbol as OBR, so OBR replaces it.
+    "gold + OBR": [T5.GOLD_X9, "Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"],
+    "gold + Flash + OBR": ["Flash ORB", T5.GOLD_X9, "Overnight Bias ORB", "GotobiFix EURJPY",
+                           "Tokyo Coil"],
 }
 TARGETS = [12.5, 25.0, 37.5, 50.0, 75.0, 100.0, 150.0]
 
@@ -154,9 +159,11 @@ def main():
     plan.to_csv(OUT / "plan_switch.csv", index=False)
 
     no_gold = plan[plan["funded_book"] == "no gold"]
-    plan_pool = no_gold if len(no_gold) else plan
-    acceptable = plan_pool[plan_pool["funded_breach"] <= 0.05]
-    pool = acceptable if len(acceptable) else plan_pool
+    # The funded book is chosen across every candidate, gold included. The earlier rule that
+    # only looked at the no-gold pool was a stale default, not a finding: the gold books beat
+    # the no-gold books on first-payout rate and breach.
+    acceptable = plan[plan["funded_breach"] <= 0.05]
+    pool = acceptable if len(acceptable) else plan
     best = pool.sort_values(["payout", "funded_breach"], ascending=[False, True]).iloc[0]
     lines = [
         "# Moneta 2-Step stage sizing with real lot floors",
@@ -204,7 +211,17 @@ def main():
                      f"{r.funded_payout_conditional*100:.1f}% | {r.funded_breach*100:.1f}% | {r.days_to_first_payout:.0f} |")
     lines += ["", f"Recommended: **{best['phase_book']}** at USD {best['phase_target_usd']:.0f} through Phase 1-2, "
               f"then **{best['funded_book']}** at USD {best['funded_target_usd']:.0f} when funded "
-              f"({best['payout']*100:.1f}% first payout, {best['funded_breach']*100:.1f}% funded breach).", ""]
+              f"({best['payout']*100:.1f}% first payout, {best['funded_breach']*100:.1f}% funded breach).", "",
+              "### Gold X9 in the funded book",
+              "",
+              "Gold X9 (Low) stays in the funded book. Owner decision 2026-12-20 after the sleeve",
+              "comparison in `live/2026-12-20-gold-x9-decision.md`: X9 (Low) has the best PF (2.55)",
+              "and mean R (0.396) of the catalogue, and the funded gold books beat the no-gold book",
+              "on first payout and breach. Open-model caveat: the 2% same-symbol floating-loss",
+              "trigger is not visible to a closed-trade bootstrap. X9 (Low) ran up to 15 same-side",
+              "XAUUSD legs (2 of 723 days >= 11 legs); at 0.02 lots 11 legs = USD 218 open risk >",
+              "the USD 200 trigger, at 0.01 lots the peak is USD 148. Watch the ladder count daily.",
+              ""]
     lines += ["", "## Selected allocations", "",
               "| Stage | Book | Target | Lots | Actual risk | Both phases / payout | Eval breach |",
               "|---|---|---:|---|---:|---:|---:|"]

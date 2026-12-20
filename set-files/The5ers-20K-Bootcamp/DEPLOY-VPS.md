@@ -19,6 +19,18 @@ terminal's `MQL5\Profiles\Templates` and apply the template that matches the sym
 In the chart: `Right click > Templates > Load` (or drag the `.tpl` in), then attach
 the EA. A chart with the wrong colours is a chart that skipped the template step.
 
+## 0b. Fresh install: the login only survives through the start file
+
+A brand-new MT5 install ignores `[Common] Login/Server/Password` in `common.ini`,
+the `/login:` switch and a `/config:` that only carries `[Common]`: it opens the
+"Open an Account" wizard and never authorizes. Authorize once through that wizard
+(script it with Win32 in the interactive desktop session if you are on SSH), then
+put a `[Common] Login/Server/Password` start file on disk and launch with
+`/config:<path>` from the start script. The `accounts.dat` the wizard writes does
+not keep the password unless `Save password` was ticked, so a plain launch starts
+unauthorized and every EA aborts at init (`connected=0`, account mode reads 0).
+Keep that start file restricted to SYSTEM + Administrators.
+
 ## 1. Upload the experts (once per build)
 
 Copy each `.ex5` from the repo tree to the same relative path under

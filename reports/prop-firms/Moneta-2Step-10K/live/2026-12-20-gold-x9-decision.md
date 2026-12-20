@@ -89,5 +89,9 @@ not a single trade.
    with gold at 0.01 (1R USD 9.90) still beats the current one: payout 99.2%,
    breach 0.08%, worst day −181, expected $294.
 
-Not applied yet: changing the funded book changes manifested lots and set
-files, so it waits for the owner's yes.
+**Applied 2026-12-20 (owner yes).** `analysis/analyze_moneta_sizing.py` now
+carries the gold-inclusive funded book; `analysis/build_set_files.py` emits it
+(`Funded\01. Gold X9 Low.set` 0.02 magic 770301 + OBR 0.40/770302 +
+GotobiFix EURJPY 0.24/770303 + Tokyo Coil 0.14/770304; Flash ORB dropped).
+Phase-1/Phase-2 books unchanged (X9 0.02 + OBR 0.40). Deployed to the VPS
+account 811057 — see [`2026-12-20-deployment.md`](2026-12-20-deployment.md).

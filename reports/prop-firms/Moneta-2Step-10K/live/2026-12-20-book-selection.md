@@ -63,7 +63,8 @@ arithmetic.
    shared one.
 3. **Gold in the funded book: see
    [`2026-12-20-gold-x9-decision.md`](2026-12-20-gold-x9-decision.md).** The
-   factual comparison says gold belongs in the funded book; the switch is not
-   applied yet, it changes manifested lots and set files.
+   factual comparison says gold belongs in the funded book. **Applied 2026-12-20
+   (owner yes):** funded book = X9 (Low) 0.02 + OBR 0.40 + GotobiFix EURJPY 0.24
+   + Tokyo Coil 0.14 (Flash ORB dropped); sets regenerated and published.
 4. **News guard: done.** Every generated set now pins the guard on; both Moneta and
    The5ers sets were regenerated through `analysis/sync_set_files.py`.
