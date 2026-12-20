@@ -1,3 +1,28 @@
+## Forty-ninth pass - 2026-12-20: light theme aligned to Gold X9 dim-light revamp across all 15 EAs
+
+- User reported the v2 standard includes Gold X9's light-mode colour revamp and the other EAs did
+  not follow it. Confirmed `PANEL_STANDARD_v2.md` describes the dim-light ("Dim light") card:
+  mid-grey card `C'174,182,196'`, bg `C'158,167,184'`, border `C'110,121,142'`, dark shadows
+  `C'20,24,32'`/`C'34,40,52'`, title `C'96,56,0'`, body `C'14,20,32'`, muted `C'46,56,76'`,
+  pos `C'6,80,40'`, neg `C'136,20,20'`, rule `C'150,159,176'`, track `C'142,151,168'`,
+  cell `C'28,38,56'`, badges red `222,178,178`/`120,18,18`/`176,108,108`, amber
+  `222,204,152`/`98,60,0`/`170,140,70`, green `178,210,190`/`6,78,40`/`104,150,124`.
+- Applied that table to all 14 other EAs' embedded `ThemeApply` light values (the pale near-white
+  card was replaced; dark values unchanged), updated the LIGHT enum comment to "soft grey card",
+  and updated NBM's `NBMV_P_*` panel tokens (annotation `NBMV_*` palette untouched). TT has no
+  `CLR_TRACK`/`CLR_TEXT_CELL` because it never uses them.
+- `PANEL_STANDARD.md` §2 token table/note and `PanelKit.mqh` `PkThemeApply` corrected to the same
+  dim-light values; verified no pale-palette literals remain anywhere in `Experts` `.mq5`/`.mqh`.
+- Headless compile (this session, one EA per invocation via `mf.ps1`): all 15 EAs
+  `Result: 0 errors, 0 warnings` (X9 23702 ms, RBE 14636, TokyoCoil 16100, VB 21790, OBR 19812,
+  OpenDrive 14824, NQP 22258, OS 25403, Sigma 27432, Flash 15969, NBM 11063, FVG 34400, VWP 16667,
+  TT 13126, GotobiFix 14041).
+- `panel_lint.py --all <Experts>` -> 15/15 PASS. `Python/tests/test_engine.py` -> PASS (0 failure(s)).
+- `sync_experts.py` mirrored 211 files; repo changes limited to the 14 `ChartVisuals.mqh` plus
+  rebuilt `.ex5` (X9 source unchanged, binary rebuilt) and this handoff.
+- Not run / unverified: no screenshot audit, no backtest, live deployment or trades.
+- Next: portable-terminal visual screenshot audit of the v2 panels in both themes.
+
 ## Forty-eighth pass - 2026-12-20: redundant clock rows dropped; v1 backups and stale doc copy removed
 
 - Deleted `C:\Users\Administrator\AppData\Local\Temp\opencode\panel_v1_backup\` (whole dir).

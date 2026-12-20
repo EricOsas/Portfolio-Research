@@ -103,7 +103,7 @@ void VWPInitVisual()
 string VWPPanelPrefix(){return VWPVisualPrefix()+"PANEL_";}
 enum ENUM_PANEL_THEME {
    PANEL_THEME_DARK  = 0,   // Dark - charcoal card, pale text
-   PANEL_THEME_LIGHT = 1    // Dim light - pale card, dark text
+   PANEL_THEME_LIGHT = 1    // Dim light - soft grey card, dark text
 };
 enum ENUM_PANEL_TZ {
    PANEL_TZ_NY        = 0,   // New York (EST/EDT) - default
@@ -142,30 +142,30 @@ color CLR_BADGE_BG[3], CLR_BADGE_TX[3], CLR_BADGE_BD[3];   // 0 = red, 1 = amber
 void PanelThemeApply()
 {
    bool light = (InpPanelTheme == PANEL_THEME_LIGHT);
-   CLR_PANEL_CARD   = light ? C'251,252,254' : C'13,17,24';
-   CLR_PANEL_BG     = light ? C'238,241,246' : C'21,27,38';
-   CLR_PANEL_BORDER = light ? C'205,212,224' : C'40,50,68';
-   CLR_SHADOW2      = light ? C'198,204,212' : C'6,6,6';
-   CLR_SHADOW1      = light ? C'214,219,226' : C'12,12,12';
-   CLR_TEXT_TITLE   = light ? C'170,98,0'    : C'240,180,41';
-   CLR_TEXT_BODY    = light ? C'28,35,48'    : C'228,234,244';
-   CLR_TEXT_MUTED   = light ? C'106,118,138' : C'122,135,156';
-   CLR_TEXT_POS     = light ? C'14,138,78'   : C'61,220,132';
-   CLR_TEXT_NEG     = light ? C'201,48,48'   : C'255,92,92';
-   CLR_TEXT_WARN    = light ? C'170,98,0'    : C'240,180,41';
-   CLR_TEXT_INFO    = light ? C'58,68,86'    : C'196,206,222';
-   CLR_RULE         = light ? C'228,232,239' : C'30,38,52';
-   CLR_TRACK        = light ? C'222,227,236' : C'30,38,52';
-   CLR_TEXT_CELL    = light ? C'58,68,86'    : C'196,206,222';
-   CLR_BADGE_BG[0]  = light ? C'253,230,230' : C'58,21,23';
-   CLR_BADGE_TX[0]  = light ? C'176,32,32'   : C'255,122,122';
-   CLR_BADGE_BD[0]  = light ? C'232,165,165' : C'107,34,38';
-   CLR_BADGE_BG[1]  = light ? C'255,243,214' : C'52,40,12';
-   CLR_BADGE_TX[1]  = light ? C'150,98,0'    : C'240,180,41';
-   CLR_BADGE_BD[1]  = light ? C'232,200,120' : C'100,78,20';
-   CLR_BADGE_BG[2]  = light ? C'222,245,232' : C'16,48,34';
-   CLR_BADGE_TX[2]  = light ? C'16,120,64'   : C'61,220,132';
-   CLR_BADGE_BD[2]  = light ? C'160,208,180' : C'30,90,60';
+   CLR_PANEL_CARD   = light ? C'174,182,196' : C'13,17,24';
+   CLR_PANEL_BG     = light ? C'158,167,184' : C'21,27,38';
+   CLR_PANEL_BORDER = light ? C'110,121,142' : C'40,50,68';
+   CLR_SHADOW2      = light ? C'20,24,32' : C'6,6,6';
+   CLR_SHADOW1      = light ? C'34,40,52' : C'12,12,12';
+   CLR_TEXT_TITLE   = light ? C'96,56,0'    : C'240,180,41';
+   CLR_TEXT_BODY    = light ? C'14,20,32'    : C'228,234,244';
+   CLR_TEXT_MUTED   = light ? C'46,56,76' : C'122,135,156';
+   CLR_TEXT_POS     = light ? C'6,80,40'   : C'61,220,132';
+   CLR_TEXT_NEG     = light ? C'136,20,20'   : C'255,92,92';
+   CLR_TEXT_WARN    = light ? C'96,56,0'    : C'240,180,41';
+   CLR_TEXT_INFO    = light ? C'28,38,56'    : C'196,206,222';
+   CLR_RULE         = light ? C'150,159,176' : C'30,38,52';
+   CLR_TRACK        = light ? C'142,151,168' : C'30,38,52';
+   CLR_TEXT_CELL    = light ? C'28,38,56'    : C'196,206,222';
+   CLR_BADGE_BG[0]  = light ? C'222,178,178' : C'58,21,23';
+   CLR_BADGE_TX[0]  = light ? C'120,18,18'   : C'255,122,122';
+   CLR_BADGE_BD[0]  = light ? C'176,108,108' : C'107,34,38';
+   CLR_BADGE_BG[1]  = light ? C'222,204,152' : C'52,40,12';
+   CLR_BADGE_TX[1]  = light ? C'98,60,0'    : C'240,180,41';
+   CLR_BADGE_BD[1]  = light ? C'170,140,70' : C'100,78,20';
+   CLR_BADGE_BG[2]  = light ? C'178,210,190' : C'16,48,34';
+   CLR_BADGE_TX[2]  = light ? C'6,78,40'   : C'61,220,132';
+   CLR_BADGE_BD[2]  = light ? C'104,150,124' : C'30,90,60';
 }
 
 int PanelPlotW()   // chart pixels the plot actually owns: the price scale is not ours
