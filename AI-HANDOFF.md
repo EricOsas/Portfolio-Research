@@ -1,3 +1,11 @@
+## 2026-12-20 (later) — prop-firm README statuses: Moneta live-not-deployed, week labels fixed
+
+- Moneta $10k 2-Phase Standard account purchased 2026-12-20 (owner; no trades deployed yet). `analysis/build_live_and_prop_reports.py` write_readmes: Moneta status note + `reports/prop-firms/README.md` table row now say **live**, purchased 2026-12-20, not yet deployed.
+- The5ers live-note link labels now derived from the filename `weekN-...` (week 2 and week 3 were both labelled "Week 1 live vs backtest"); live notes are enumerated for any firm that has `live/*.md`, not just The5ers.
+- The5ers status cites captured live chart inputs (2026-12-19, `week3-evidence-20261219/parsed-chart-inputs.json`): RiskMoney 7.19 / 7.34 / 6.67 = 0.144-0.147% of the $5,000 Step-1 balance, so the 0.15%/sleeve dial is confirmed live; 0.30% is the retired pack only.
+- Evidence: `py_compile` OK on the generator; the three generated READMEs hand-updated to match what the generator now emits; full Monte Carlo rebuild not run locally (CI rebuild fires on this `analysis/*.py` push). Commit `3fd5bd2`, pushed after rebase on bot `bfe1d14`.
+- Two new prop accounts have their own sessions (Moneta, Funded Trader Markets) with briefs in `Documents\Portfolio\Deplotments\prop-firm-briefs\`.
+
 ## 2026-12-20 — DATA-04 read-only audit/reconciliation pass (admin follow-up; files updated, datasets frozen)
 
 - Portfolio-Research main after push: `34a2763e621cfe9c4acd65d7952dd8fd1eabb9a6` (commit only docs/scripts under `data/DATA-04/`; 12 canonical CSV rows/sha/bytes identical to previous committed manifest, confirmed by diff; no dataset/cache/NT8 file modified, no terminal launched, no backtest, no EdgeOS commit/deploy).
