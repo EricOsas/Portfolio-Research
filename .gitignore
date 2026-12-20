@@ -13,3 +13,8 @@ bin/
 
 # Terminal-local MCP bridge config (contains a bearer token)
 mt5_mcp_config.txt
+
+# Stock MetaTrader Expert folders (not our bots)
+strategies/mt5/Advisors/
+strategies/mt5/Examples/
+strategies/mt5/Free Robots/
