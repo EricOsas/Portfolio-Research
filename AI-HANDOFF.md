@@ -1,3 +1,8 @@
+## 2026-12-20 (later 2) — removed stray stock MT5 Experts folders from working tree
+
+- `strategies/mt5/Advisors` (8), `Examples` (34), `Free Robots` (56) deleted from the working tree. They were **untracked and never committed**: `git log --all -- strategies/mt5/Advisors|Examples|Free Robots` empty, not in `git ls-tree -r origin/main`, and absent from the terminal `MQL5\Experts` mirror source (`D0E8209F77C8CF37AD8BF550E51FF075`) — so they were never pushed.
+- Added them to `.gitignore` (`e835726`) so a stray copy cannot be staged again. Tree clean, `origin/main...HEAD` = `0 0`.
+
 ## 2026-12-20 (later) — prop-firm README statuses: Moneta live-not-deployed, week labels fixed
 
 - Moneta $10k 2-Phase Standard account purchased 2026-12-20 (owner; no trades deployed yet). `analysis/build_live_and_prop_reports.py` write_readmes: Moneta status note + `reports/prop-firms/README.md` table row now say **live**, purchased 2026-12-20, not yet deployed.
