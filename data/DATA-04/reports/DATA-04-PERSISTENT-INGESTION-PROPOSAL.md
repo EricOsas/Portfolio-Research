@@ -1,11 +1,21 @@
-# DATA-04 — persistent market-data ingestion proposal (design only)
+# DATA-04 — persistent market-data ingestion and delivery proposal (design only)
 
-Status: **proposal, not implemented.** No Cloudflare, GitHub Actions, Worker, R2/D1,
-secret, scheduled upload or EdgeOS schema change exists. No credential is stored in
-any repository. Nothing in this document authorizes spend.
+Status: **design record, not implemented.** No R2 bucket, D1/KV binding, secret,
+schedule, Worker endpoint, schema change or EdgeOS edit exists. No credential is stored
+in any repository. Nothing here authorizes spend.
 
-Scope: how the local datasets built under DATA-04 stay current after the local
-extraction pass. Read-only collector, data-only, incapable of placing orders.
+Admin decision of 2026-12-20: the local IC Markets-only M1 rebuild is accepted as
+complete (Portfolio-Research/main `22790fa23692b4f0a34ca46ab7e2e4da0f21412f`); the
+hosting and delivery design below is approved in principle. No EdgeOS changes,
+hosting changes or further local deletions are authorized in that batch. This document
+is the required design-only update for separate owner review.
+
+Scope: the six canonical CFD datasets only — XAUUSD, USTEC, DE40, USDJPY, EURJPY,
+GBPJPY — IC Markets only, genuine M1 bars, schema
+`ts_utc,ts_ny,open,high,low,close,volume,contract`, `volume` = tick volume, clock =
+strict America/New_York, bars open-stamped. MetaQuotes and the USTEC composite are
+not revived. CME futures (NQ, GC, FDAX, 6J) stay on the existing local DATA-04 path
+and are not part of this proposal.
 
 ---
 
@@ -13,200 +23,223 @@ extraction pass. Read-only collector, data-only, incapable of placing orders.
 
 | Layer | Today | Owner |
 |---|---|---|
-| Raw source | MT5 terminal `.hcc` cache (`MetaQuotes-Demo`, `ICMarketsSC-Demo`), NinjaTrader `db/minute/*.ncd` | terminal, read-only |
-| Canonical CSV | `CFD data/OHLCV/<SYM>/*.csv`, `CME Data/OHLC/<SYM>/*.csv`, schema `ts_utc,ts_ny,open,high,low,close,volume,contract` | `engine/` |
-| Builders | `build_metaquotes_cfd.py`, `build_nq_native.py`, `build_ustec_composite.py` | `engine/` |
-| Registry | `data_index.json` — rows, first/last UTC, SHA-256, clock rule, provenance | `engine/marketdata.py` |
-| Audit sidecars | `<SYM>_1m_continuous.sources.json`, `USTEC_1m_composite.sources.json` | builders |
-| Journal | `journal/runs.jsonl` | `engine/marketdata.py` |
+| Raw source | MT5 terminal `.hcc` cache (`ICMarketsSC-Demo`), read-only | terminal |
+| Canonical CSV | `CFD data/OHLCV/<SYM>/<SYM>_1m_icmarkets.csv` + `.sources.json` | `engine/build_ic_m1.py` |
+| Registry | `data_index.json` — rows, first/last UTC, SHA-256, boundary, exclusions, provenance | `engine/marketdata.py` |
+| Builders | `build_ic_m1.py` (CFDs), `build_nq_native.py` (CME) | `engine/` |
+| Reports | `data/DATA-04/reports/` — completion record, manifest, verify, overlap, provenance, CopyRates reconciliation | DATA-04 |
 
-Every builder is already **idempotent over source files**: re-running on an unchanged
-`.hcc`/`.ncd` set reproduces the same rows and the same SHA-256. That property is the
-whole basis of the update path below — no new diff engine is needed.
-
----
-
-## 2. Three jobs, deliberately separated
-
-1. **Collect** (local, Windows): read new raw bars from the terminal, append to the
-   canonical CSV, re-register, re-hash.
-2. **Publish** (network): push a compact incremental payload to storage EdgeOS reads.
-3. **Serve** (EdgeOS): read-only API over that storage.
-
-They fail independently. A dead network must never block a local build, and a broken
-local terminal must never corrupt what EdgeOS already serves.
+Builders are idempotent over source files: re-running on an unchanged `.hcc` set
+reproduces the same rows and the same SHA-256. The current six canonicals total
+**3.267 GB**.
 
 ---
 
-## 3. Collector (local, read-only)
+## 2. Where the canonical data should live (R2 layout and revision strategy)
 
-Runs on the Windows machine as a scheduled task, one process per source.
+Preferred architecture: **Cloudflare R2 Standard** for bulk data, the **existing
+EdgeOS Worker** as the controlled access layer, **D1 or the existing approved
+catalogue layer** for metadata, revision records and current-version pointers,
+**GitHub** for builder code, schemas, small manifests, tests and provenance only.
 
-**MT5 CFD.** Python `MetaTrader5` package, `initialize(path=...)` against the existing
-terminal, then `copy_rates_range(symbol, TIMEFRAME_M1, from, to)`. Read-only calls
-only: `initialize`, `copy_rates_range`, `symbol_info`, `terminal_info`. The collector
-module must not import or call any trading function (`order_send`, `position_*`).
+- Do not put multi-gigabyte OHLCV files in GitHub, D1 or browser assets.
+- Do not create another Worker or another production site.
+- Six separate CFD datasets, each with its own source identity and revision history.
 
-Two hard constraints learned in DATA-04:
-
-- `initialize()` attaches to the **currently logged-in account**, so it inherits
-  whichever server the owner has open. The collector must read `account_info().server`
-  and refuse to write unless it matches the expected server for that dataset. A
-  mismatch is a *stop*, not a retry.
-- Terminal login state is the owner's. The collector never logs in, never switches
-  account, never requests credentials.
-
-**NinjaTrader.** No supported headless API. Two options, both owner-dependent:
-
-- (a) NinjaScript `AddOn`/`Strategy` that writes the same canonical CSV on a timer,
-  using `BarsRequest` for the rolling window. Preferred: no external process, no
-  file parsing of `.ncd`.
-- (b) Keep the current `.ncd` decoder and require the owner to leave NT8 running and
-  its minute data current. Cheaper, but the collector cannot tell "no new bars" from
-  "NT8 was closed all week" — it needs an explicit freshness assertion from the owner
-  or from NT8's own last-write timestamp.
-
-Until (a) exists, NT8 is **manual**: the owner runs `build_nq_native.py` after an NT8
-data update. Do not pretend this is automated.
-
-**Append rule.** The collector only appends bars strictly newer than
-`last_utc` in `data_index.json`, and only after verifying that the last *N* existing
-bars in the canonical CSV match the source byte-for-byte on OHLCV. If they do not
-match, the run stops and reports a revision conflict (§6) instead of appending.
-
-**Composite (USTEC only).** The composite is rebuilt, not appended: its IC prefix is
-frozen at the seam, its MetaQuotes suffix is rebuilt from source. Rebuild cost is
-~90 s, so it runs whenever the suffix moves.
-
----
-
-## 4. Publish payload
-
-Per dataset, per run, one immutable object plus a mutable pointer.
+Object layout (proposed; immutable, time-partitioned increments):
 
 ```
-market-data/v1/<dataset>/<revision>/bars.parquet.zst   # only the new rows
-market-data/v1/<dataset>/<revision>/meta.json          # see below
-market-data/v1/<dataset>/latest.json                   # pointer: {revision, rows, last_utc}
+market-data/cfd/<SYM>/revisions/<revision>/bars-<from>_<to>.csv.gz   # or .csv / .parquet release
+market-data/cfd/<SYM>/revisions/<revision>/manifest.json
+market-data/cfd/<SYM>/current.json            # pointer row in D1/catalogue (not R2-only)
+market-data/cfd/bundles/<bundle_id>.zip       # short-lived on-demand archive
 ```
 
-`meta.json`:
-
-```json
-{
-  "dataset": "NQ", "source": "NinjaTrader8", "kind": "futures",
-  "revision": "2026-12-19T22:10:04Z",
-  "base_revision": "2026-12-18T22:04:11Z",
-  "from_utc": "2026-12-18T22:00:00Z", "to_utc": "2026-12-19T22:00:00Z",
-  "rows": 1440, "cumulative_rows": 5105824, "cumulative_sha256": "3f201ff3...",
-  "schema": ["ts_utc","ts_ny","open","high","low","close","volume","contract"],
-  "clock_rule": "NT8 .ncd ET-local close stamp -> utc - 60s; strict America/New_York",
-  "volume_semantics": "exchange volume",
-  "previous_object": "market-data/v1/NQ/2026-12-18T22:04:11Z/bars.parquet.zst"
-}
-```
-
-Why increments and not the whole file: NQ alone is 415 MB CSV; the daily increment is
-~1 MB. Parquet + zstd cuts that again, roughly 4×.
-
-`cumulative_sha256` is what makes the store verifiable: a consumer can rebuild the
-whole series from the chain of increments and compare to one hash, without trusting
-any individual upload.
+Each revision records: dataset, source (`ICMarketsSC-Demo`), schema, clock rule,
+volume semantics, `revision`, `base_revision`, changed interval (`from_utc`/`to_utc`),
+row count, cumulative row count, cumulative SHA-256, per-object SHA-256, exclusions
+summary, `revision_kind` (`increment` | `correction`), `corrects`, and
+`published_at`. Increments are stored, not a full 3.27 GB replacement every six hours.
+A correction creates a new identifiable revision; previously referenced research data
+is never silently mutated. A restore test must reconstruct each canonical from the
+revision chain and match its recorded cumulative SHA-256.
 
 ---
 
-## 5. Storage and EdgeOS read path
+## 3. Six-hour ingestion and correction protocol
 
-| Need | Choice | Why |
-|---|---|---|
-| Bulk bar objects | **R2** | no egress fee, S3 API, immutable object per revision |
-| Pointer + dataset catalogue | **KV** (or D1 table) | one small read per request |
-| Query/index | **D1** optional | only if EdgeOS needs cross-dataset SQL; a KV pointer plus R2 range reads covers charts |
-| Code, schema, manifests | **GitHub** | diffable, reviewable; **not** bulk bars |
+A read-only collector acquires closed M1 bars from the already-authenticated IC
+Markets MT5 terminal session. It verifies the expected server before accepting data:
+if `account_info().server` is not the expected IC Markets server, the run stops and
+publishes nothing. It never logs in, never switches accounts and never imports or
+calls trading functions (`order_send`, `position_*`).
 
-GitHub is the wrong store for OHLCV: 400 MB per dataset, per revision, with no
-immutable-per-revision semantics and hard repo size limits. Keep only `meta.json`
-chain summaries and the schema in git.
+Every refresh run:
 
-Read path: `GET /api/data/<dataset>/manifest` → pointer from KV; `GET /api/data/<dataset>/bars?from=&to=`
-→ Worker reads R2, filters, returns JSON or Arrow. Public read, no auth, because
-market data is not account data. **Account data stays behind auth and never shares a
-bucket with market data** — that separation is PRIV-01's lesson.
+1. Uses an overlap window to detect corrections and duplicate timestamps.
+2. Rejects incomplete or forming bars; accepts closed M1 bars only.
+3. Validates OHLC integrity, finite/positive prices, high/low bounds, integer volume,
+   timestamp uniqueness/ordering, UTC→NY conversion and M1 cadence.
+4. Applies the same boundary/cadence rules as `build_ic_m1.py`; no sparse daily or
+   higher-timeframe rows enter a revision.
+5. Is idempotent: same source state produces the same revision content and hash;
+   re-publishing an existing revision is a no-op.
+6. Records duplicate/gap statistics and gap lists; never fills gaps silently.
+7. Publishes a new immutable revision only after verification passes.
+8. Advances the current-version pointer atomically only after successful publication.
+9. Reports `last_successful_sync` and `latest_available_bar_utc`; if the terminal is
+   offline or source is stale, the previous revision stays current and freshness shows
+   the real age. A failed collector never presents stale data as current.
 
----
-
-## 6. Correctness rules
-
-- **Idempotency.** Object key = `<dataset>/<revision>`. Re-uploading the same
-  revision is a no-op; R2 `If-None-Match` on the object makes it cheap.
-- **Revision conflict.** If new source bars change an already-published minute
-  (provider corrections do happen), publish a *new* revision with
-  `"revision_kind": "correction"` and an explicit `corrects: [ts...]` list. Never
-  mutate a published object. Consumers choose whether to re-fetch.
-- **Gap repair.** A run that sees a gap in the source larger than the market's normal
-  closed window records `gaps: [[from,to,minutes]]` in `meta.json`. It does not fill
-  it. Backfill is a separate, explicitly triggered job that re-reads a date range and
-  publishes a correction revision.
-- **Clock.** `ts_utc` is derived once, at collect time, by the same rules the local
-  builders use. The publisher never re-derives it. Every payload carries `clock_rule`.
-- **Volume.** `volume_semantics` is mandatory (`tick_volume` for CFD,
-  `exchange_volume` for CME). A consumer that mixes the two is a bug in the consumer,
-  but the field makes it detectable.
-- **Freshness.** `latest.json` carries `published_at`. EdgeOS shows the data timestamp
-  to the user; it never presents a stale series as live.
+A source value change against an already-published minute produces a `correction`
+revision with an explicit list of corrected timestamps; consumers choose whether to
+re-fetch. Fail-closed on source identity, validation or partial upload failure
+(pointer not advanced; rollback is re-pointing to the previous revision).
 
 ---
 
-## 7. Failure handling
+## 4. Dataset metadata and revision pointer design
 
-| Failure | Behaviour |
+- D1 or existing approved catalogue layer holds: dataset row (key, name, symbol,
+  source, timeframe, schema, clock rule, volume semantics, coverage, exclusions
+  reference), revision records (revision id, base_revision, kind, interval, row counts,
+  cumulative SHA-256, object keys, published_at, validation result) and the per-dataset
+  current pointer (`revision`, `rows`, `first_utc`, `last_utc`, `last_successful_sync`,
+  `latest_bar_utc`, freshness status).
+- EdgeOS AI, Projects and Research use the same dataset catalogue and access contract;
+  no duplicate dataset system for AI, Research or Projects.
+- Python research runs record the exact dataset revision(s) and hashes used.
+
+---
+
+## 5. Authentication and short-lived download authorization
+
+- Data is owner-only/private until the provider permission gate clears; no public
+  bucket and no public dataset access before then.
+- The existing EdgeOS Worker authenticates the owner's session, checks authorization
+  and either streams data or issues a short-lived, object-specific download URL.
+- R2 presigned URLs are bearer tokens: keep expiries short, scope each URL to one
+  object, never expose R2 credentials to browser JavaScript.
+- Account data stays behind auth and never shares a bucket with market data.
+
+---
+
+## 6. Individual download and on-demand ZIP64 bundle flow
+
+Two delivery levels:
+
+| Download | Decision |
 |---|---|
-| Terminal not running / not logged in | collector exits non-zero, publishes nothing, writes a local run record |
-| Wrong server on the terminal | stop; do not write; alert |
-| Source has fewer bars than the canonical tail | stop; report truncation, do not publish |
-| Source bar differs from canonical | correction revision path |
-| Upload fails mid-run | object write is atomic per revision; pointer not advanced, so consumers still see the previous revision |
-| Two collectors run at once | single-instance mutex on the Windows task plus `base_revision` precondition on publish; a stale base is rejected |
-| Bad payload reaches R2 | pointer still points at the previous revision; roll back by repointing |
+| Individual instrument | Direct CSV download; Parquet also available for analytical use |
+| All six CFD instruments | On-demand ZIP64 bundle |
+| 7z | Deferred until comparative tests show a meaningful benefit over ZIP64 |
 
-**Rollback** is one KV write: point `latest.json` at the previous revision. No data
-deletion, no schema migration.
-
----
-
-## 8. Cost and limits (order of magnitude, not a quote)
-
-- R2: ~3 GB total for all 12 datasets compressed, ~1 MB/day growth. Storage and
-  Class A writes sit inside the free tier; Class B reads dominate and are cheap.
-- Workers: one request per chart range. Free tier is enough for a single user;
-  the first thing that would exceed it is per-minute polling from many clients.
-- KV: one pointer read per manifest request.
-- No paid data source, no egress charge, no GPU.
-
-Set a hard monthly cap on the Cloudflare account before the first upload, and a
-kill switch: disable the scheduled task on Windows, repoint `latest.json`, done.
+- The bundle contains six separate instruments, never an artificial combined series.
+- Every download includes a manifest: instrument, source, timeframe, row count,
+  coverage, clock and volume conventions, exclusions, revision, file sizes and SHA-256
+  hashes; the bundle also has a bundle hash.
+- Archives are generated from one pinned set of revisions; a six-hour update occurring
+  during export must not mix dataset versions.
+- Multi-gigabyte archives are not compressed inside a Free Worker (Free Worker CPU
+  limit is 10 ms per request). The approved Python compute runner creates the archive;
+  temporary archives are stored in R2 with a short expiry and removed automatically
+  after delivery.
+- Worker path: authenticate, authorize, then stream data or issue a short-lived
+  object-specific URL.
 
 ---
 
-## 9. What this proposal does NOT do
+## 7. Python runner responsibilities and temporary cleanup
 
-- Does not touch `FivePercentOnline-Real` or any trading terminal session beyond
-  read-only rate queries.
-- Does not put MT5 credentials, upload tokens or account data in any repository.
-- Does not implement Cloudflare, Workers, R2, D1, KV, Actions or EdgeOS schema
-  changes. Those are separate, explicitly authorized tasks.
-- Does not promote, backtest or claim validity for any dataset.
+- Archive creation (pinned revision), validation, and on-demand bundle generation.
+- Historical-data processing and research reads bind to exact revisions and hashes.
+- Temporary local working files and temporary archives are deleted when the run or
+  delivery expiry completes; nothing temporary becomes canonical.
 
 ---
 
-## 10. Proposed sequence, if the owner approves
+## 8. Free-tier capacity and hard-stop behavior
 
-1. Collector for MT5 CFD only, writing locally, no network. One dataset (XAUUSD).
-   Prove idempotency: two runs, same SHA-256.
-2. Add the publish step to R2 for that one dataset; verify a rebuild from the
-   increment chain reproduces `cumulative_sha256`.
-3. EdgeOS read endpoint, read-only, for that dataset.
-4. Widen to the remaining CFD datasets.
-5. NT8 path: decide (a) NinjaScript writer vs (b) manual + freshness assertion, then
-   implement whichever the owner picks.
-6. Only then schedule anything.
+- Current six CSVs: 3.267 GB → fits inside R2 Standard's 10 GB-month free storage
+  allowance and free egress; free tier includes 1,000,000 Class A and 10,000,000
+  Class B operations per month. Six-hour increments add roughly 1 MB/day per dataset.
+- Hard stops: set a monthly account budget/cap before first upload; fail closed when a
+  cap, quota, validation or identity check fails; keep the previous pointer; provide a
+  kill switch (disable the Windows scheduled task, re-point the pointer).
+- EdgeOS AI requests instruments and date ranges, not repeated downloads of whole
+  histories.
+
+---
+
+## 9. Provider permission status (gate)
+
+IC Markets SCB terms §10.24 state that market pricing and volume data may be
+proprietary and that display, dissemination or other use may be restricted. Before
+uploading to R2 or enabling downloads: record the applicable agreement and obtain
+written confirmation that it permits private cloud storage and owner-only access across
+the owner's devices; request written clarification if necessary.
+
+Until settled: no public dataset access, no R2 upload, no external distribution and no
+EdgeOS dataset endpoint.
+
+---
+
+## 10. Local retention and recovery sequence
+
+Desired end state: no permanent canonical CSV collection on this Windows machine.
+**Do not delete the local canonicals now.** Deletion is gated on all of:
+
+1. Written data-use permission for the proposed hosting and delivery.
+2. Hosted objects verified against the exact six SHA-256 hashes.
+3. A successful independent download and re-verification.
+4. A successful restore/reconstruction test from the hosted revision chain.
+5. A working, verified six-hour update cycle.
+6. Confirmation that the required source-recovery material is preserved elsewhere.
+
+After that handoff, remove the six generated canonical CSVs, staging files and
+temporary exports from this machine; keep the builder, validators, tests, small
+manifests and audit reports in the repository. The raw IC Markets `.hcc` cache is a
+separate source archive, not an EdgeOS download asset; it must also be transferred to
+a verified backup location and a tested reconstruction route preserved before removing
+it from this machine. Do not sacrifice the ability to reconstruct the canonicals just
+to clear local disk space.
+
+---
+
+## 11. EdgeOS ownership (future work packages)
+
+| Work | Owner |
+|---|---|
+| Local extraction and canonical source evidence | DATA-04 #56 |
+| Persistent six-hour ingestion and R2 publishing | DATA-03 #48 |
+| Market-data catalogue, Settings and download interface | DATA-02 #37 |
+| Private authentication and storage access | INF-01 #24 |
+| Python data loading and run revision binding | ENG-01 #28 |
+| On-site AI consumption (shared data access contract) | AI-04 |
+| Backup, retention and operational monitoring | OPS-01 |
+
+DATA-04 does not absorb the EdgeOS download interface or the Worker/private-storage
+layer. No EdgeOS modification or deployment is authorized by this proposal.
+
+PRIV-01 #40 remains closed and user-accepted; the old here.now account-publication hold
+was superseded and here.now retirement does not reopen it. The market-data delivery
+requirements here (provider data-use permission, private storage, authenticated
+access) are separate from that incident.
+
+---
+
+## 12. Unresolved gates and proposed sequence
+
+Unresolved gates: provider data-use written permission; R2/D1 bindings, credentials and
+budget cap; EdgeOS catalogue/download implementation under DATA-02/DATA-03/INF-01;
+independent download + reconstruction test; six-hour collector verification; backup of
+raw IC `.hcc` and local retention handoff.
+
+Sequence after separate approval: (1) provider permission → (2) read-only six-hour
+collector design/implementation with local dry runs → (3) R2 revision publishing and
+restore test → (4) Worker auth + short-lived download links, individual CSV/Parquet →
+(5) on-demand ZIP64 bundle via approved Python runner → (6) independent download and
+hash verification → (7) retention handoff and local cleanup gate.
+
+No buckets, bindings, secrets, schedules, endpoints, schemas, archives, upload tokens
+or public links are created by this document.
