@@ -33,11 +33,15 @@ from `data_index.json`, not retyped by hand.
 |---|---:|---|---|---:|
 | NQ | 5,105,824 | 2012-01-03T11:00:00Z | 2026-12-18T21:59:00Z | 0 |
 | GC | 5,930,719 | 2009-12-28T05:00:00Z | 2026-12-18T21:59:00Z | 0 |
-| FDAX | 4,092,772 | 2009-12-28T07:00:00Z | 2026-12-18T21:03:00Z | 1 |
+| FDAX | 4,092,767 | 2009-12-28T07:00:00Z | 2026-12-18T21:03:00Z | 6 |
 | 6J | 2,407,444 | 2020-01-01T23:00:00Z | 2026-12-18T21:59:00Z | 60 |
 
 Quarantined rows are recorded in the dataset's `.sources.json` with the exact reason;
-the raw `.ncd` is untouched.
+the raw `.ncd` is untouched. Liquid OHLC must also be positive (`low > 0`, `high > 0`);
+FDAX was rebuilt after 5 all-zero rows (`2010-03-22..26T06:50Z`) were caught, taking it
+from 4,092,772 to 4,092,767 rows with 6 quarantined total (5 zero rows + 1 pre-existing
+invalid bar on `2019-03-14T03:59Z`). The pre-repair CSV is kept beside it as
+`FDAX_1m_continuous.pre-repair-7b5431ed58199da8.csv`.
 
 ## Reports
 

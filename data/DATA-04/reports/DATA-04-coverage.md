@@ -1,8 +1,9 @@
 # DATA-04 coverage verdict
 
-Generated 2026-12-20T00:05:52Z from `data_index.json` and the per-dataset
+Generated 2026-12-20T00:19:31Z from `data_index.json` and the per-dataset
 `*.sources.json` audit sidecars. Every row count, first/last timestamp and SHA-256
-below is read from the local registry, not retyped. No dataset was modified.
+below is read from the local registry, not retyped. Generating this report
+does not modify any dataset.
 
 Clock rule for every CFD row: `ts_utc` is true UTC derived by strict
 `America/New_York` localization of the provider wall clock (server = NY+7h
