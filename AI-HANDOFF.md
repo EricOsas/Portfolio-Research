@@ -1,3 +1,11 @@
+## 2026-12-20 (later 4) — The5ers funded: Gold X9 decision note; funded-book table in stage_sizing; rules re-verified
+
+- New `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-20-gold-x9-funded-decision.md` (read-only analysis; no set/VPS change).
+- Funded book comparison at the deployed fixed-dollar funded sizing ($30/sleeve = 0.15% of $20k, whole 0.01 lots; eval seven-sleeve 0.15% seed+91, funded seed+1): deployed no-gold 4 = 96.1% payout / 1.77% funded breach / 110 d; gold 0.01+OBR+Gotobi+Tokyo = 96.9% / 0.08% / 106 d; gold 0.02 = 97.0% / 0.14% / 103 d; gold 0.03 = 96.9% / 0.76% / 101 d; gold+Flash books 2.41% breach (worse than deployed). 7-seed robustness same ordering. Verified this session.
+- `analysis/analyze_the5ers_sizing.py`: new "Gold X9 in the funded book (fixed dollars, deployed lots)" section + `reports/.../funded_gold_books.csv`; `stage_sizing.md` regenerated (exit 0). The old "drop Gold X9 from the funded book" bullet now scoped to the percentage sweep.
+- `reports/.../account_rules.json` refreshed from primary The5ers pages (2026-12-20): leverage **1:30 all accounts** (was 1:25 metals); 3% daily pause = 3% of the higher of balance or equity at 00:00, closes open trades, next-day resume (pause, not breach); 4% equity stop-out floor $19,200 while profits kept.
+- Recommendation (not applied, owner decision): funded book Gold X9 (Low) 0.02 + OBR 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17, drop Flash ORB. Ratings 8/8/6/7.
+
 ## 2026-12-20 (later 3) — DATA-04 IC-only seam/coverage evidence + raw .hcc hash manifest (read-only; rebuild not executed)
 
 - Admin ruling withheld rebuild pending DE40/USDJPY seam evidence and restricted MetaQuotes to earlier dates only (never a tail). Read-only fresh decode of MT5 `.hcc` caches (ICMarketsSC-Demo + MetaQuotes-Demo) shows IC Markets starts earlier than MetaQuotes for every symbol or at the same instant (DE40), so no cross-provider seam exists in any of the six planned canonicals; MetaQuotes prefix yields nothing.
