@@ -19,6 +19,18 @@ terminal's `MQL5\Profiles\Templates` and apply the template that matches the sym
 In the chart: `Right click > Templates > Load` (or drag the `.tpl` in), then attach
 the EA. A chart with the wrong colours is a chart that skipped the template step.
 
+## 0b. Fresh install: the login only survives through the start file
+
+A brand-new MT5 install ignores `[Common] Login/Server/Password` in `common.ini`,
+the `/login:` switch and a `/config:` that only carries `[Common]`: it opens the
+"Open an Account" wizard and never authorizes. Authorize once through that wizard
+(script it with Win32 in the interactive desktop session if you are on SSH), then
+put a `[Common] Login/Server/Password` start file on disk and launch with
+`/config:<path>` from the start script. The `accounts.dat` the wizard writes does
+not keep the password unless `Save password` was ticked, so a plain launch starts
+unauthorized and every EA aborts at init (`connected=0`, account mode reads 0).
+Keep that start file restricted to SYSTEM + Administrators.
+
 ## 1. Upload the experts (once per build)
 
 Copy each `.ex5` from the repo tree to the same relative path under
@@ -29,7 +41,6 @@ binaries sit side by side in `strategies/mt5`, so the upload is a folder copy.
 |---|---|---|
 | Gold X9 Low | `strategies/mt5/1. X9/Gold_X9.ex5` | `MQL5\Experts\1. X9\Gold_X9.ex5` |
 | Overnight Bias ORB | `strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout.ex5` | `MQL5\Experts\4. Index Book\2. OvernightBiasRangeBreakout\OvernightBiasRangeBreakout.ex5` |
-| Flash ORB | `strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB.ex5` | `MQL5\Experts\4. Index Book\7. FlashTriggerORB\FlashTriggerORB.ex5` |
 | GotobiFix EURJPY | `strategies/mt5/5. GotobiFix/GotobiFix.ex5` | `MQL5\Experts\5. GotobiFix\GotobiFix.ex5` |
 | Tokyo Coil | `strategies/mt5/3. TokyoCoil/TokyoCoil.ex5` | `MQL5\Experts\3. TokyoCoil\TokyoCoil.ex5` |
 
@@ -61,10 +72,10 @@ inputs when the login changes.
 
 | # | EA | load this file | symbol | lots | magic | comment |
 |---|---|---|---|---:|---:|---|
-| 1 | Flash ORB | `01. Flash ORB.set` | USTEC | 0.38 | 770301 | `Moneta-Funded-1` |
-| 2 | GotobiFix EURJPY | `02. GotobiFix EURJPY.set` | EURJPY | 0.24 | 770302 | `Moneta-Funded-2` |
-| 3 | Tokyo Coil | `03. Tokyo Coil.set` | USDJPY | 0.14 | 770303 | `Moneta-Funded-3` |
-| 4 | Overnight Bias ORB | `04. Overnight Bias ORB.set` | USTEC | 0.40 | 770304 | `Moneta-Funded-4` |
+| 1 | Gold X9 Low | `01. Gold X9 Low.set` | XAUUSD | 0.02 | 770301 | `Moneta-Funded-1` |
+| 2 | Overnight Bias ORB | `02. Overnight Bias ORB.set` | USTEC | 0.40 | 770302 | `Moneta-Funded-2` |
+| 3 | GotobiFix EURJPY | `03. GotobiFix EURJPY.set` | EURJPY | 0.24 | 770303 | `Moneta-Funded-3` |
+| 4 | Tokyo Coil | `04. Tokyo Coil.set` | USDJPY | 0.14 | 770304 | `Moneta-Funded-4` |
 
 ## 3. Verify before enabling trading
 
