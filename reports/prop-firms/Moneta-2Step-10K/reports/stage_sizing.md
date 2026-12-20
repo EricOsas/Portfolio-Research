@@ -75,6 +75,20 @@ Sizing rule: `lots = max(0.01, floor(target / sleeves / 1R_per_lot * 100) / 100)
 | with gold | Flash ORB + Gold X9 (Low) + GotobiFix EURJPY + Tokyo Coil | $75 | Flash ORB 0.28, Gold X9 (Low) 0.01, GotobiFix EURJPY 0.18, Tokyo Coil 0.11 | $65.28 | 0.65% | 100.0% | 99.0% | 0.0% | 97.4% | 0.0% | 142 | $285 |
 | with gold | Flash ORB + Gold X9 (Low) + GotobiFix EURJPY + Tokyo Coil | $100 | Flash ORB 0.38, Gold X9 (Low) 0.02, GotobiFix EURJPY 0.24, Tokyo Coil 0.14 | $92.96 | 0.93% | 100.0% | 99.9% | 0.1% | 99.7% | 0.5% | 93 | $360 |
 | with gold | Flash ORB + Gold X9 (Low) + GotobiFix EURJPY + Tokyo Coil | $150 | Flash ORB 0.57, Gold X9 (Low) 0.03, GotobiFix EURJPY 0.36, Tokyo Coil 0.22 | $141.11 | 1.41% | 94.6% | 89.4% | 10.6% | 85.9% | 41.5% | 64 | $406 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $12 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.05, GotobiFix EURJPY 0.03, Tokyo Coil 0.01 | $17.75 | 0.18% | 99.9% | 71.6% | 0.0% | 34.6% | 0.0% | 218 | $126 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $25 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.10, GotobiFix EURJPY 0.06, Tokyo Coil 0.03 | $27.26 | 0.27% | 100.0% | 91.1% | 0.0% | 65.8% | 0.0% | 205 | $241 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $38 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.15, GotobiFix EURJPY 0.09, Tokyo Coil 0.05 | $36.78 | 0.37% | 100.0% | 97.5% | 0.0% | 89.3% | 0.0% | 182 | $290 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $50 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.20, GotobiFix EURJPY 0.12, Tokyo Coil 0.07 | $46.29 | 0.46% | 100.0% | 99.4% | 0.0% | 96.5% | 0.0% | 160 | $288 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $75 | Gold X9 (Low) 0.01, Overnight Bias ORB 0.30, GotobiFix EURJPY 0.18, Tokyo Coil 0.11 | $65.32 | 0.65% | 100.0% | 99.8% | 0.0% | 99.3% | 0.0% | 130 | $296 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $100 | Gold X9 (Low) 0.02, Overnight Bias ORB 0.40, GotobiFix EURJPY 0.24, Tokyo Coil 0.14 | $92.58 | 0.93% | 100.0% | 100.0% | 0.0% | 100.0% | 0.2% | 86 | $388 |
+| gold + OBR | Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $150 | Gold X9 (Low) 0.03, Overnight Bias ORB 0.61, GotobiFix EURJPY 0.36, Tokyo Coil 0.22 | $141.15 | 1.41% | 99.9% | 99.6% | 0.4% | 99.4% | 2.9% | 63 | $505 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $12 | Flash ORB 0.03, Gold X9 (Low) 0.01, Overnight Bias ORB 0.04, GotobiFix EURJPY 0.02, Tokyo Coil 0.01 | $18.06 | 0.18% | 99.9% | 70.2% | 0.0% | 33.7% | 0.0% | 220 | $123 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $25 | Flash ORB 0.07, Gold X9 (Low) 0.01, Overnight Bias ORB 0.08, GotobiFix EURJPY 0.04, Tokyo Coil 0.02 | $26.86 | 0.27% | 100.0% | 87.2% | 0.0% | 54.8% | 0.0% | 211 | $216 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $38 | Flash ORB 0.11, Gold X9 (Low) 0.01, Overnight Bias ORB 0.12, GotobiFix EURJPY 0.07, Tokyo Coil 0.04 | $38.38 | 0.38% | 100.0% | 97.3% | 0.0% | 86.0% | 0.0% | 191 | $307 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $50 | Flash ORB 0.15, Gold X9 (Low) 0.01, Overnight Bias ORB 0.16, GotobiFix EURJPY 0.09, Tokyo Coil 0.05 | $47.19 | 0.47% | 100.0% | 98.9% | 0.0% | 95.5% | 0.0% | 168 | $292 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $75 | Flash ORB 0.22, Gold X9 (Low) 0.01, Overnight Bias ORB 0.24, GotobiFix EURJPY 0.14, Tokyo Coil 0.08 | $66.86 | 0.67% | 100.0% | 99.8% | 0.0% | 99.3% | 0.0% | 135 | $290 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $100 | Flash ORB 0.30, Gold X9 (Low) 0.02, Overnight Bias ORB 0.32, GotobiFix EURJPY 0.19, Tokyo Coil 0.11 | $97.09 | 0.97% | 100.0% | 100.0% | 0.0% | 99.9% | 0.1% | 88 | $373 |
+| gold + Flash + OBR | Flash ORB + Gold X9 (Low) + Overnight Bias ORB + GotobiFix EURJPY + Tokyo Coil | $150 | Flash ORB 0.45, Gold X9 (Low) 0.03, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $146.56 | 1.47% | 97.1% | 93.6% | 6.4% | 91.8% | 26.0% | 62 | $446 |
 
 ## End-to-end plan with the funded switch
 
@@ -83,14 +97,30 @@ Sizing rule: `lots = max(0.01, floor(target / sleeves / 1R_per_lot * 100) / 100)
 | 4-sleeve | $75 | no gold | $100 | 97.9% | 0.9% | 96.1% | 98.2% | 0.6% | 120 |
 | 4-sleeve | $75 | no gold, 3-sleeve | $100 | 98.0% | 0.7% | 96.2% | 98.1% | 0.9% | 121 |
 | 4-sleeve | $75 | with gold | $100 | 97.7% | 1.1% | 96.7% | 98.9% | 0.6% | 118 |
-| X9 + OBR pair | $50 | no gold | $100 | 99.1% | 0.0% | 98.0% | 98.9% | 0.5% | 122 |
-| X9 + OBR pair | $50 | no gold, 3-sleeve | $100 | 99.5% | 0.0% | 98.3% | 98.8% | 1.1% | 121 |
-| X9 + OBR pair | $50 | with gold | $100 | 99.6% | 0.0% | 98.9% | 99.3% | 0.4% | 118 |
-| 3-sleeve (no index) | $50 | no gold | $100 | 93.2% | 0.0% | 87.7% | 94.0% | 0.4% | 167 |
-| 3-sleeve (no index) | $50 | no gold, 3-sleeve | $100 | 94.0% | 0.0% | 88.4% | 94.0% | 0.7% | 167 |
-| 3-sleeve (no index) | $50 | with gold | $100 | 95.0% | 0.0% | 91.2% | 96.1% | 0.3% | 163 |
+| 4-sleeve | $75 | gold + OBR | $100 | 97.8% | 0.9% | 97.0% | 99.2% | 0.2% | 116 |
+| 4-sleeve | $75 | gold + Flash + OBR | $100 | 97.6% | 1.1% | 96.5% | 99.0% | 0.0% | 118 |
+| X9 + OBR pair | $50 | no gold | $100 | 99.6% | 0.0% | 98.5% | 98.9% | 0.7% | 123 |
+| X9 + OBR pair | $50 | no gold, 3-sleeve | $100 | 99.4% | 0.0% | 97.9% | 98.5% | 1.3% | 122 |
+| X9 + OBR pair | $50 | with gold | $100 | 99.7% | 0.0% | 99.0% | 99.3% | 0.4% | 116 |
+| X9 + OBR pair | $50 | gold + OBR | $100 | 99.6% | 0.0% | 99.1% | 99.5% | 0.1% | 116 |
+| X9 + OBR pair | $50 | gold + Flash + OBR | $100 | 99.4% | 0.0% | 98.9% | 99.5% | 0.1% | 116 |
+| 3-sleeve (no index) | $50 | no gold | $100 | 94.2% | 0.0% | 88.5% | 94.0% | 0.2% | 167 |
+| 3-sleeve (no index) | $50 | no gold, 3-sleeve | $100 | 94.5% | 0.0% | 88.5% | 93.6% | 0.6% | 167 |
+| 3-sleeve (no index) | $50 | with gold | $100 | 94.2% | 0.0% | 90.2% | 95.8% | 0.2% | 161 |
+| 3-sleeve (no index) | $50 | gold + OBR | $100 | 93.9% | 0.0% | 90.4% | 96.3% | 0.1% | 163 |
+| 3-sleeve (no index) | $50 | gold + Flash + OBR | $100 | 94.5% | 0.0% | 90.8% | 96.1% | 0.0% | 161 |
 
-Recommended: **X9 + OBR pair** at USD 50 through Phase 1-2, then **no gold** at USD 100 when funded (98.0% first payout, 0.5% funded breach).
+Recommended: **X9 + OBR pair** at USD 50 through Phase 1-2, then **gold + OBR** at USD 100 when funded (99.1% first payout, 0.1% funded breach).
+
+### Gold X9 in the funded book
+
+Gold X9 (Low) stays in the funded book. Owner decision 2026-12-20 after the sleeve
+comparison in `live/2026-12-20-gold-x9-decision.md`: X9 (Low) has the best PF (2.55)
+and mean R (0.396) of the catalogue, and the funded gold books beat the no-gold book
+on first payout and breach. Open-model caveat: the 2% same-symbol floating-loss
+trigger is not visible to a closed-trade bootstrap. X9 (Low) ran up to 15 same-side
+XAUUSD legs (2 of 723 days >= 11 legs); at 0.02 lots 11 legs = USD 218 open risk >
+the USD 200 trigger, at 0.01 lots the peak is USD 148. Watch the ladder count daily.
 
 
 ## Selected allocations
@@ -103,5 +133,7 @@ Recommended: **X9 + OBR pair** at USD 50 through Phase 1-2, then **no gold** at 
 | Funded | no gold | $100 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.62 | 97.2% / 0.7% | – |
 | Funded | no gold, 3-sleeve | $100 | Flash ORB 0.51, GotobiFix EURJPY 0.32, Overnight Bias ORB 0.54 | $99.66 | 97.0% / 1.0% | – |
 | Funded | with gold | $100 | Flash ORB 0.38, Gold X9 (Low) 0.02, GotobiFix EURJPY 0.24, Tokyo Coil 0.14 | $92.96 | 99.8% / 0.5% | – |
+| Funded | gold + OBR | $100 | Gold X9 (Low) 0.02, Overnight Bias ORB 0.40, GotobiFix EURJPY 0.24, Tokyo Coil 0.14 | $92.58 | 100.0% / 0.2% | – |
+| Funded | gold + Flash + OBR | $100 | Flash ORB 0.30, Gold X9 (Low) 0.02, Overnight Bias ORB 0.32, GotobiFix EURJPY 0.19, Tokyo Coil 0.11 | $97.09 | 100.0% / 0.1% | – |
 
 Machine-readable allocation for the EA set files: [ea_allocation.json](ea_allocation.json).

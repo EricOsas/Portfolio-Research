@@ -12,6 +12,7 @@
 - [Stage sizing data](reports/stage_sizing.csv)
 - [Pre-configured EA set files](../../../set-files/Moneta-2Step-10K/README.md)
 - [2026-12-20-book-selection](live/2026-12-20-book-selection.md)
+- [2026-12-20-deployment](live/2026-12-20-deployment.md)
 - [2026-12-20-gold-x9-decision](live/2026-12-20-gold-x9-decision.md)
 - [2026-12-20-ops-plan](live/2026-12-20-ops-plan.md)
 

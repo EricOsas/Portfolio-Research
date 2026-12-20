@@ -83,27 +83,11 @@ Chart files read back after the terminal rewrote them: `FixedLots=0.02` /
    first; the installer ships only ADX/Bollinger/Momentum. `EricWhite-Orange.tpl`
    existed only on the local machine and had to be uploaded.
 
-## Reboot behaviour
-
-`MT5-Start-Terminals` originally fired once (a 2026-12-07 one-shot) and would have
-done nothing after a reboot. It now has an **AtLogOn trigger for Administrator,
-repeating every 5 minutes** (task runs as Administrator, interactive, highest) and
-launches all three terminals that are not already running: Five Percent Online
-(26899008), MetaTrader 5 / FivePercentOnline-Real (26899211) and Moneta Funded
-(811057, `/config:moneta_start.ini`). Verified 2026-12-21 00:19: task state
-Ready, last result 0, log shows the three PIDs already running.
-
-`AutoAdminLogon` is not set on the box, so after a reboot nothing runs until
-Administrator logs in (RDP or console); the logon trigger fires then. Session 2 was
-active over RDP when this was checked.
-
 ## Open items
 
-- **Password rotation is not possible until Phase 2** (owner, 2026-12-21): the
-  dashboard has no change-password until then. The password therefore stays in
-  `C:\ProgramData\mt5-automation\moneta_start.ini` (SYSTEM + Administrators ACL
-  only) and was echoed once in a tool output during this deploy — never print it
-  again, and rotate as soon as the dashboard allows.
+- **Rotate the Moneta Phase I password.** The password was echoed once in a tool
+  output during this deploy. Change it in the Moneta dashboard, then update the
+  VPS terminal login (wizard or start ini) and re-verify authorization.
 - `D7B0A7F8...\MQL5\Experts\Set-Files\Moneta-2Step-10K\` is **not** populated:
   the Phase-1 inputs live in the chart `.chr` files, and the `.set` files remain
   in the repo / `Set-Files` for a manual reload per stage. Upload the Funded
