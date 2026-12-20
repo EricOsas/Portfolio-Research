@@ -1,0 +1,109 @@
+{
+ "deleted_utc": "2026-12-20",
+ "reason": "MetaQuotes raw .hcc reference cache no longer used: all six CFD canonicals are IC Markets-only (admin directive 2026-12-20); user directed deletion of the unnecessary MetaQuotes reference cache.",
+ "root": "C:\\Program Files\\MetaTrader 5\\Bases\\MetaQuotes-Demo\\history",
+ "files": [
+  {
+   "path": "DE40\\2026.hcc",
+   "bytes": 1494675,
+   "sha256": "c7665ed72d81ff20e1b40ae70f761bea7756283d6ac8481f0d4acef74f1861d7"
+  },
+  {
+   "path": "EURJPY\\2026.hcc",
+   "bytes": 2352387,
+   "sha256": "8f22d72d76ee867a1def055e49868642d046ca06470337b2f70884eb8c6a9e80"
+  },
+  {
+   "path": "EURUSD\\2023.hcc",
+   "bytes": 22448022,
+   "sha256": "771a71c6a60cfc31c3c14e8961879548dc2dc102130aff20b66d029cdfa0f4fb"
+  },
+  {
+   "path": "EURUSD\\2024.hcc",
+   "bytes": 35748786,
+   "sha256": "9f22c2c225c7a9d66d2c8b10aba33b58c5501ee096bc18c42107f208a376f418"
+  },
+  {
+   "path": "EURUSD\\2025.hcc",
+   "bytes": 22302435,
+   "sha256": "099170b1ee47671ade472f2d6125d0cddcf6cd632b23089ab5310f217390d49f"
+  },
+  {
+   "path": "EURUSD\\2026.hcc",
+   "bytes": 21796512,
+   "sha256": "e9863ec3dd890947061aac1517c6bee7e581bb4d61df8672cbbcb976a92acb3f"
+  },
+  {
+   "path": "GBPUSD\\2023.hcc",
+   "bytes": 22532289,
+   "sha256": "08476901fe1c0a2fff65b1bed9ee6d043a0adeeb04b0ae5421aaa7540463e1bf"
+  },
+  {
+   "path": "GBPUSD\\2024.hcc",
+   "bytes": 37482819,
+   "sha256": "9164cf8022a47694158535520b6ba739b49fe8f6ad867da612960d7382446ea4"
+  },
+  {
+   "path": "GBPUSD\\2025.hcc",
+   "bytes": 22316475,
+   "sha256": "723ee06a4c2f8100969e9fa2a92fd7b6dae4f39b7c0fc5830f4cbcf587387182"
+  },
+  {
+   "path": "GBPUSD\\2026.hcc",
+   "bytes": 21782592,
+   "sha256": "666d015c15a9b109dda7ec2a5a5fa13f2003bcfbdc3224f1ff70ac6dbedbd368"
+  },
+  {
+   "path": "USDCHF\\2023.hcc",
+   "bytes": 22519989,
+   "sha256": "d417fca9e0f4d9c95e54fd254f84fa84e39da57844d646f2b4646516c9a01276"
+  },
+  {
+   "path": "USDCHF\\2024.hcc",
+   "bytes": 36449799,
+   "sha256": "ab64fc7fb7f65abf5f80f42079f33d7cea8fe8da87e099a58b37bf061d260602"
+  },
+  {
+   "path": "USDCHF\\2025.hcc",
+   "bytes": 22310535,
+   "sha256": "70e2c3f3ce1b5f3422f279406148bc3a2e1fe1e658ce47df92f7fbed4164206b"
+  },
+  {
+   "path": "USDCHF\\2026.hcc",
+   "bytes": 21788772,
+   "sha256": "a7d9d6d3f9bc0402adf561e964b1d48638963e24a665a6c1f2964a3f8b7a47ac"
+  },
+  {
+   "path": "USDJPY\\2023.hcc",
+   "bytes": 22528089,
+   "sha256": "ff92a3d62039f34b4603a1d0e7ebd8124670318bfae8cfe8dac9fefd6ae434d8"
+  },
+  {
+   "path": "USDJPY\\2024.hcc",
+   "bytes": 37477119,
+   "sha256": "5ec3e18f49ebabaf2bbef1a3367590f300033124f080945789ccb1a9aaefc945"
+  },
+  {
+   "path": "USDJPY\\2025.hcc",
+   "bytes": 22316004,
+   "sha256": "997f34311a83ef0f2ca4746c9194d079619768e70bed800666bd78a1eb1d6bdc"
+  },
+  {
+   "path": "USDJPY\\2026.hcc",
+   "bytes": 21790272,
+   "sha256": "5fd99e558d807320d4d02b0b02e248ab8b8391ccd444d43dba158939e1ac7926"
+  },
+  {
+   "path": "USTEC\\2026.hcc",
+   "bytes": 2119098,
+   "sha256": "158d5037b2ed38c132e3d37d77fc39ea5de5bd28a0a076cf64233b37cc94f467"
+  },
+  {
+   "path": "XAUUSD\\2026.hcc",
+   "bytes": 2625081,
+   "sha256": "b7c43c3cb45b95fdf5d8404044436cb569a4bae3589f82f7ca6bebad28e26d13"
+  }
+ ],
+ "bytes": 422181750,
+ "deleted_files": 20
+}

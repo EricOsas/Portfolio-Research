@@ -1,22 +1,21 @@
 # DATA-04 provenance, sources and preservation inventory
 
-Generated 2026-12-20T01:42:03Z read-only by `engine/data04_provenance.py`. No dataset, terminal cache or NinjaTrader file was modified to produce this report.
+Generated 2026-12-20T22:24:45Z read-only by `engine/data04_provenance.py`. No dataset, terminal cache or NinjaTrader file was modified to produce this report.
 
 ## Source identity
 
 | Dataset/source | Server | Symbol | Local cache dir | `.hcc` files | Years | Total bytes |
 |---|---|---|---|---:|---|---:|
-| XAUUSD | MetaQuotes-Demo | XAUUSD | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\MetaQuotes-Demo\history\XAUUSD` | 23 | 2004.hcc..2026.hcc | 431,426,400 |
-| USTEC_ICMarkets | ICMarketsSC-Demo | USTEC | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\ICMarketsSC-Demo\history\USTEC` | 15 | 2012.hcc..2026.hcc | 209,947,158 |
-| USTEC_MetaQuotes | MetaQuotes-Demo | USTEC | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\MetaQuotes-Demo\history\USTEC` | 5 | 2022.hcc..2026.hcc | 108,250,872 |
-| DE40 | MetaQuotes-Demo | DE40 | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\MetaQuotes-Demo\history\DE40` | 15 | 2012.hcc..2026.hcc | 387,260,793 |
-| USDJPY | MetaQuotes-Demo | USDJPY | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\MetaQuotes-Demo\history\USDJPY` | 17 | 2010.hcc..2026.hcc | 653,399,679 |
-| EURJPY | MetaQuotes-Demo | EURJPY | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\MetaQuotes-Demo\history\EURJPY` | 14 | 2013.hcc..2026.hcc | 325,624,656 |
-| GBPJPY | ICMarketsSC-Demo | GBPJPY | `C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\bases\ICMarketsSC-Demo\history\GBPJPY` | 12 | 2015.hcc..2026.hcc | 249,137,244 |
+| XAUUSD | ICMarketsSC-Demo | XAUUSD | `%USERPROFILE%\AppData\Roaming\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\XAUUSD` | 29 | 1998.hcc..2026.hcc | 209,303,196 |
+| USTEC | ICMarketsSC-Demo | USTEC | `%USERPROFILE%\AppData\Roaming\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\USTEC` | 15 | 2012.hcc..2026.hcc | 210,030,336 |
+| DE40 | ICMarketsSC-Demo | DE40 | `%USERPROFILE%\AppData\Roaming\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\DE40` | 15 | 2012.hcc..2026.hcc | 202,514,886 |
+| USDJPY | ICMarketsSC-Demo | USDJPY | `%USERPROFILE%\AppData\Roaming\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\USDJPY` | 56 | 1971.hcc..2026.hcc | 609,925,317 |
+| EURJPY | ICMarketsSC-Demo | EURJPY | `%USERPROFILE%\AppData\Roaming\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\EURJPY` | 34 | 1993.hcc..2026.hcc | 850,510,497 |
+| GBPJPY | ICMarketsSC-Demo | GBPJPY | `%USERPROFILE%\AppData\Roaming\MetaQuotes\Terminal\<TERMINAL_ID>\bases\ICMarketsSC-Demo\history\GBPJPY` | 34 | 1993.hcc..2026.hcc | 857,491,293 |
 
-Also present in the ICMarketsSC-Demo cache but not used as canonical: DE40 (2015-2026), XAUUSD (1998-2026), USDJPY (2012-2026), EURJPY (2015-2026), GER40 (2026 stub only).
+Every CFD canonical is now IC Markets-only (admin directive 2026-12-20). The unused MetaQuotes raw `.hcc` cache was deleted on user instruction 2026-12-20; the IC raw `.hcc` cache is retained untouched; GER40 in the IC cache is a 2026 stub and is not used.
 
-NinjaTrader 8 cache: `C:\Users\Administrator\Documents\NinjaTrader 8\db\minute` — 849 contract folders, prefixes 6J, AUDUSD, CL, ES, EURCHF, EURGBP, EURJPY, EURUSD, FDAX, GBPUSD, GC, M2K, M6J, MBT, MCL, MES, MGC, MNQ, MYM, NNQ, NQ, SSPCX, USDCAD, USDCHF, USDJPY, YM.
+NinjaTrader 8 cache: `%USERPROFILE%\Documents\NinjaTrader 8\db\minute` — 849 contract folders, prefixes 6J, AUDUSD, CL, ES, EURCHF, EURGBP, EURJPY, EURUSD, FDAX, GBPUSD, GC, M2K, M6J, MBT, MCL, MES, MGC, MNQ, MYM, NNQ, NQ, SSPCX, USDCAD, USDCHF, USDJPY, YM.
 
 ## Instrument specifications
 
@@ -26,12 +25,10 @@ Status: **LIMITED / UNKNOWN**. CFD (MT5): terminal symbol specification binaries
 |---|---:|---|
 | XAUUSD | 2 | True |
 | USTEC | 1 | True |
-| USTEC_ICMarkets | 1 | True |
-| USTEC_MetaQuotes | 2 | True |
 | DE40 | 1 | True |
-| USDJPY | 3 | True |
-| EURJPY | 3 | True |
-| GBPJPY | 3 | True |
+| USDJPY | 2 | True |
+| EURJPY | 2 | True |
+| GBPJPY | 2 | True |
 | NQ | 2 | True |
 | GC | 1 | True |
 | FDAX | 1 | True |
@@ -50,7 +47,7 @@ CFD instrument specifications (digits, point/tick size, contract size, calc mode
 
 ## Timeframes actually present
 
-- MT5 history cache: `.hcc` files, 1-minute bars only (server-side cache layout).
+- MT5 history cache: `.hcc` files. Canonical CSVs keep genuine M1 bars only; the earlier daily rows and the 2016 hourly-only region stay in the raw cache and are excluded.
 - NinjaTrader: `db/minute` 1-minute `.ncd` files. `db/tick` and `db/day` folders exist but were not accessed.
 - Terminal `bases/<server>/ticks` directories exist; tick history was not extracted or processed (out of DATA-04 scope; `USTEC_TICKS` is a pre-existing 2026-11-29 registry entry).
 
@@ -81,13 +78,13 @@ was written or replaced by this pass.
 
 | Dataset | Server | Files | Unique minutes | Conflicts | Anomalies |
 |---|---|---:|---:|---:|---:|
-| XAUUSD | MetaQuotes-Demo | 23 | 7,133,236 | 0 | 0 |
-| USTEC_ICMarkets | ICMarketsSC-Demo | 15 | 3,415,342 | 9 | 0 |
-| USTEC_MetaQuotes | MetaQuotes-Demo | 5 | 1,510,731 | 0 | 0 |
 | DE40 | MetaQuotes-Demo | 15 | 3,199,477 | 0 | 0 |
-| USDJPY | MetaQuotes-Demo | 17 | 6,195,641 | 76 | 0 |
 | EURJPY | MetaQuotes-Demo | 14 | 5,126,630 | 0 | 0 |
 | GBPJPY | ICMarketsSC-Demo | 12 | 4,140,111 | 0 | 0 |
+| USDJPY | MetaQuotes-Demo | 17 | 6,195,641 | 76 | 0 |
+| USTEC_ICMarkets | ICMarketsSC-Demo | 15 | 3,415,342 | 9 | 0 |
+| USTEC_MetaQuotes | MetaQuotes-Demo | 5 | 1,510,731 | 0 | 0 |
+| XAUUSD | MetaQuotes-Demo | 23 | 7,133,236 | 0 | 0 |
 
 Per-file rows, conflicts, anomalies and SHA-256 are in `DATA-04-provenance.json` under `hcc_parser_audit.<dataset>.files`.
 
@@ -97,57 +94,53 @@ Files now present (no source moved or deleted; pre-existing originals retained):
 
 ### `CFD data/OHLCV`
 
-- `CFD data/OHLCV/DE40/DE40_1m_metaquotes.csv` — 238,703,306 bytes — mtime 2026-12-19T16:29:12Z
-- `CFD data/OHLCV/EURJPY/EURJPY_1m_metaquotes.csv` — 271,189,542 bytes — mtime 2026-12-19T16:56:33Z
-- `CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv` — 343,543,461 bytes — mtime 2026-12-19T22:53:44Z
-- `CFD data/OHLCV/USDJPY/USDJPY_1m_metaquotes.csv` — 475,495,554 bytes — mtime 2026-12-19T16:36:00Z
-- `CFD data/OHLCV/USTEC/USTEC.7z` — 29,402,201 bytes — mtime 2026-12-02T19:54:22Z
-- `CFD data/OHLCV/USTEC/USTEC_1m_composite.csv` — 305,455,361 bytes — mtime 2026-12-19T21:45:57Z
+- `CFD data/OHLCV/DE40/DE40_1m_icmarkets.csv` — 265,047,067 bytes — mtime 2026-12-20T19:44:11Z
+- `CFD data/OHLCV/DE40/DE40_1m_icmarkets.sources.json` — 12,262 bytes — mtime 2026-12-20T19:49:26Z
+- `CFD data/OHLCV/EURJPY/EURJPY_1m_icmarkets.csv` — 811,315,751 bytes — mtime 2026-12-20T20:39:50Z
+- `CFD data/OHLCV/EURJPY/EURJPY_1m_icmarkets.sources.json` — 15,320 bytes — mtime 2026-12-20T20:55:32Z
+- `CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv` — 821,643,635 bytes — mtime 2026-12-20T21:09:36Z
+- `CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.sources.json` — 15,129 bytes — mtime 2026-12-20T21:20:28Z
+- `CFD data/OHLCV/USDJPY/USDJPY_1m_icmarkets.csv` — 809,345,355 bytes — mtime 2026-12-20T20:11:15Z
+- `CFD data/OHLCV/USDJPY/USDJPY_1m_icmarkets.sources.json` — 18,444 bytes — mtime 2026-12-20T20:23:53Z
 - `CFD data/OHLCV/USTEC/USTEC_1m_composite.sources.json` — 1,753 bytes — mtime 2026-12-19T21:46:39Z
-- `CFD data/OHLCV/USTEC/USTEC_1m_continuous.clock-audit.json` — 22,455 bytes — mtime 2026-11-20T15:34:56Z
-- `CFD data/OHLCV/USTEC/USTEC_1m_continuous.csv` — 256,590,765 bytes — mtime 2026-12-02T16:39:47Z
-- `CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv` — 275,795,401 bytes — mtime 2026-12-19T21:36:27Z
-- `CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv` — 125,181,461 bytes — mtime 2026-12-19T16:26:41Z
-- `CFD data/OHLCV/XAUUSD/XAUUSD_1m_metaquotes.csv` — 574,799,738 bytes — mtime 2026-12-19T16:19:02Z
+- `CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv` — 275,160,057 bytes — mtime 2026-12-20T19:34:09Z
+- `CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.sources.json` — 12,701 bytes — mtime 2026-12-20T19:38:38Z
+- `CFD data/OHLCV/XAUUSD/XAUUSD_1m_icmarkets.csv` — 284,903,235 bytes — mtime 2026-12-20T19:06:28Z
+- `CFD data/OHLCV/XAUUSD/XAUUSD_1m_icmarkets.sources.json` — 21,256 bytes — mtime 2026-12-20T19:29:08Z
 
 ### `CME Data/OHLC`
 
 - `CME Data/OHLC/6J/6J_1m_continuous.csv` — 218,977,656 bytes — mtime 2026-12-19T22:27:34Z
-- `CME Data/OHLC/6J/6J_1m_continuous.pre-repair-808e1af56f6234b3.csv` — 138,292,637 bytes — mtime 2026-11-18T08:21:19Z
 - `CME Data/OHLC/6J/6J_1m_continuous.sources.json` — 7,775,299 bytes — mtime 2026-12-19T22:27:59Z
 - `CME Data/OHLC/FDAX/FDAX_1m_continuous.csv` — 351,852,424 bytes — mtime 2026-12-19T23:57:13Z
-- `CME Data/OHLC/FDAX/FDAX_1m_continuous.pre-repair-7b5431ed58199da8.csv` — 351,852,779 bytes — mtime 2026-12-19T22:23:17Z
 - `CME Data/OHLC/FDAX/FDAX_1m_continuous.sources.json` — 19,882,009 bytes — mtime 2026-12-19T23:58:12Z
-- `CME Data/OHLC/GC/Chicago time 1m.7z` — 39,353,346 bytes — mtime 2026-12-02T17:46:23Z
 - `CME Data/OHLC/GC/GC_1m_continuous.csv` — 481,886,171 bytes — mtime 2026-12-19T21:04:58Z
 - `CME Data/OHLC/GC/GC_1m_continuous.sources.json` — 9,600,917 bytes — mtime 2026-12-19T21:06:00Z
 - `CME Data/OHLC/NQ/NQ_1m_continuous.csv` — 435,061,714 bytes — mtime 2026-12-19T18:22:17Z
-- `CME Data/OHLC/NQ/NQ_1m_continuous.pre-repair-81f5341084dff13a.csv` — 430,586,490 bytes — mtime 2026-11-20T16:27:36Z
 - `CME Data/OHLC/NQ/NQ_1m_continuous.sources.json` — 15,930,818 bytes — mtime 2026-12-19T18:30:10Z
 
 ### `CFD data/TICKS`
 
 - `CFD data/TICKS/README.md` — 3,877 bytes — mtime 2026-11-29T17:03:58Z
-- `CFD data/TICKS/USTEC/USTEC_ticks_continuous.csv` — 1,912,723,786 bytes — mtime 2026-11-29T16:28:33Z
-- `CFD data/TICKS/USTEC/USTEC_ticks_continuous.source.json` — 972 bytes — mtime 2026-11-29T16:33:29Z
 
 `USTEC.7z` and `USTEC_1m_continuous.csv` (+ `.clock-audit.json`) are the pre-DATA-04 originals, retained untouched. Pre-repair backups `NQ_...pre-repair-81f5341084dff13a.csv`, `6J_...pre-repair-808e1af56f6234b3.csv` and `FDAX_...pre-repair-7b5431ed58199da8.csv` retain the exact predecessor bytes, so every replacement is reversible.
 
-## USTEC composite seam evidence
+## IC resolution boundary per canonical
 
-- Seam: last IC bar `2022-07-06T09:38:00Z` then first MetaQuotes bar `2022-07-06T09:39:00Z` (1-minute contiguous, no overlap, no averaging).
+Every CFD canonical is IC Markets-only. Each starts at the first genuine M1 bar; earlier
+daily rows, the 2016 hourly-only region and pre-1998 rows stay in the raw `.hcc` cache.
 
-| Source | ts_utc | open | high | low | close | volume |
-|---|---|---:|---:|---:|---:|---:|
-| IC | 2022-07-06T09:37:00Z | 11754 | 11754.7 | 11749.8 | 11750.7 | 89 |
-| IC | 2022-07-06T09:38:00Z | 11750.8 | 11752.3 | 11747.8 | 11748.9 | 80 |
-| IC | 2022-07-06T09:39:00Z | 11747.9 | 11751.7 | 11746.2 | 11750.4 | 87 |
-| IC | 2022-07-06T09:40:00Z | 11750.2 | 11758.7 | 11749 | 11757.5 | 88 |
-| MQ | 2022-07-06T09:39:00Z | 11747.4 | 11751.7 | 11746.3 | 11750.4 | 58 |
-| MQ | 2022-07-06T09:40:00Z | 11750.2 | 11758.7 | 11749 | 11757.5 | 88 |
+| Dataset | Boundary (NY) | Boundary (UTC) | Rows kept | Pre-1998 excluded | Pre-boundary excluded | Post-boundary higher-TF excluded | Gate |
+|---|---|---|---:|---:|---:|---:|---|
+| XAUUSD | 2017-04-05 03:22:00 | 2017-04-05T07:22:00Z | 3,434,935 | 0 | 12,064 | 0 | True |
+| USTEC | 2017-04-03 14:53:00 | 2017-04-03T18:53:00Z | 3,407,279 | 0 | 8,063 | 0 | True |
+| DE40 | 2017-03-27 05:45:00 | 2017-03-27T09:45:00Z | 3,312,820 | 0 | 7,925 | 2 | True |
+| USDJPY | 1999-01-04 00:08:00 | 1999-01-04T05:08:00Z | 10,092,992 | 6,904 | 7,029 | 0 | True |
+| EURJPY | 1999-01-04 06:15:00 | 1999-01-04T11:15:00Z | 10,003,474 | 1,217 | 1,342 | 0 | True |
+| GBPJPY | 1999-01-04 01:38:00 | 1999-01-04T06:38:00Z | 10,126,269 | 1,216 | 1,341 | 0 | True |
 
-- Rows: IC alone 3,415,342; MetaQuotes alone 1,510,731; composite 3,348,911. composite ends 2026-12-18T20:59:00Z (MQ tail); IC ends 21:59:00Z.
-- The composite therefore loses 1 hour of each day's tail versus IC alone and has 66,431 fewer rows. It is retained unchanged but classified BLOCKED / unapproved composite candidate until reconciled.
+Superseded CSVs and their SHA-256 are recorded per instrument in the same sidecar; only
+those exact files were pruned, and only after the replacement passed all ten checks.
 
 ## Scope confirmation
 

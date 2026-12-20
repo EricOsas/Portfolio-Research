@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -21,8 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "data_index.json"
-NT8_MINUTE = Path(r"C:\Users\Administrator\Documents\NinjaTrader 8\db\minute")
-USTEC_EXPORT = Path(r"C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\Common\Files\USTEC_M1_tail.csv")
+NT8_MINUTE = Path.home() / "Documents" / "NinjaTrader 8" / "db" / "minute"
+USTEC_EXPORT = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "MetaQuotes" / "Terminal" / "Common" / "Files" / "USTEC_M1_tail.csv"
 
 
 def catalog() -> dict:

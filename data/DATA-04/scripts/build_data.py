@@ -10,6 +10,7 @@ recorded in ``data_index.json``.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -25,10 +26,7 @@ CME_OHLC = ROOT / "CME Data" / "OHLC"
 CFD = ROOT / "CFD data"
 
 NQ_MERGED = CME_OHLC / "NQ" / "NQ_1m_merged.csv"
-USTEC_SRC = Path(
-    r"C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\Common\Files"
-    r"\FVG_Duo\m1_server.csv"
-)
+USTEC_SRC = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "MetaQuotes" / "Terminal" / "Common" / "Files" / "FVG_Duo" / "m1_server.csv"
 ROLL_RULE = "Legacy nearest-delivery stitch (NOT verified native NT8 roll parity), raw prices"
 
 

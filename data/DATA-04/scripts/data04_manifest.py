@@ -9,36 +9,31 @@ The twelve M1 datasets are the DATA-04 deliverable set. Other registry entries
 out-of-scope rather than counted as DATA-04 datasets.
 """
 from __future__ import annotations
-import json, sys
+import json, os, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Administrator\Documents\Portfolio\Strategies\Building & Testing")
+ROOT = Path(__file__).resolve().parent.parent
 CFD = ROOT / "CFD data" / "OHLCV"
 CME = ROOT / "CME Data" / "OHLC"
 
-M1_KEYS = ["XAUUSD", "USTEC", "USTEC_ICMarkets", "USTEC_MetaQuotes", "DE40",
-           "USDJPY", "EURJPY", "GBPJPY", "NQ", "GC", "FDAX", "6J"]
+M1_KEYS = ["XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY", "NQ", "GC", "FDAX", "6J"]
 
-# Review status after the 2026-12-20 reconciliation pass.
+# IC Markets-only rebuild per the admin directive of 2026-12-20. Every CFD canonical is a
+# single-provider IC Markets file; no composite, no blending, no price adjustment.
 STATUS = {
-    "XAUUSD": ("READY", "MetaQuotes single source, owner-preferred ('perfect as they are', owner 2026-12-19). "
-                        "IC overlap differs materially (4.5% closes exact, p95 |d| 0.78): no composite."),
-    "USTEC": ("BLOCKED", "Unapproved composite candidate, kept unchanged. IC alone covers 2012-08-05..2026-12-18 "
-                         "with 3,415,342 rows and a later tail (21:59Z vs 20:59Z) than the 3,348,911-row composite; "
-                         "seam 2022-07-06T09:38Z->09:39Z; p95 |d| 27.8 over 1,502,440 common minutes. "
-                         "Needs owner/coverage reconciliation before acceptance."),
-    "USTEC_ICMarkets": ("READY", "Measured coverage winner for USTEC (earliest start, latest tail, most rows)."),
-    "USTEC_MetaQuotes": ("LIMITED", "Kept for reference; only covers 2022-07-06 onward (1,510,731 rows)."),
-    "DE40": ("LIMITED", "MetaQuotes single source, owner-preferred. IC has earlier start (2015 vs 2017) and more "
-                        "rows but a stale tail (IC last 2026-11-27, MQ last 2026-12-18); no composite."),
-    "USDJPY": ("READY", "MetaQuotes single source, owner-preferred; also the wider coverage (5,795,339 vs "
-                        "5,368,467 IC rows)."),
-    "EURJPY": ("LIMITED", "MetaQuotes single source by explicit owner preference ('perfect as they are'); "
-                          "IC is the measured coverage winner (4,146,927 vs 3,275,758 rows, earlier start, "
-                          "906,594 IC-only minutes). Not reconciled against coverage evidence."),
-    "GBPJPY": ("LIMITED", "IC Markets only (MetaQuotes-Demo carries no GBPJPY). Tail stale: "
-                          "last bar 2026-11-20T21:56Z from a 2026.hcc last written 2026-11-22."),
+    "XAUUSD": ("READY", "IC Markets only (admin directive 2026-12-20). Genuine M1 from "
+                        "2017-04-05T07:22Z; earlier daily/2016-hourly rows excluded and counted."),
+    "USTEC": ("READY", "IC Markets only. Single canonical replaces the composite plus the IC and "
+                       "MetaQuotes variants; genuine M1 from 2017-04-03T18:53Z."),
+    "DE40": ("READY", "IC Markets only. Genuine M1 from 2017-03-27T09:45Z; earlier daily/2016-hourly "
+                      "rows excluded and counted."),
+    "USDJPY": ("READY", "IC Markets only. Genuine M1 from 1999-01-04T05:08Z; 1998 daily rows and "
+                        "pre-1998 rows excluded and counted."),
+    "EURJPY": ("READY", "IC Markets only. Genuine M1 from 1999-01-04T11:15Z; 1998 daily rows and "
+                        "pre-1998 rows excluded and counted."),
+    "GBPJPY": ("READY", "IC Markets only. Genuine M1 from 1999-01-04T06:38Z; 1998 daily rows and "
+                        "pre-1998 rows excluded and counted."),
     "NQ": ("READY", "NinjaTrader 8 native rebuild, owner-authorized 2026-12-19; 0 errors, 0 quarantined."),
     "GC": ("READY", "NinjaTrader 8 native rebuild, owner-authorized 2026-12-19; 0 errors, 0 quarantined. "
                     "Chicago-time archive kept separate, never blended."),
@@ -48,6 +43,21 @@ STATUS = {
     "6J": ("READY", "NinjaTrader 8 native rebuild; owner expansion recorded 2026-12-19 (same message item 5). "
                     "60 rows quarantined (duplicate UTC DST artifact in 6J 12-25), 0 errors."),
 }
+
+def _san(s: str) -> str:
+    home = str(Path.home())
+    appdata = os.environ.get("APPDATA", "")
+    if appdata:
+        s = s.replace(appdata.replace("\\", "\\\\"), "%APPDATA%").replace(appdata, "%APPDATA%")
+    if home:
+        s = s.replace(home.replace("\\", "\\\\"), "%USERPROFILE%").replace(home, "%USERPROFILE%")
+    tb = Path(appdata) / "MetaQuotes" / "Terminal" if appdata else None
+    if tb and tb.is_dir():
+        for tid in sorted((p.name for p in tb.iterdir() if p.is_dir()), key=len, reverse=True):
+            if len(tid) >= 8:
+                s = s.replace(tid, "<TERMINAL_ID>")
+    return s.replace("53070013", "<ACCOUNT_ID>")
+
 
 def load(p: Path):
     if not p.exists():
@@ -87,6 +97,19 @@ def compact_audit(a: dict) -> dict:
         "clock": {k: v for k, v in (a.get("clock_provenance") or {}).items()
                   if k in ("raw_stamp", "utc_rule", "TimeZoneInfoSerializable", "GlobalMergePolicy")},
         "completeness": a.get("completeness"),
+        "source": a.get("source"),
+        "boundary": a.get("boundary"),
+        "boundary_rule": a.get("boundary_rule"),
+        "excluded_cases_total": a.get("excluded_cases_total"),
+        "excluded_pre_1998_rows": (a.get("pre_1998") or {}).get("rows"),
+        "excluded_post_boundary_higher_tf_rows": len(a.get("excluded_post_boundary_higher_tf") or []),
+        "post_higher_tf_days_remaining": a.get("post_higher_tf_days_remaining"),
+        "gate_all_pass": (a.get("gate") or {}).get("all_pass"),
+        "superseded_csv": a.get("superseded_csv"),
+        "prune_results": a.get("prune_results"),
+        "registry_verified": a.get("registry_verified"),
+        "final_reread_verified": a.get("final_reread_verified"),
+        "ntfs_compacted": a.get("ntfs_compacted"),
     }
 
 def main():
@@ -145,7 +168,7 @@ def main():
         }
 
     mpath = outdir / "DATA-04-manifest.json"
-    mpath.write_text(json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8")
+    mpath.write_text(_san(json.dumps(manifest, indent=1, sort_keys=True)), encoding="utf-8")
 
     # Markdown verdict
     lines = [
@@ -186,13 +209,31 @@ def main():
         "| Dataset | Rows | First UTC | Last UTC | SHA-256 |",
         "|---|---:|---|---|---|",
     ]
-    order = ["XAUUSD", "USTEC", "USTEC_ICMarkets", "USTEC_MetaQuotes", "DE40",
-             "USDJPY", "EURJPY", "GBPJPY"]
+    order = ["XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY"]
     for key in order:
         e = manifest["datasets"].get(key)
         if not e:
             continue
         lines.append(f"| {key} | {e['rows']:,} | {e['first_utc']} | {e['last_utc']} | `{(e['sha256'] or '')[:16]}` |")
+    lines += [
+        "",
+        "## Resolution boundary and excluded rows (M1-only rule)",
+        "",
+        "Each canonical keeps only genuine M1 bars, starting at the first bar whose New York",
+        "minute-of-hour is non-zero. Excluded rows stay in the raw `.hcc` cache; the counts below",
+        "come from each dataset's `.sources.json` audit sidecar.",
+        "",
+        "| Dataset | Boundary UTC | Rows kept | Pre-1998 excluded | Pre-boundary excluded | Post-boundary higher-TF excluded | Higher-TF days remaining | Gate |",
+        "|---|---|---:|---:|---:|---:|---:|---|",
+    ]
+    for key in order:
+        e = manifest["datasets"].get(key) or {}
+        a_ = e.get("audit") or {}
+        lines.append(
+            f"| {key} | {(a_.get('boundary') or {}).get('utc', '-')} | {e.get('rows', 0):,} | "
+            f"{a_.get('excluded_pre_1998_rows') or 0:,} | {a_.get('excluded_cases_total') or 0:,} | "
+            f"{a_.get('excluded_post_boundary_higher_tf_rows') or 0:,} | "
+            f"{a_.get('post_higher_tf_days_remaining', '-')} | {a_.get('gate_all_pass')} |")
     lines += [
         "",
         "## CME futures (NinjaTrader 8 native `.ncd` rebuild)",
@@ -240,14 +281,15 @@ def main():
     ov = load(outdir / "DATA-04-overlap.json")
     if ov:
         lines += [
-            "## IC Markets vs MetaQuotes overlap (same CFD instrument)",
+            "## IC cache vs IC canonical consistency",
             "",
-            "IC minutes decoded from `.hcc`; MetaQuotes minutes read from the canonical CSV. Join",
-            "key is the derived New York minute, so a clock-convention error would show up as a",
-            "near-zero common count, not as a plausible small offset. IC parser conflicts/anomalies",
-            "are retained per file in `ic_parser`.",
+            "Every CFD canonical is now a single IC Markets file, so the former cross-provider",
+            "overlap is void. This check decodes the IC `.hcc` cache and merges it against the IC",
+            "canonical CSV on the derived New York minute: cache-only minutes are exactly the",
+            "documented excluded sparse/pre-1998 rows, and canonical-only minutes would be an error.",
+            "IC parser conflicts/anomalies are retained per file in `ic_parser`.",
             "",
-            "| Dataset | IC minutes | MQ minutes | Common | IC only | MQ only | Close exact | OHLC exact | Volume exact | median |\\|d\\| p95 | max |",
+            "| Dataset | Cache minutes | Canonical minutes | Common | Cache only (excluded) | Canonical only | Close exact | OHLC exact | Volume exact | median |\\|d\\| p95 | max |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for key in order:
@@ -261,26 +303,25 @@ def main():
                 f"{r['close_delta_p95']} | {r['close_delta_max']} |")
         lines += [
             "",
-            "Interpretation is deliberately conservative: two feeds can agree on the clock and",
-            "still be different products (different liquidity, different last-tick selection,",
-            "different spread model).",
+            "A non-zero canonical-only count, or a close/OHLC/volume mismatch, would mean the",
+            "canonical file and the retained cache disagree; both are treated as failures.",
             "",
             "### Source-selection rationale",
             "",
-            "- **USTEC composite**: owner asked on 2026-12-19 to stitch IC Markets and MetaQuotes;",
-            "  the build uses a hard time split (never an average) at the seam. Measured coverage,",
-            "  however, shows IC alone covers the same era and extends 1 hour later every day, so the",
-            "  composite is retained as an **unapproved composite candidate** (BLOCKED pending",
-            "  owner/coverage reconciliation) and all three USTEC files stay unchanged.",
-            "- **XAUUSD, USDJPY**: MetaQuotes is both the owner preference and the wider coverage.",
-            "- **DE40, EURJPY**: MetaQuotes is the explicit owner preference ('perfect as they are',",
-            "  owner 2026-12-19) while IC Markets has the measured wider/earlier coverage — recorded",
-            "  as owner preference (LIMITED), not as a coverage win.",
-            "- **GBPJPY**: IC Markets only; stale tail disclosed.",
+            "- **All six CFDs**: IC Markets only, per the admin directive of 2026-12-20. No MetaQuotes",
+            "  prefix, no MetaQuotes tail, no averaging, no price adjustment, no splicing.",
+            "- **Resolution boundary**: each canonical starts at the first genuine M1 bar. Earlier",
+            "  daily rows (1998-2015 for the indices and gold, 1998 for the FX pairs), the 2016",
+            "  hourly-only region and pre-1998 rows stay in the raw cache and are counted per",
+            "  instrument in the `.sources.json` audit sidecar.",
+            "- **MetaQuotes**: the raw `.hcc` caches are preserved untouched for reference; the",
+            "  MetaQuotes canonical CSVs and the USTEC composite were pruned only after their",
+            "  replacements passed every check. The unused MetaQuotes reference `.hcc` cache was",
+            "  deleted on user instruction 2026-12-20; IC raw cache is untouched.",
             "",
         ]
 
-    (outdir / "DATA-04-coverage.md").write_text("\n".join(lines), encoding="utf-8")
+    (outdir / "DATA-04-coverage.md").write_text(_san("\n".join(lines)), encoding="utf-8")
     print("wrote", mpath, "and DATA-04-coverage.md")
     print("m1 datasets:", len(manifest["datasets"]),
           "out-of-scope registry entries:", len(manifest["out_of_scope_registry_entries"]))

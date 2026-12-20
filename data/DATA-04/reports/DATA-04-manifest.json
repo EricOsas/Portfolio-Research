@@ -4,6 +4,8 @@
    "audit": {
     "absent_local_file_dates": 288,
     "anomalies": null,
+    "boundary": null,
+    "boundary_rule": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -18,17 +20,28 @@
     ],
     "contracts_with_data": 29,
     "errors": 0,
+    "excluded_cases_total": null,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": null,
     "files_read": 2275,
+    "final_reread_verified": null,
     "first_utc": "2020-01-01T23:00:00Z",
+    "gate_all_pass": null,
     "last_utc": "2026-12-18T21:59:00Z",
+    "ntfs_compacted": null,
+    "post_higher_tf_days_remaining": null,
     "prehistory_absent_contracts": 1,
+    "prune_results": null,
     "quarantine_reasons": [
      "duplicate UTC minute in raw NT8 .ncd (DST fall-back artifact)"
     ],
     "quarantined_rows": 60,
+    "registry_verified": null,
     "rows": 2407444,
     "sha256": "c44cbe91f7741babab5676a7f46444fd1e82424cbea59c66584edf4bad5979c1",
-    "staged_validation": null
+    "source": null,
+    "staged_validation": null,
+    "superseded_csv": null
    },
    "audit_file": "6J_1m_continuous.sources.json",
    "bytes_on_disk": 218977656,
@@ -57,51 +70,167 @@
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "DE40": {
-   "bytes_on_disk": 238703306,
+   "audit": {
+    "absent_local_file_dates": 0,
+    "anomalies": 0,
+    "boundary": {
+     "ny": "2017-03-27 05:45:00",
+     "server_epoch": 1490618700,
+     "utc": "2017-03-27T09:45:00Z"
+    },
+    "boundary_rule": "first bar whose New York minute-of-hour is non-zero (end of daily/hourly prefix)",
+    "clock": {},
+    "completeness": null,
+    "conflicts": 7,
+    "contracts_first_last": null,
+    "contracts_with_data": 0,
+    "errors": 0,
+    "excluded_cases_total": 7925,
+    "excluded_post_boundary_higher_tf_rows": 2,
+    "excluded_pre_1998_rows": 0,
+    "files_read": 15,
+    "final_reread_verified": true,
+    "first_utc": "2017-03-27T09:45:00Z",
+    "gate_all_pass": true,
+    "last_utc": "2026-12-18T20:59:00Z",
+    "ntfs_compacted": true,
+    "post_higher_tf_days_remaining": 0,
+    "prehistory_absent_contracts": 0,
+    "prune_results": [
+     {
+      "action": "deleted_superseded",
+      "old_bytes": 238703306,
+      "old_rows": 2980593,
+      "old_sha256": "2bffed9786f39d3facd2c275b664548ef9713cb0c5d6dc7616fea2a9acd97ea1",
+      "path": "CFD data/OHLCV/DE40/DE40_1m_metaquotes.csv"
+     }
+    ],
+    "quarantine_reasons": [],
+    "quarantined_rows": 0,
+    "registry_verified": true,
+    "rows": 3312820,
+    "sha256": "af50e5b702b28d34bfe3b4a6a90639893b4146e1fb0efc0a670880384645a7c1",
+    "source": "ICMarketsSC-Demo",
+    "staged_validation": {
+     "first_utc": "2017-03-27T09:45:00Z",
+     "last_utc": "2026-12-18T20:59:00Z",
+     "rows": 3312820
+    },
+    "superseded_csv": [
+     {
+      "bytes": 238703306,
+      "path": "CFD data/OHLCV/DE40/DE40_1m_metaquotes.csv",
+      "registry_key": "DE40",
+      "rows": 2980593,
+      "sha256": "2bffed9786f39d3facd2c275b664548ef9713cb0c5d6dc7616fea2a9acd97ea1"
+     }
+    ]
+   },
+   "audit_file": "DE40_1m_icmarkets.sources.json",
+   "bytes_on_disk": 265047067,
    "contracts": [
     "DE40"
    ],
    "contracts_total": 1,
-   "data04_status": "LIMITED",
-   "first_utc": "2017-11-14T22:00:00Z",
+   "data04_status": "READY",
+   "first_utc": "2017-03-27T09:45:00Z",
    "key": "DE40",
    "kind": "cfd",
-   "last_utc": "2026-12-18T19:59:00Z",
-   "origin": "MT5 MetaQuotes-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
-   "path": "CFD data/OHLCV/DE40/DE40_1m_metaquotes.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\DE40\\YYYY.hcc retained; no copy published",
+   "last_utc": "2026-12-18T20:59:00Z",
+   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume; IC Markets only, no blending",
+   "path": "CFD data/OHLCV/DE40/DE40_1m_icmarkets.csv",
+   "raw_source_status": "terminal cache %APPDATA%/MetaQuotes/Terminal/<TERMINAL_ID>/bases/ICMarketsSC-Demo/history/DE40/YYYY.hcc retained; no copy published",
    "roll_rule": "none (single CFD symbol)",
-   "rows": 2980593,
-   "sha256": "2bffed9786f39d3facd2c275b664548ef9713cb0c5d6dc7616fea2a9acd97ea1",
-   "source": "MetaQuotes-Demo",
-   "status_reason": "MetaQuotes single source, owner-preferred. IC has earlier start (2015 vs 2017) and more rows but a stale tail (IC last 2026-11-27, MQ last 2026-12-18); no composite.",
+   "rows": 3312820,
+   "sha256": "af50e5b702b28d34bfe3b4a6a90639893b4146e1fb0efc0a670880384645a7c1",
+   "source": "ICMarketsSC-Demo",
+   "status_reason": "IC Markets only. Genuine M1 from 2017-03-27T09:45Z; earlier daily/2016-hourly rows excluded and counted.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "EURJPY": {
-   "bytes_on_disk": 271189542,
+   "audit": {
+    "absent_local_file_dates": 0,
+    "anomalies": 135,
+    "boundary": {
+     "ny": "1999-01-04 06:15:00",
+     "server_epoch": 915455700,
+     "utc": "1999-01-04T11:15:00Z"
+    },
+    "boundary_rule": "first bar whose New York minute-of-hour is non-zero (end of daily/hourly prefix)",
+    "clock": {},
+    "completeness": null,
+    "conflicts": 0,
+    "contracts_first_last": null,
+    "contracts_with_data": 0,
+    "errors": 0,
+    "excluded_cases_total": 1342,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": 1217,
+    "files_read": 29,
+    "final_reread_verified": true,
+    "first_utc": "1999-01-04T11:15:00Z",
+    "gate_all_pass": true,
+    "last_utc": "2026-12-18T21:56:00Z",
+    "ntfs_compacted": true,
+    "post_higher_tf_days_remaining": 0,
+    "prehistory_absent_contracts": 0,
+    "prune_results": [
+     {
+      "action": "deleted_superseded",
+      "old_bytes": 271189542,
+      "old_rows": 3275758,
+      "old_sha256": "479f3f28bcd8fcb2bc1246af953605a4abdd85c268ff3424a1474f9ef7aa5294",
+      "path": "CFD data/OHLCV/EURJPY/EURJPY_1m_metaquotes.csv"
+     }
+    ],
+    "quarantine_reasons": [],
+    "quarantined_rows": 0,
+    "registry_verified": true,
+    "rows": 10003474,
+    "sha256": "bf2f6c6d3ac100d27f0dbd4326eac2a81cb7549cccaec9f8864749c2d89453ea",
+    "source": "ICMarketsSC-Demo",
+    "staged_validation": {
+     "first_utc": "1999-01-04T11:15:00Z",
+     "last_utc": "2026-12-18T21:56:00Z",
+     "rows": 10003474
+    },
+    "superseded_csv": [
+     {
+      "bytes": 271189542,
+      "path": "CFD data/OHLCV/EURJPY/EURJPY_1m_metaquotes.csv",
+      "registry_key": "EURJPY",
+      "rows": 3275758,
+      "sha256": "479f3f28bcd8fcb2bc1246af953605a4abdd85c268ff3424a1474f9ef7aa5294"
+     }
+    ]
+   },
+   "audit_file": "EURJPY_1m_icmarkets.sources.json",
+   "bytes_on_disk": 811315751,
    "contracts": [
     "EURJPY"
    ],
    "contracts_total": 1,
-   "data04_status": "LIMITED",
-   "first_utc": "2018-03-04T22:00:00Z",
+   "data04_status": "READY",
+   "first_utc": "1999-01-04T11:15:00Z",
    "key": "EURJPY",
    "kind": "cfd",
-   "last_utc": "2026-12-18T21:59:00Z",
-   "origin": "MT5 MetaQuotes-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
-   "path": "CFD data/OHLCV/EURJPY/EURJPY_1m_metaquotes.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\EURJPY\\YYYY.hcc retained; no copy published",
+   "last_utc": "2026-12-18T21:56:00Z",
+   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume; IC Markets only, no blending",
+   "path": "CFD data/OHLCV/EURJPY/EURJPY_1m_icmarkets.csv",
+   "raw_source_status": "terminal cache %APPDATA%/MetaQuotes/Terminal/<TERMINAL_ID>/bases/ICMarketsSC-Demo/history/EURJPY/YYYY.hcc retained; no copy published",
    "roll_rule": "none (single CFD symbol)",
-   "rows": 3275758,
-   "sha256": "479f3f28bcd8fcb2bc1246af953605a4abdd85c268ff3424a1474f9ef7aa5294",
-   "source": "MetaQuotes-Demo",
-   "status_reason": "MetaQuotes single source by explicit owner preference ('perfect as they are'); IC is the measured coverage winner (4,146,927 vs 3,275,758 rows, earlier start, 906,594 IC-only minutes). Not reconciled against coverage evidence.",
+   "rows": 10003474,
+   "sha256": "bf2f6c6d3ac100d27f0dbd4326eac2a81cb7549cccaec9f8864749c2d89453ea",
+   "source": "ICMarketsSC-Demo",
+   "status_reason": "IC Markets only. Genuine M1 from 1999-01-04T11:15Z; 1998 daily rows and pre-1998 rows excluded and counted.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "FDAX": {
    "audit": {
     "absent_local_file_dates": 1132,
     "anomalies": null,
+    "boundary": null,
+    "boundary_rule": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -116,17 +245,28 @@
     ],
     "contracts_with_data": 69,
     "errors": 0,
+    "excluded_cases_total": null,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": null,
     "files_read": 5080,
+    "final_reread_verified": null,
     "first_utc": "2009-12-28T07:00:00Z",
+    "gate_all_pass": null,
     "last_utc": "2026-12-18T21:03:00Z",
+    "ntfs_compacted": null,
+    "post_higher_tf_days_remaining": null,
     "prehistory_absent_contracts": 1,
+    "prune_results": null,
     "quarantine_reasons": [
      "invalid OHLC in raw NT8 .ncd"
     ],
     "quarantined_rows": 6,
+    "registry_verified": null,
     "rows": 4092767,
     "sha256": "d0c599c7115046b78ba27d8af24cda3cac3a4da3dca8d2d70b215b0e5efe4f34",
-    "staged_validation": null
+    "source": null,
+    "staged_validation": null,
+    "superseded_csv": null
    },
    "audit_file": "FDAX_1m_continuous.sources.json",
    "bytes_on_disk": 351852424,
@@ -155,30 +295,89 @@
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "GBPJPY": {
-   "bytes_on_disk": 343543461,
+   "audit": {
+    "absent_local_file_dates": 0,
+    "anomalies": 136,
+    "boundary": {
+     "ny": "1999-01-04 01:38:00",
+     "server_epoch": 915439080,
+     "utc": "1999-01-04T06:38:00Z"
+    },
+    "boundary_rule": "first bar whose New York minute-of-hour is non-zero (end of daily/hourly prefix)",
+    "clock": {},
+    "completeness": null,
+    "conflicts": 0,
+    "contracts_first_last": null,
+    "contracts_with_data": 0,
+    "errors": 0,
+    "excluded_cases_total": 1341,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": 1216,
+    "files_read": 29,
+    "final_reread_verified": true,
+    "first_utc": "1999-01-04T06:38:00Z",
+    "gate_all_pass": true,
+    "last_utc": "2026-12-18T21:56:00Z",
+    "ntfs_compacted": true,
+    "post_higher_tf_days_remaining": 0,
+    "prehistory_absent_contracts": 0,
+    "prune_results": [
+     {
+      "action": "replaced_in_place",
+      "old_bytes": 343543461,
+      "old_rows": 4140111,
+      "old_sha256": "d26de1aa764f0bc21c8b6348bba1552b1ba647b5996ea7dc71514509909acb04",
+      "path": "CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv"
+     }
+    ],
+    "quarantine_reasons": [],
+    "quarantined_rows": 0,
+    "registry_verified": true,
+    "rows": 10126269,
+    "sha256": "98e68e93b66af88e87574c858ac7e691bdd0e2f900b993e4b8b4d9277755d69d",
+    "source": "ICMarketsSC-Demo",
+    "staged_validation": {
+     "first_utc": "1999-01-04T06:38:00Z",
+     "last_utc": "2026-12-18T21:56:00Z",
+     "rows": 10126269
+    },
+    "superseded_csv": [
+     {
+      "bytes": 343543461,
+      "path": "CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv",
+      "registry_key": "GBPJPY",
+      "rows": 4140111,
+      "sha256": "d26de1aa764f0bc21c8b6348bba1552b1ba647b5996ea7dc71514509909acb04"
+     }
+    ]
+   },
+   "audit_file": "GBPJPY_1m_icmarkets.sources.json",
+   "bytes_on_disk": 821643635,
    "contracts": [
     "GBPJPY"
    ],
    "contracts_total": 1,
-   "data04_status": "LIMITED",
-   "first_utc": "2015-10-11T21:05:00Z",
+   "data04_status": "READY",
+   "first_utc": "1999-01-04T06:38:00Z",
    "key": "GBPJPY",
    "kind": "cfd",
-   "last_utc": "2026-11-20T21:56:00Z",
-   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
+   "last_utc": "2026-12-18T21:56:00Z",
+   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume; IC Markets only, no blending",
    "path": "CFD data/OHLCV/GBPJPY/GBPJPY_1m_icmarkets.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\GBPJPY\\YYYY.hcc retained; no copy published",
+   "raw_source_status": "terminal cache %APPDATA%/MetaQuotes/Terminal/<TERMINAL_ID>/bases/ICMarketsSC-Demo/history/GBPJPY/YYYY.hcc retained; no copy published",
    "roll_rule": "none (single CFD symbol)",
-   "rows": 4140111,
-   "sha256": "d26de1aa764f0bc21c8b6348bba1552b1ba647b5996ea7dc71514509909acb04",
+   "rows": 10126269,
+   "sha256": "98e68e93b66af88e87574c858ac7e691bdd0e2f900b993e4b8b4d9277755d69d",
    "source": "ICMarketsSC-Demo",
-   "status_reason": "IC Markets only (MetaQuotes-Demo carries no GBPJPY). Tail stale: last bar 2026-11-20T21:56Z from a 2026.hcc last written 2026-11-22.",
+   "status_reason": "IC Markets only. Genuine M1 from 1999-01-04T06:38Z; 1998 daily rows and pre-1998 rows excluded and counted.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "GC": {
    "audit": {
     "absent_local_file_dates": 765,
     "anomalies": null,
+    "boundary": null,
+    "boundary_rule": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -193,15 +392,26 @@
     ],
     "contracts_with_data": 86,
     "errors": 0,
+    "excluded_cases_total": null,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": null,
     "files_read": 5457,
+    "final_reread_verified": null,
     "first_utc": "2009-12-28T05:00:00Z",
+    "gate_all_pass": null,
     "last_utc": "2026-12-18T21:59:00Z",
+    "ntfs_compacted": null,
+    "post_higher_tf_days_remaining": null,
     "prehistory_absent_contracts": 0,
+    "prune_results": null,
     "quarantine_reasons": [],
     "quarantined_rows": 0,
+    "registry_verified": null,
     "rows": 5930719,
     "sha256": "a62c91e28df7cc6a06499e303ea26361d080a15300e7145f466e3ef0907635b3",
-    "staged_validation": null
+    "source": null,
+    "staged_validation": null,
+    "superseded_csv": null
    },
    "audit_file": "GC_1m_continuous.sources.json",
    "bytes_on_disk": 481886171,
@@ -233,6 +443,8 @@
    "audit": {
     "absent_local_file_dates": 633,
     "anomalies": null,
+    "boundary": null,
+    "boundary_rule": null,
     "clock": {
      "GlobalMergePolicy": "MergeNonBackAdjusted",
      "TimeZoneInfoSerializable": "Eastern Standard Time",
@@ -247,15 +459,26 @@
     ],
     "contracts_with_data": 61,
     "errors": 0,
+    "excluded_cases_total": null,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": null,
     "files_read": 4835,
+    "final_reread_verified": null,
     "first_utc": "2012-01-03T11:00:00Z",
+    "gate_all_pass": null,
     "last_utc": "2026-12-18T21:59:00Z",
+    "ntfs_compacted": null,
+    "post_higher_tf_days_remaining": null,
     "prehistory_absent_contracts": 0,
+    "prune_results": null,
     "quarantine_reasons": [],
     "quarantined_rows": 0,
+    "registry_verified": null,
     "rows": 5105824,
     "sha256": "3f201ff36fdf6cc9b0b254e7dd76c83239953a280255639d0bc9e36264457bcc",
-    "staged_validation": null
+    "source": null,
+    "staged_validation": null,
+    "superseded_csv": null
    },
    "audit_file": "NQ_1m_continuous.sources.json",
    "bytes_on_disk": 435061714,
@@ -284,138 +507,272 @@
    "timezone_rule": "Native Eastern local close strictly localized to UTC -60s once; America/New_York derived"
   },
   "USDJPY": {
-   "bytes_on_disk": 475495554,
+   "audit": {
+    "absent_local_file_dates": 0,
+    "anomalies": 135,
+    "boundary": {
+     "ny": "1999-01-04 00:08:00",
+     "server_epoch": 915433680,
+     "utc": "1999-01-04T05:08:00Z"
+    },
+    "boundary_rule": "first bar whose New York minute-of-hour is non-zero (end of daily/hourly prefix)",
+    "clock": {},
+    "completeness": null,
+    "conflicts": 2,
+    "contracts_first_last": null,
+    "contracts_with_data": 0,
+    "errors": 0,
+    "excluded_cases_total": 7029,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": 6904,
+    "files_read": 29,
+    "final_reread_verified": true,
+    "first_utc": "1999-01-04T05:08:00Z",
+    "gate_all_pass": true,
+    "last_utc": "2026-12-18T21:56:00Z",
+    "ntfs_compacted": true,
+    "post_higher_tf_days_remaining": 0,
+    "prehistory_absent_contracts": 0,
+    "prune_results": [
+     {
+      "action": "deleted_superseded",
+      "old_bytes": 475495554,
+      "old_rows": 5795339,
+      "old_sha256": "4faaac2177ff017451d42f11da048bd31deb5d1a069e9b56174354b0999b8a6c",
+      "path": "CFD data/OHLCV/USDJPY/USDJPY_1m_metaquotes.csv"
+     }
+    ],
+    "quarantine_reasons": [],
+    "quarantined_rows": 0,
+    "registry_verified": true,
+    "rows": 10092992,
+    "sha256": "555f557297fb809cf38ae41524fc63b8433c7491f5a7b3ca489912a4d595d3bc",
+    "source": "ICMarketsSC-Demo",
+    "staged_validation": {
+     "first_utc": "1999-01-04T05:08:00Z",
+     "last_utc": "2026-12-18T21:56:00Z",
+     "rows": 10092992
+    },
+    "superseded_csv": [
+     {
+      "bytes": 475495554,
+      "path": "CFD data/OHLCV/USDJPY/USDJPY_1m_metaquotes.csv",
+      "registry_key": "USDJPY",
+      "rows": 5795339,
+      "sha256": "4faaac2177ff017451d42f11da048bd31deb5d1a069e9b56174354b0999b8a6c"
+     }
+    ]
+   },
+   "audit_file": "USDJPY_1m_icmarkets.sources.json",
+   "bytes_on_disk": 809345355,
    "contracts": [
     "USDJPY"
    ],
    "contracts_total": 1,
    "data04_status": "READY",
-   "first_utc": "2011-05-11T21:00:00Z",
+   "first_utc": "1999-01-04T05:08:00Z",
    "key": "USDJPY",
    "kind": "cfd",
-   "last_utc": "2026-12-18T21:59:00Z",
-   "origin": "MT5 MetaQuotes-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
-   "path": "CFD data/OHLCV/USDJPY/USDJPY_1m_metaquotes.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USDJPY\\YYYY.hcc retained; no copy published",
+   "last_utc": "2026-12-18T21:56:00Z",
+   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume; IC Markets only, no blending",
+   "path": "CFD data/OHLCV/USDJPY/USDJPY_1m_icmarkets.csv",
+   "raw_source_status": "terminal cache %APPDATA%/MetaQuotes/Terminal/<TERMINAL_ID>/bases/ICMarketsSC-Demo/history/USDJPY/YYYY.hcc retained; no copy published",
    "roll_rule": "none (single CFD symbol)",
-   "rows": 5795339,
-   "sha256": "4faaac2177ff017451d42f11da048bd31deb5d1a069e9b56174354b0999b8a6c",
-   "source": "MetaQuotes-Demo",
-   "status_reason": "MetaQuotes single source, owner-preferred; also the wider coverage (5,795,339 vs 5,368,467 IC rows).",
+   "rows": 10092992,
+   "sha256": "555f557297fb809cf38ae41524fc63b8433c7491f5a7b3ca489912a4d595d3bc",
+   "source": "ICMarketsSC-Demo",
+   "status_reason": "IC Markets only. Genuine M1 from 1999-01-04T05:08Z; 1998 daily rows and pre-1998 rows excluded and counted.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "USTEC": {
    "audit": {
     "absent_local_file_dates": 0,
-    "anomalies": null,
+    "anomalies": 0,
+    "boundary": {
+     "ny": "2017-04-03 14:53:00",
+     "server_epoch": 1491256380,
+     "utc": "2017-04-03T18:53:00Z"
+    },
+    "boundary_rule": "first bar whose New York minute-of-hour is non-zero (end of daily/hourly prefix)",
     "clock": {},
     "completeness": null,
-    "conflicts": null,
+    "conflicts": 6,
     "contracts_first_last": null,
     "contracts_with_data": 0,
     "errors": 0,
-    "files_read": 0,
-    "first_utc": "2012-08-05T21:00:00Z",
-    "last_utc": "2026-12-18T20:59:00Z",
+    "excluded_cases_total": 8063,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": 0,
+    "files_read": 15,
+    "final_reread_verified": true,
+    "first_utc": "2017-04-03T18:53:00Z",
+    "gate_all_pass": true,
+    "last_utc": "2026-12-18T21:59:00Z",
+    "ntfs_compacted": true,
+    "post_higher_tf_days_remaining": 0,
     "prehistory_absent_contracts": 0,
+    "prune_results": [
+     {
+      "action": "deleted_superseded",
+      "old_bytes": 305455361,
+      "old_rows": 3348911,
+      "old_sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4",
+      "path": "CFD data/OHLCV/USTEC/USTEC_1m_composite.csv"
+     },
+     {
+      "action": "deleted_superseded",
+      "old_bytes": 125181461,
+      "old_rows": 1510731,
+      "old_sha256": "d255df93c9f1b3b99779d3696968cee6bc663ac237b16c6bd0209ec9a9d968fb",
+      "path": "CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv"
+     },
+     {
+      "action": "replaced_in_place",
+      "old_bytes": 275795401,
+      "old_rows": 3415342,
+      "old_sha256": "e7576582f05963beaeee78fa65aa73241f5dad33d9d4348b765010ab9db0be5e",
+      "path": "CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv"
+     }
+    ],
     "quarantine_reasons": [],
     "quarantined_rows": 0,
-    "rows": 3348911,
-    "sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4",
-    "staged_validation": null
+    "registry_verified": true,
+    "rows": 3407279,
+    "sha256": "8425809b4fb2252f8d88cf70f3674b1c338ba446d43e9d1e9aa24771342620f0",
+    "source": "ICMarketsSC-Demo",
+    "staged_validation": {
+     "first_utc": "2017-04-03T18:53:00Z",
+     "last_utc": "2026-12-18T21:59:00Z",
+     "rows": 3407279
+    },
+    "superseded_csv": [
+     {
+      "bytes": 305455361,
+      "path": "CFD data/OHLCV/USTEC/USTEC_1m_composite.csv",
+      "registry_key": "USTEC",
+      "rows": 3348911,
+      "sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4"
+     },
+     {
+      "bytes": 125181461,
+      "path": "CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv",
+      "registry_key": "USTEC_MetaQuotes",
+      "rows": 1510731,
+      "sha256": "d255df93c9f1b3b99779d3696968cee6bc663ac237b16c6bd0209ec9a9d968fb"
+     },
+     {
+      "bytes": 275795401,
+      "path": "CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv",
+      "registry_key": "USTEC_ICMarkets",
+      "rows": 3415342,
+      "sha256": "e7576582f05963beaeee78fa65aa73241f5dad33d9d4348b765010ab9db0be5e"
+     }
+    ]
    },
-   "audit_file": "USTEC_1m_composite.sources.json",
-   "bytes_on_disk": 305455361,
-   "contracts": [
-    "USTEC_ICMarkets",
-    "USTEC_MetaQuotes"
-   ],
-   "contracts_total": 2,
-   "data04_status": "BLOCKED",
-   "first_utc": "2012-08-05T21:00:00Z",
-   "key": "USTEC",
-   "kind": "cfd",
-   "last_utc": "2026-12-18T20:59:00Z",
-   "origin": "Composite: IC Markets 2012-08-05 -> 2022-07-06T09:38Z + MetaQuotes-Demo 2022-07-06T09:39Z -> tail; bid OHLC + tick volume",
-   "path": "CFD data/OHLCV/USTEC/USTEC_1m_composite.csv",
-   "raw_source_status": null,
-   "roll_rule": "none (single CFD symbol; seam at first MetaQuotes bar)",
-   "rows": 3348911,
-   "sha256": "afc1887d3efd82ad0fe347db5efadb3a897d58307c9b39f9fe523d1a4cdba1a4",
-   "source": "ICMarketsSC-Demo+MetaQuotes-Demo",
-   "status_reason": "Unapproved composite candidate, kept unchanged. IC alone covers 2012-08-05..2026-12-18 with 3,415,342 rows and a later tail (21:59Z vs 20:59Z) than the 3,348,911-row composite; seam 2022-07-06T09:38Z->09:39Z; p95 |d| 27.8 over 1,502,440 common minutes. Needs owner/coverage reconciliation before acceptance.",
-   "timezone_rule": "true UTC per source (server wall = NY+7h); America/New_York derived"
-  },
-  "USTEC_ICMarkets": {
-   "bytes_on_disk": 275795401,
+   "audit_file": "USTEC_1m_icmarkets.sources.json",
+   "bytes_on_disk": 275160057,
    "contracts": [
     "USTEC"
    ],
    "contracts_total": 1,
    "data04_status": "READY",
-   "first_utc": "2012-08-05T21:00:00Z",
-   "key": "USTEC_ICMarkets",
+   "first_utc": "2017-04-03T18:53:00Z",
+   "key": "USTEC",
    "kind": "cfd",
    "last_utc": "2026-12-18T21:59:00Z",
-   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
+   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume; IC Markets only, no blending",
    "path": "CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history\\USTEC\\YYYY.hcc retained; no copy published",
+   "raw_source_status": "terminal cache %APPDATA%/MetaQuotes/Terminal/<TERMINAL_ID>/bases/ICMarketsSC-Demo/history/USTEC/YYYY.hcc retained; no copy published",
    "roll_rule": "none (single CFD symbol)",
-   "rows": 3415342,
-   "sha256": "e7576582f05963beaeee78fa65aa73241f5dad33d9d4348b765010ab9db0be5e",
+   "rows": 3407279,
+   "sha256": "8425809b4fb2252f8d88cf70f3674b1c338ba446d43e9d1e9aa24771342620f0",
    "source": "ICMarketsSC-Demo",
-   "status_reason": "Measured coverage winner for USTEC (earliest start, latest tail, most rows).",
-   "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
-  },
-  "USTEC_MetaQuotes": {
-   "bytes_on_disk": 125181461,
-   "contracts": [
-    "USTEC"
-   ],
-   "contracts_total": 1,
-   "data04_status": "LIMITED",
-   "first_utc": "2022-07-06T09:39:00Z",
-   "key": "USTEC_MetaQuotes",
-   "kind": "cfd",
-   "last_utc": "2026-12-18T20:59:00Z",
-   "origin": "MT5 MetaQuotes-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
-   "path": "CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\USTEC\\YYYY.hcc retained; no copy published",
-   "roll_rule": "none (single CFD symbol)",
-   "rows": 1510731,
-   "sha256": "d255df93c9f1b3b99779d3696968cee6bc663ac237b16c6bd0209ec9a9d968fb",
-   "source": "MetaQuotes-Demo",
-   "status_reason": "Kept for reference; only covers 2022-07-06 onward (1,510,731 rows).",
+   "status_reason": "IC Markets only. Single canonical replaces the composite plus the IC and MetaQuotes variants; genuine M1 from 2017-04-03T18:53Z.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   },
   "XAUUSD": {
-   "bytes_on_disk": 574799738,
+   "audit": {
+    "absent_local_file_dates": 0,
+    "anomalies": 57,
+    "boundary": {
+     "ny": "2017-04-05 03:22:00",
+     "server_epoch": 1491387720,
+     "utc": "2017-04-05T07:22:00Z"
+    },
+    "boundary_rule": "first bar whose New York minute-of-hour is non-zero (end of daily/hourly prefix)",
+    "clock": {},
+    "completeness": null,
+    "conflicts": 4,
+    "contracts_first_last": null,
+    "contracts_with_data": 0,
+    "errors": 0,
+    "excluded_cases_total": 12064,
+    "excluded_post_boundary_higher_tf_rows": 0,
+    "excluded_pre_1998_rows": 0,
+    "files_read": 29,
+    "final_reread_verified": true,
+    "first_utc": "2017-04-05T07:22:00Z",
+    "gate_all_pass": true,
+    "last_utc": "2026-12-18T21:56:00Z",
+    "ntfs_compacted": true,
+    "post_higher_tf_days_remaining": 0,
+    "prehistory_absent_contracts": 0,
+    "prune_results": [
+     {
+      "action": "deleted_superseded",
+      "old_bytes": 574799738,
+      "old_rows": 7069509,
+      "old_sha256": "6904fecdff1798e5686652720987fe714c5ed1dfbf94f0385d7dbc4fd3e0b7a9",
+      "path": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_metaquotes.csv"
+     }
+    ],
+    "quarantine_reasons": [],
+    "quarantined_rows": 0,
+    "registry_verified": true,
+    "rows": 3434935,
+    "sha256": "90752a2bf0b1b1026b03ac9900b19c2a5aadf4ec2534c2fbe3dbdf8a961b8ec6",
+    "source": "ICMarketsSC-Demo",
+    "staged_validation": {
+     "first_utc": "2017-04-05T07:22:00Z",
+     "last_utc": "2026-12-18T21:56:00Z",
+     "rows": 3434935
+    },
+    "superseded_csv": [
+     {
+      "bytes": 574799738,
+      "path": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_metaquotes.csv",
+      "registry_key": "XAUUSD",
+      "rows": 7069509,
+      "sha256": "6904fecdff1798e5686652720987fe714c5ed1dfbf94f0385d7dbc4fd3e0b7a9"
+     }
+    ]
+   },
+   "audit_file": "XAUUSD_1m_icmarkets.sources.json",
+   "bytes_on_disk": 284903235,
    "contracts": [
     "XAUUSD"
    ],
    "contracts_total": 1,
    "data04_status": "READY",
-   "first_utc": "2004-11-15T23:06:00Z",
+   "first_utc": "2017-04-05T07:22:00Z",
    "key": "XAUUSD",
    "kind": "cfd",
-   "last_utc": "2026-12-18T20:59:00Z",
-   "origin": "MT5 MetaQuotes-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume",
-   "path": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_metaquotes.csv",
-   "raw_source_status": "terminal cache C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history\\XAUUSD\\YYYY.hcc retained; no copy published",
+   "last_utc": "2026-12-18T21:56:00Z",
+   "origin": "MT5 ICMarketsSC-Demo server M1 history cache (.hcc) decoded offline; bid OHLC + tick volume; IC Markets only, no blending",
+   "path": "CFD data/OHLCV/XAUUSD/XAUUSD_1m_icmarkets.csv",
+   "raw_source_status": "terminal cache %APPDATA%/MetaQuotes/Terminal/<TERMINAL_ID>/bases/ICMarketsSC-Demo/history/XAUUSD/YYYY.hcc retained; no copy published",
    "roll_rule": "none (single CFD symbol)",
-   "rows": 7069509,
-   "sha256": "6904fecdff1798e5686652720987fe714c5ed1dfbf94f0385d7dbc4fd3e0b7a9",
-   "source": "MetaQuotes-Demo",
-   "status_reason": "MetaQuotes single source, owner-preferred ('perfect as they are', owner 2026-12-19). IC overlap differs materially (4.5% closes exact, p95 |d| 0.78): no composite.",
+   "rows": 3434935,
+   "sha256": "90752a2bf0b1b1026b03ac9900b19c2a5aadf4ec2534c2fbe3dbdf8a961b8ec6",
+   "source": "ICMarketsSC-Demo",
+   "status_reason": "IC Markets only (admin directive 2026-12-20). Genuine M1 from 2017-04-05T07:22Z; earlier daily/2016-hourly rows excluded and counted.",
    "timezone_rule": "true UTC from strict America/New_York; server wall = NY+7h"
   }
  },
- "generated_utc": "2026-12-20T01:49:36Z",
+ "generated_utc": "2026-12-20T22:31:34Z",
  "m1_datasets": [
   "XAUUSD",
   "USTEC",
-  "USTEC_ICMarkets",
-  "USTEC_MetaQuotes",
   "DE40",
   "USDJPY",
   "EURJPY",
@@ -437,5 +794,5 @@
    "rows": 28548113
   }
  },
- "root": "C:\\Users\\Administrator\\Documents\\Portfolio\\Strategies\\Building & Testing"
+ "root": "%USERPROFILE%\\Documents\\Portfolio\\Strategies\\Building & Testing"
 }

@@ -5,30 +5,48 @@ Never modifies datasets, terminal caches or NinjaTrader files: it only reads and
 
 Covers: source/cache identity, symbols, observed price precision (specs otherwise
 UNKNOWN), timeframes actually present in the local cache, clock evidence, before/after
-folder inventory, raw .hcc / .ncd preservation hashes, and the USTEC composite seam.
+folder inventory, raw .hcc / .ncd preservation hashes, and the IC-only resolution boundary.
 """
 from __future__ import annotations
-import hashlib, json, sys
+import hashlib, json, os, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\Administrator\Documents\Portfolio\Strategies\Building & Testing")
+ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / "engine"
-TERM = Path(r"C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075")
-NT8 = Path(r"C:\Users\Administrator\Documents\NinjaTrader 8")
+sys.path.insert(0, str(ROOT / "engine"))
+import build_metaquotes_cfd as _b
+TERM = _b.MC_BASES.parents[2]
+NT8 = Path.home() / "Documents" / "NinjaTrader 8"
 
+# IC Markets-only rebuild, admin directive 2026-12-20: every CFD canonical is one IC source.
 CFD_SOURCES = {
-    "XAUUSD": ("MetaQuotes-Demo", "XAUUSD"),
-    "USTEC_ICMarkets": ("ICMarketsSC-Demo", "USTEC"),
-    "USTEC_MetaQuotes": ("MetaQuotes-Demo", "USTEC"),
-    "DE40": ("MetaQuotes-Demo", "DE40"),
-    "USDJPY": ("MetaQuotes-Demo", "USDJPY"),
-    "EURJPY": ("MetaQuotes-Demo", "EURJPY"),
+    "XAUUSD": ("ICMarketsSC-Demo", "XAUUSD"),
+    "USTEC": ("ICMarketsSC-Demo", "USTEC"),
+    "DE40": ("ICMarketsSC-Demo", "DE40"),
+    "USDJPY": ("ICMarketsSC-Demo", "USDJPY"),
+    "EURJPY": ("ICMarketsSC-Demo", "EURJPY"),
     "GBPJPY": ("ICMarketsSC-Demo", "GBPJPY"),
 }
+# Retained reference caches that no canonical reads from (raw .hcc kept untouched).
 IC_EXTRA = [("DE40", "DE40"), ("XAUUSD", "XAUUSD"), ("USDJPY", "USDJPY"),
             ("EURJPY", "EURJPY"), ("GER40", "GER40")]
 CME_SOURCES = ["NQ", "GC", "FDAX", "6J"]
+
+def _san(s: str) -> str:
+    home = str(Path.home())
+    appdata = os.environ.get("APPDATA", "")
+    if appdata:
+        s = s.replace(appdata.replace("\\", "\\\\"), "%APPDATA%").replace(appdata, "%APPDATA%")
+    if home:
+        s = s.replace(home.replace("\\", "\\\\"), "%USERPROFILE%").replace(home, "%USERPROFILE%")
+    tb = Path(appdata) / "MetaQuotes" / "Terminal" if appdata else None
+    if tb and tb.is_dir():
+        for tid in sorted((p.name for p in tb.iterdir() if p.is_dir()), key=len, reverse=True):
+            if len(tid) >= 8:
+                s = s.replace(tid, "<TERMINAL_ID>")
+    return s.replace("53070013", "<ACCOUNT_ID>")
+
 
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
@@ -73,13 +91,14 @@ def write_md(out: dict) -> None:
     A("")
     A("| Dataset/source | Server | Symbol | Local cache dir | `.hcc` files | Years | Total bytes |")
     A("|---|---|---|---|---:|---|---:|")
-    for key in ("XAUUSD", "USTEC_ICMarkets", "USTEC_MetaQuotes", "DE40", "USDJPY", "EURJPY", "GBPJPY"):
+    for key in ("XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY"):
         r = out["sources"][key]
         years = f"{r['files'][0]['path'].split(chr(92))[-1]}..{r['files'][-1]['path'].split(chr(92))[-1]}" if r["files"] else "-"
         A(f"| {key} | {r['server']} | {r['symbol']} | `{r['cache_dir']}` | {r['file_count']} | {years} | {r['total_bytes']:,} |")
     A("")
-    A("Also present in the ICMarketsSC-Demo cache but not used as canonical: DE40 (2015-2026), "
-      "XAUUSD (1998-2026), USDJPY (2012-2026), EURJPY (2015-2026), GER40 (2026 stub only).")
+    A("Every CFD canonical is now IC Markets-only (admin directive 2026-12-20). The unused "
+      "MetaQuotes raw `.hcc` cache was deleted on user instruction 2026-12-20; the IC raw `.hcc` "
+      "cache is retained untouched; GER40 in the IC cache is a 2026 stub and is not used.")
     A("")
     A("NinjaTrader 8 cache: `" + out["ninjatrader"]["db_minute_dir"] + "` — " +
       str(out["ninjatrader"]["folder_count"]) + " contract folders, prefixes " +
@@ -108,7 +127,8 @@ def write_md(out: dict) -> None:
     A("")
     A("## Timeframes actually present")
     A("")
-    A("- MT5 history cache: `.hcc` files, 1-minute bars only (server-side cache layout).")
+    A("- MT5 history cache: `.hcc` files. Canonical CSVs keep genuine M1 bars only; the earlier "
+      "daily rows and the 2016 hourly-only region stay in the raw cache and are excluded.")
     A("- NinjaTrader: `db/minute` 1-minute `.ncd` files. `db/tick` and `db/day` folders exist but were not accessed.")
     A("- Terminal `bases/<server>/ticks` directories exist; tick history was not extracted or processed "
       "(out of DATA-04 scope; `USTEC_TICKS` is a pre-existing 2026-11-29 registry entry).")
@@ -172,23 +192,23 @@ def write_md(out: dict) -> None:
       "`6J_...pre-repair-808e1af56f6234b3.csv` and `FDAX_...pre-repair-7b5431ed58199da8.csv` retain the "
       "exact predecessor bytes, so every replacement is reversible.")
     A("")
-    A("## USTEC composite seam evidence")
+    A("## IC resolution boundary per canonical")
     A("")
-    seam = out.get("ustec_seam")
-    if seam:
-        A(f"- Seam: last IC bar `{seam['seam_last_ic_utc']}` then first MetaQuotes bar `{seam['seam_first_mq_utc']}` "
-          "(1-minute contiguous, no overlap, no averaging).")
-        A("")
-        A("| Source | ts_utc | open | high | low | close | volume |")
-        A("|---|---|---:|---:|---:|---:|---:|")
-        for src, rows in (("IC", seam["ic_around"]), ("MQ", seam["mq_around"])):
-            for r in rows:
-                A(f"| {src} | {r['ts_utc']} | {r['open']} | {r['high']} | {r['low']} | {r['close']} | {r['volume']} |")
-        A("")
-        A(f"- Rows: IC alone {seam['ic_rows_total']:,}; MetaQuotes alone {seam['mq_rows_total']:,}; "
-          f"composite {seam['composite_rows']:,}. {seam['composite_tail_note']}.")
-        A("- The composite therefore loses 1 hour of each day's tail versus IC alone and has 66,431 fewer rows. "
-          "It is retained unchanged but classified BLOCKED / unapproved composite candidate until reconciled.")
+    A("Every CFD canonical is IC Markets-only. Each starts at the first genuine M1 bar; earlier")
+    A("daily rows, the 2016 hourly-only region and pre-1998 rows stay in the raw `.hcc` cache.")
+    A("")
+    A("| Dataset | Boundary (NY) | Boundary (UTC) | Rows kept | Pre-1998 excluded | Pre-boundary excluded | Post-boundary higher-TF excluded | Gate |")
+    A("|---|---|---|---:|---:|---:|---:|---|")
+    for key, b in (out.get("resolution_boundaries") or {}).items():
+        if b.get("error"):
+            A(f"| {key} | - | - | - | - | - | - | {b['error']} |")
+            continue
+        A(f"| {key} | {b['boundary_ny']} | {b['boundary_utc']} | {b['rows']:,} | "
+          f"{b['excluded_pre_1998_rows'] or 0:,} | {b['excluded_before_boundary_rows'] or 0:,} | "
+          f"{b['excluded_post_boundary_higher_tf_rows']:,} | {b['gate_all_pass']} |")
+    A("")
+    A("Superseded CSVs and their SHA-256 are recorded per instrument in the same sidecar; only")
+    A("those exact files were pruned, and only after the replacement passed all ten checks.")
     A("")
     A("## Scope confirmation")
     A("")
@@ -200,7 +220,7 @@ def write_md(out: dict) -> None:
       "(file mtime 2026-11-29), before DATA-04 began; tick extraction was not authorized and the file was "
       "not opened, processed or modified. Excluded from DATA-04 M1 manifest counts.")
     A("")
-    (ENGINE / "DATA-04-provenance.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    (ENGINE / "DATA-04-provenance.md").write_text(_san("\n".join(L) + "\n"), encoding="utf-8")
 
 
 def hcc_parse_audit(label: str) -> tuple[str, dict]:
@@ -250,7 +270,7 @@ def main():
         out["sources"][f"ICMarketsSC-Demo:{folder}"] = {
             "server": "ICMarketsSC-Demo", "symbol": folder, "cache_dir": str(d),
             "file_count": len(files), "years": [f.name for f in files],
-            "note": "not used in canonical datasets" if folder in ("GER40",) else "alternative provider feed; overlap compared only",
+            "note": "not used in canonical datasets" if folder in ("GER40",) else "same IC cache the canonical is built from; raw files retained",
         }
 
     # ---- observed timestamp granularity per raw cache -------------------
@@ -336,8 +356,8 @@ def main():
 
     # ---- observed precision per canonical dataset -----------------------
     prec = {}
-    for key in ["XAUUSD", "USTEC", "USTEC_ICMarkets", "USTEC_MetaQuotes", "DE40",
-                "USDJPY", "EURJPY", "GBPJPY", "NQ", "GC", "FDAX", "6J"]:
+    for key in ["XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY",
+                "NQ", "GC", "FDAX", "6J"]:
         v = idx.get(key)
         if not v:
             continue
@@ -382,32 +402,35 @@ def main():
         "ninjatrader_futures": nt_specs,
     }
 
-    # ---- USTEC composite seam evidence -----------------------------------
-    u = idx.get("USTEC")
-    if u:
-        ic = ROOT / "CFD data/OHLCV/USTEC/USTEC_1m_icmarkets.csv"
-        mq = ROOT / "CFD data/OHLCV/USTEC/USTEC_1m_metaquotes.csv"
-        comp = ROOT / "CFD data/OHLCV/USTEC/USTEC_1m_composite.csv"
-        def rows_around(path, lo, hi):
-            got = []
-            with path.open(encoding="utf-8") as fh:
-                hdr = fh.readline().rstrip("\n").split(",")
-                for line in fh:
-                    p = line.rstrip("\n").split(",")
-                    if lo <= p[0] <= hi:
-                        got.append(dict(zip(hdr, p)))
-            return got
-        ic_rows = rows_around(ic, "2022-07-06T09:37:00Z", "2022-07-06T09:40:00Z")
-        mq_rows = rows_around(mq, "2022-07-06T09:37:00Z", "2022-07-06T09:40:00Z")
-        out["ustec_seam"] = {
-            "seam_last_ic_utc": "2022-07-06T09:38:00Z",
-            "seam_first_mq_utc": "2022-07-06T09:39:00Z",
-            "ic_around": ic_rows, "mq_around": mq_rows,
-            "ic_rows_total": idx["USTEC_ICMarkets"]["rows"],
-            "mq_rows_total": idx["USTEC_MetaQuotes"]["rows"],
-            "composite_rows": u["rows"],
-            "composite_tail_note": "composite ends 2026-12-18T20:59:00Z (MQ tail); IC ends 21:59:00Z",
+    # ---- IC-only resolution boundary per canonical (from the audit sidecars) ----
+    bounds = {}
+    for key in ("XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY"):
+        v = idx.get(key) or {}
+        sc = ROOT / str(v.get("path", "")).replace(".csv", ".sources.json")
+        if not sc.exists():
+            bounds[key] = {"error": "sources.json missing"}
+            continue
+        s = load(sc) or {}
+        bounds[key] = {
+            "boundary_utc": (s.get("boundary") or {}).get("utc"),
+            "boundary_ny": (s.get("boundary") or {}).get("ny"),
+            "boundary_rule": s.get("boundary_rule"),
+            "rows": s.get("rows"),
+            "first_utc": s.get("first_utc"),
+            "last_utc": s.get("last_utc"),
+            "excluded_pre_1998_rows": (s.get("pre_1998") or {}).get("rows"),
+            "excluded_before_boundary_rows": s.get("excluded_cases_total"),
+            "excluded_before_boundary_by_year": {k: x.get("rows") for k, x in
+                                                 (s.get("excluded_before_boundary") or {}).items()},
+            "excluded_post_boundary_higher_tf_rows": len(s.get("excluded_post_boundary_higher_tf") or []),
+            "post_higher_tf_days_remaining": s.get("post_higher_tf_days_remaining"),
+            "gate_all_pass": (s.get("gate") or {}).get("all_pass"),
+            "superseded_csv": s.get("superseded_csv"),
+            "prune_results": s.get("prune_results"),
+            "registry_verified": s.get("registry_verified"),
+            "final_reread_verified": s.get("final_reread_verified"),
         }
+    out["resolution_boundaries"] = bounds
 
     if "--parse-hcc" in sys.argv:
         from concurrent.futures import ProcessPoolExecutor
@@ -422,7 +445,7 @@ def main():
         if prev.get("hcc_parser_audit"):
             out["hcc_parser_audit"] = prev["hcc_parser_audit"]
 
-    (ENGINE / "DATA-04-provenance.json").write_text(json.dumps(out, indent=1, sort_keys=True), encoding="utf-8")
+    (ENGINE / "DATA-04-provenance.json").write_text(_san(json.dumps(out, indent=1, sort_keys=True)), encoding="utf-8")
     write_md(out)
     print("wrote DATA-04-provenance.json + DATA-04-provenance.md")
     # short console summary

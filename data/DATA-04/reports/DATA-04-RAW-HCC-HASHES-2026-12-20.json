@@ -1,10 +1,10 @@
 {
  "generated_utc": "2026-12-20T13:54:25Z",
- "root": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases",
+ "root": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases",
  "providers": {
   "IC": {
    "server_dir": "ICMarketsSC-Demo",
-   "history_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\ICMarketsSC-Demo\\history",
+   "history_dir": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\ICMarketsSC-Demo\\history",
    "symbols": {
     "XAUUSD": [
      {
@@ -937,7 +937,7 @@
   },
   "MQ": {
    "server_dir": "MetaQuotes-Demo",
-   "history_dir": "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\bases\\MetaQuotes-Demo\\history",
+   "history_dir": "%USERPROFILE%\\AppData\\Roaming\\MetaQuotes\\Terminal\\<TERMINAL_ID>\\bases\\MetaQuotes-Demo\\history",
    "symbols": {
     "XAUUSD": [
      {

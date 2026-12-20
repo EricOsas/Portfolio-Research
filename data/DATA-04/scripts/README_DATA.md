@@ -14,20 +14,22 @@ ts_utc,ts_ny,open,high,low,close,volume,contract
 two are never mixed inside a dataset. Every row count, timestamp and SHA-256 is read
 from `data_index.json`, not retyped by hand.
 
-## Review status (2026-12-20 reconciliation pass)
+## Review status (2026-12-20 IC Markets-only rebuild)
 
 | Dataset | Status | Reason |
 |---|---|---|
-| XAUUSD | READY | MetaQuotes only (owner preference; also wider coverage). |
-| USTEC | BLOCKED | Unapproved composite candidate: IC alone covers 2012-08-05..2026-12-18 with 3,415,342 rows and a 21:59Z tail; composite has 3,348,911 rows, ends 20:59Z and seams at 2022-07-06T09:38Z -> 09:39Z. Kept unchanged pending owner/coverage reconciliation. |
-| USTEC_ICMarkets | READY | Measured coverage winner for USTEC. |
-| USTEC_MetaQuotes | LIMITED | Kept for reference; only 2022-07-06 onward. |
-| DE40 | LIMITED | MetaQuotes by owner preference; IC earlier (2015) but stale tail (2026-11-27). |
-| USDJPY | READY | MetaQuotes only (owner preference and wider coverage). |
-| EURJPY | LIMITED | MetaQuotes by explicit owner preference; IC has wider, earlier coverage (4,146,927 vs 3,275,758 rows). |
-| GBPJPY | LIMITED | IC only; stale tail 2026-11-20T21:56Z. |
+| XAUUSD | READY | IC Markets only (admin directive 2026-12-20); genuine M1 from 2017-04-05T07:22Z. |
+| USTEC | READY | IC Markets only; single canonical replaces composite + IC + MetaQuotes variants; genuine M1 from 2017-04-03T18:53Z. |
+| DE40 | READY | IC Markets only; genuine M1 from 2017-03-27T09:45Z. |
+| USDJPY | READY | IC Markets only; genuine M1 from 1999-01-04T05:08Z. |
+| EURJPY | READY | IC Markets only; genuine M1 from 1999-01-04T11:15Z. |
+| GBPJPY | READY | IC Markets only; genuine M1 from 1999-01-04T06:38Z. |
 | NQ, GC, FDAX, 6J | READY | NinjaTrader 8 rebuild; FDAX and 6J authorized by the owner message of 2026-12-19T20:41:38Z item 5. Quarantined rows: FDAX 6, 6J 60. |
 | USTEC_TICKS (registry entry) | OUT OF SCOPE | Pre-existing 2026-11-29 tick dataset; not touched or verified here. |
+
+Earlier daily rows (1998-2015 for indices/gold, 1998 for FX), the 2016 hourly-only region,
+pre-1998 rows and isolated post-boundary hourly days are excluded from every M1 canonical and
+counted per instrument in its `.sources.json` sidecar. Raw `.hcc` caches are untouched.
 
 CFD instrument specifications (digits, point/tick size, contract size, calc mode, trading
 session) are UNKNOWN offline: MT5 `symbols-*.dat` is binary and no terminal was launched.
@@ -36,18 +38,16 @@ NinjaTrader 8 master instrument database read-only. See `DATA-04-provenance.md` 
 paths, raw `.hcc`/`.ncd` hashes, before/after inventory, the USTEC seam rows and the scope
 authorization record.
 
-## Current record — CFD (MT5 `.hcc` offline decode)
+## Current record — CFD (MT5 `.hcc` offline decode, IC Markets only)
 
-| Dataset | Rows | First UTC | Last UTC | Source |
+| Symbol | Rows | First UTC | Last UTC | Source |
 |---|---:|---|---|---|
-| XAUUSD | 7,069,509 | 2004-11-15T23:06:00Z | 2026-12-18T20:59:00Z | MetaQuotes-Demo |
-| USTEC | 3,348,911 | 2012-08-05T21:00:00Z | 2026-12-18T20:59:00Z | **composite** (IC prefix + MetaQuotes suffix) |
-| USTEC_ICMarkets | 3,415,342 | 2012-08-05T21:00:00Z | 2026-12-18T21:59:00Z | ICMarketsSC-Demo |
-| USTEC_MetaQuotes | 1,510,731 | 2022-07-06T09:39:00Z | 2026-12-18T20:59:00Z | MetaQuotes-Demo |
-| DE40 | 2,980,593 | 2017-11-14T22:00:00Z | 2026-12-18T19:59:00Z | MetaQuotes-Demo |
-| USDJPY | 5,795,339 | 2011-05-11T21:00:00Z | 2026-12-18T21:59:00Z | MetaQuotes-Demo |
-| EURJPY | 3,275,758 | 2018-03-04T22:00:00Z | 2026-12-18T21:59:00Z | MetaQuotes-Demo |
-| GBPJPY | 4,140,111 | 2015-10-11T21:05:00Z | 2026-11-20T21:56:00Z | ICMarketsSC-Demo (stale tail) |
+| XAUUSD | 3,434,935 | 2017-04-05T07:22:00Z | 2026-12-18T21:56:00Z | ICMarketsSC-Demo (M1 only, no blending) |
+| USTEC | 3,407,279 | 2017-04-03T18:53:00Z | 2026-12-18T21:59:00Z | ICMarketsSC-Demo (M1 only, no blending) |
+| DE40 | 3,312,820 | 2017-03-27T09:45:00Z | 2026-12-18T20:59:00Z | ICMarketsSC-Demo (M1 only, no blending) |
+| USDJPY | 10,092,992 | 1999-01-04T05:08:00Z | 2026-12-18T21:56:00Z | ICMarketsSC-Demo (M1 only, no blending) |
+| EURJPY | 10,003,474 | 1999-01-04T11:15:00Z | 2026-12-18T21:56:00Z | ICMarketsSC-Demo (M1 only, no blending) |
+| GBPJPY | 10,126,269 | 1999-01-04T06:38:00Z | 2026-12-18T21:56:00Z | ICMarketsSC-Demo (M1 only, no blending) |
 
 ## Current record — CME futures (NinjaTrader 8 native `.ncd` rebuild)
 
@@ -79,7 +79,7 @@ invalid bar on `2019-03-14T03:59Z`). The pre-repair CSV is kept beside it as
 Regenerate the read-only reports (no dataset is written):
 
 ```bat
-cd "C:\Users\Administrator\Documents\Portfolio\Strategies\Building & Testing"
+cd "%USERPROFILE%\Documents\Portfolio\Strategies\Building & Testing"
 python engine\data04_verify.py --jobs=6
 python engine\data04_overlap.py
 python engine\data04_provenance.py
@@ -120,13 +120,11 @@ python engine\build_ustec_composite.py --write
 
 ## Source gates
 
-- IC Markets `GBPJPY\2026.hcc` was last written 2026-11-22, so the GBPJPY tail ends
-  2026-11-20T21:56Z. It is stale, not complete. Refresh the terminal cache before
-  treating it as current.
-- `ICMarketsSC-Demo` has no `US100`; its Nasdaq CFD is `USTEC`. `MetaQuotes-Demo` has no
-  GBPJPY at all, so GBPJPY is single-source and has no composite candidate.
-- `ICMarketsSC-Demo\GER40` exists but holds only a 2026 stub — do not use it as a DE40
-  source; DE40 is MetaQuotes-only.
+- All six CFD canonicals are IC Markets-only per the admin directive 2026-12-20. No MetaQuotes
+  prefix or tail, no averaging/blending, no price adjustment, no splicing.
+- Raw IC caches are read-only and untouched. The unused MetaQuotes reference `.hcc` cache
+  was deleted on user instruction 2026-12-20.
+- `ICMarketsSC-Demo` has no `US100`; its Nasdaq CFD is `USTEC`. `MetaQuotes-Demo` has no GBPJPY.
+- `ICMarketsSC-Demo\GER40` exists but holds only a 2026 stub — not used.
 - NQ/GC/FDAX/6J coverage is bounded by the NT8 `db/minute` folders actually present.
-  Absent file dates and pre-history contract folders are recorded in `.sources.json`,
-  not filled.
+  Absent file dates and pre-history contract folders are recorded in `.sources.json`, not filled.

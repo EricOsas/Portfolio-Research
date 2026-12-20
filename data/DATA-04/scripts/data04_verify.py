@@ -12,20 +12,34 @@ keys are rescanned and merged into the existing DATA-04-verify.json. No dataset 
 modified.
 """
 from __future__ import annotations
-import hashlib, json, sys
+import hashlib, json, os, sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from zoneinfo import ZoneInfo
 
-ROOT = Path(r"C:\Users\Administrator\Documents\Portfolio\Strategies\Building & Testing")
+ROOT = Path(__file__).resolve().parent.parent
 NY = ZoneInfo("America/New_York")
 EXPECTED = "ts_utc,ts_ny,open,high,low,close,volume,contract"
 COLS = EXPECTED.split(",")
-KEYS = ["XAUUSD", "USTEC", "USTEC_ICMarkets", "USTEC_MetaQuotes", "DE40",
-        "USDJPY", "EURJPY", "GBPJPY", "NQ", "GC", "FDAX", "6J"]
+KEYS = ["XAUUSD", "USTEC", "DE40", "USDJPY", "EURJPY", "GBPJPY", "NQ", "GC", "FDAX", "6J"]
 CHUNK = 250_000
+
+
+def _san(s: str) -> str:
+    home = str(Path.home())
+    appdata = os.environ.get("APPDATA", "")
+    if appdata:
+        s = s.replace(appdata.replace("\\", "\\\\"), "%APPDATA%").replace(appdata, "%APPDATA%")
+    if home:
+        s = s.replace(home.replace("\\", "\\\\"), "%USERPROFILE%").replace(home, "%USERPROFILE%")
+    tb = Path(appdata) / "MetaQuotes" / "Terminal" if appdata else None
+    if tb and tb.is_dir():
+        for tid in sorted((p.name for p in tb.iterdir() if p.is_dir()), key=len, reverse=True):
+            if len(tid) >= 8:
+                s = s.replace(tid, "<TERMINAL_ID>")
+    return s.replace("53070013", "<ACCOUNT_ID>")
 
 
 def sha256(path: Path) -> tuple[str, int]:
@@ -160,8 +174,8 @@ def main():
                   "nonfinite", r["nonfinite_ohlc"], "nonpos", r["nonpositive_ohlc"], "hl", r["hl_invalid"],
                   "vol", r["volume_non_integer"], "malformed", r["malformed_rows"],
                   "gaps>1m", r["gaps_over_1m"], flush=True)
-            dest.write_text(json.dumps(out, indent=1, sort_keys=True), encoding="utf-8")
-    dest.write_text(json.dumps(out, indent=1, sort_keys=True), encoding="utf-8")
+            dest.write_text(_san(json.dumps(out, indent=1, sort_keys=True)), encoding="utf-8")
+    dest.write_text(_san(json.dumps(out, indent=1, sort_keys=True)), encoding="utf-8")
     print("wrote", dest, "datasets", len(out))
 
 
