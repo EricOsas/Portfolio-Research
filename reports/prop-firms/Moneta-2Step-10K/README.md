@@ -11,6 +11,9 @@
 - [Stage sizing with real lot floors](reports/stage_sizing.md)
 - [Stage sizing data](reports/stage_sizing.csv)
 - [Pre-configured EA set files](../../../set-files/Moneta-2Step-10K/README.md)
+- [2026-12-20-book-selection](live/2026-12-20-book-selection.md)
+- [2026-12-20-gold-x9-decision](live/2026-12-20-gold-x9-decision.md)
+- [2026-12-20-ops-plan](live/2026-12-20-ops-plan.md)
 
 The model uses normalized daily R-multiples and a 5-trading-day block bootstrap aligned to complete Monday-Friday weeks. Each simulation uses 5,000 paths over 252 trading days. Risk ladder is USD 12.50–100 total book risk per trade, allocated equally across sleeves. Phase 1 needs +5% and Phase 2 needs +10%, so the ladder is a continuous-sizing idealization; [stage sizing with real lot floors](reports/stage_sizing.md) resizes every sleeve to a dollar target in whole 0.01 lots and models the funded switch. Phase 2 is the binding constraint: the 10% target at 4% daily and 8% static maximum loss is a much shorter fuse than a 5% one-step evaluation.
 
