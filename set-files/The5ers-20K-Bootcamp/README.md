@@ -58,19 +58,24 @@ Book target USD 157.50 per trade (actual USD 151.50, 96% of target).
 
 ## Funded
 
-USD 20,000 funded balance at 0.15% per sleeve, USD 30.00 per sleeve
+USD 20,000 funded balance at 0.15% per sleeve, USD 30.00 per sleeve (Gold X9 (Low) pinned at 0.02 lot = USD 19.80)
 
-Book target USD 120.00 per trade (actual USD 116.86, 97% of target).
+Book target USD 120.00 per trade (actual USD 107.25, 89% of target).
 
 | # | EA | Symbol | Lots | Risk USD | Magic |
 |---|---|---|---:|---:|---:|
-| 1 | Flash ORB | USTEC | 0.45 | 29.41 | 760401 |
-| 2 | GotobiFix EURJPY | EURJPY | 0.28 | 29.15 | 760402 |
-| 3 | Tokyo Coil | USDJPY | 0.17 | 28.34 | 760403 |
-| 4 | Overnight Bias ORB | USTEC | 0.49 | 29.96 | 760404 |
+| 1 | Gold X9 Low | XAUUSD | 0.02 | 19.80 | 760401 |
+| 2 | Overnight Bias ORB | USTEC | 0.49 | 29.96 | 760402 |
+| 3 | GotobiFix EURJPY | EURJPY | 0.28 | 29.15 | 760403 |
+| 4 | Tokyo Coil | USDJPY | 0.17 | 28.34 | 760404 |
 
 ## How to load a stage
 
+0. Apply the chart template **first** - no EA goes on a chart that has none. Gold =
+   `EricWhite-Orange.tpl` (fallback `EricWhite-Blue.tpl`), NAS/DE40 = `EricWhite-Blue.tpl`,
+   any XXXJPY = `EricWhite-Black.tpl`, anything else = `EricWhite-Blue.tpl`. The templates
+   live in `MQL5\Profiles\Templates`; copy that folder from an existing terminal when
+   deploying a fresh one.
 1. Open one chart per row in the table and attach that EA.
 2. `Right click > Load` the matching `.set` from this folder (or drag it onto the chart).
 3. Confirm the size shown in the EA panel before enabling trading.
@@ -96,9 +101,15 @@ input under the floor silently becomes 0.01 lot anyway.
 - The seven-sleeve evaluation book is Gold X9 (Low) + GotobiFix EURJPY + GotobiFix USDJPY +
   Flash ORB + Tokyo Coil + Open Drive + Overnight Bias ORB. Each step needs 6% inside a
   static 5% floor, so the book is diversified rather than concentrated.
-- The funded stage drops Gold X9 and Open Drive and runs Flash ORB + GotobiFix EURJPY +
-  Tokyo Coil + Overnight Bias ORB at 0.15%. Keeping gold in the funded book produced the
-  ~41% funded breach in the earlier model.
+- The funded stage runs Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY
+  0.28 + Tokyo Coil 0.17 (Flash ORB and Open Drive dropped). Owner decision 2026-12-20;
+  evidence in `reports/prop-firms/The5ers-20K-Bootcamp/live/2026-12-20-gold-x9-funded-decision.md`.
+  Gold is pinned at 0.02 lot (USD 19.80 1R, 0.10% of USD 20,000) rather than the 0.15% dial:
+  The5ers has no per-symbol floating-loss cap, and X9 opens up to 15 same-side XAUUSD legs
+  (11 legs = USD 218 open 1R at 0.02, 15 legs = USD 297, vs the USD 600 3% daily pause).
+  Modelled: 97.0% first payout, 0.14% funded breach, median 103 trading days, worst closed
+  validation day -USD 259 (43% of the pause). Gold at 0.03 lot raises the funded breach to
+  0.76% and the worst closed day to -USD 383 (64% of the pause), so it is not deployed.
 - Modelled outcome at this setting (seven-sleeve book, cadence_plan.csv): 97.0% reach the
   funded stage, 3.0% breach during a step, 96.1% of those funded take a payout, median
   109 trading days to the first payout, ~USD 236 per payout cycle.
@@ -127,8 +138,8 @@ Consequences, observed on live account 26899008 (2026.11.30-12.04, at the
   the sleeves' full structural stops, not in the 1R figures.
 - The book's 1R is the sum of the column, and it is not exactly the target because
   Gold X9 sits on the 0.01-lot floor: Phase-1 **USD 52.78** vs USD 52.50 target,
-  Phase-2 USD 96.03 vs 105.00, Phase-3 USD 151.49 vs 157.50, Funded USD 116.86 vs
-  120.00.
+  Phase-2 USD 96.03 vs 105.00, Phase-3 USD 151.49 vs 157.50, Funded USD 107.25 vs
+  120.00 (Gold X9 pinned at 0.02 lot).
 
 Keep the fixed lots. Each stage's lot set is exactly what its cadence-frontier row
 and the exported trade lists were fitted on. Adding `RiskMoney` or a daily guard to
@@ -155,7 +166,7 @@ enabling trading.
    Phase-1: Gold X9 Low 0.01, GotobiFix EURJPY 0.07, GotobiFix USDJPY 0.07, Flash ORB 0.11, Tokyo Coil 0.04, Open Drive 0.19, Overnight Bias ORB 0.12.
    Phase-2: Gold X9 Low 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24.
    Phase-3: Gold X9 Low 0.02, GotobiFix EURJPY 0.21, GotobiFix USDJPY 0.21, Flash ORB 0.34, Tokyo Coil 0.13, Open Drive 0.59, Overnight Bias ORB 0.36.
-   Funded: Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49.
+   Funded: Gold X9 Low 0.02, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17.
    Tokyo Coil sizes by `RiskMoney`, so its lot moves with the stop and can differ from
    the plan lot - that is expected. The others are fixed lots and must match exactly.
 5. **Snapshot the Expert Advisor panel** (right-click > Save, or screenshot)

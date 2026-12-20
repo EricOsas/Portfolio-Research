@@ -1,5 +1,5 @@
 book,lots,risk_usd,gold_risk_usd,payout,funded_breach,funded_payout_conditional,median_days,expected_first_payout_usd
-no-gold 4 (deployed),"Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49",116.86,0.0,0.9614,0.01773,0.9909,110.0,232.03
+no-gold 4 (previous book),"Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49",116.86,0.0,0.9614,0.01773,0.9909,110.0,232.03
 no-gold 3 (OBR+Gotobi+Tokyo),"Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17",87.45,0.0,0.9618,0.00309,0.9913,114.0,220.41
 gold + Flash + Gotobi + Tokyo,"Gold X9 (Low) 0.03, Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17",116.6,29.7,0.9674,0.02412,0.9971,101.0,290.17
 gold 0.01 + Flash + Gotobi + Tokyo,"Gold X9 (Low) 0.01, Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17",96.8,9.9,0.967,0.00557,0.9967,108.0,229.95

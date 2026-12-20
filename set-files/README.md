@@ -12,9 +12,9 @@ of each EA's inputs stay at their shipped defaults.
 
 Each stage folder also contains `manifest.csv` (EA, symbol, lots, dollar risk,
 magic number) and the firm README repeats it as a table. The5ers sizes every
-stage off that stage's own balance (0.15% per sleeve in Phase 1-3 and once
-funded), so the lot table changes between steps; Moneta runs one fixed book per
-stage.
+stage off that stage's own balance (0.15% per sleeve in Phase 1-3, and once
+funded with Gold X9 (Low) pinned at 0.02 lot), so the lot table changes between
+steps; Moneta runs one fixed book per stage.
 
 Every MT5 set pins the news guard on (`News_Impact=1` red folder, `News_Window=10`
 = 5 minutes before + 5 minutes after, `News_Block_Modification=true`,

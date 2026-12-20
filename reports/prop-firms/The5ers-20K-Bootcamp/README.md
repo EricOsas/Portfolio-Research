@@ -1,6 +1,6 @@
 # The5ers $20,000 Bootcamp
 
-**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are [set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), and the live-versus-model notes are under `live/`. Live chart inputs captured 2026-12-19 confirm the dial (RiskMoney 7.19 / 7.34 / 6.67 per sleeve = 0.14% of the $5,000 step; Gold sits on the 0.01-lot floor).
+**Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve across seven MT5 sleeves; the funded book was changed by owner decision 2026-12-20 to Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17 (Flash ORB dropped). The deployed sets are [set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), and the live-versus-model notes are under `live/`. Live chart inputs captured 2026-12-19 confirm the dial (RiskMoney 7.19 / 7.34 / 6.67 per sleeve = 0.14% of the $5,000 step; Gold sits on the 0.01-lot floor).
 
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_challenge_payout.csv)
@@ -17,7 +17,7 @@
 - [2026-12-08-tokyocoil-10015-requote](live/2026-12-08-tokyocoil-10015-requote.md)
 - [Week 2 live vs backtest](live/2026-12-14-week2-live-vs-backtest.md)
 - [Week 3 live vs backtest](live/2026-12-15-week3-live-vs-backtest.md)
-- [2026-12-20-gold-x9-funded-decision](live/2026-12-20-gold-x9-funded-decision.md)
+- [2026-12-20 gold X9 in the funded book — decision](live/2026-12-20-gold-x9-funded-decision.md)
 
 The model uses normalized daily R-multiples and a 5-trading-day block bootstrap aligned to complete Monday-Friday weeks. Each simulation uses 5,000 paths over 252 trading days. Risk ladder is USD 10–100 total book risk per trade, allocated equally across sleeves. That ladder is a continuous-sizing idealization: it does not enforce broker minimum lots. At 0.01 lot Gold X9 (Low) already risks about USD 9.90 per trade (0.20% of the $5k Step 1), so the real stage risk is set by that floor, not by the ladder. [Stage sizing with real lot floors](reports/stage_sizing.md) models the book with minimum-lot floors, the mid-account switch to the funded book, and per-sleeve percent sizing; [underlying CSV](reports/stage_sizing.csv). MT5 cash flows are divided by traded volume before the R unit is calibrated, so balance-compounding exports (Gold X9, Tokyo Coil) enter at per-lot risk.
 
@@ -27,9 +27,10 @@ The deployable answer is in [stage sizing](reports/stage_sizing.md): risk is a p
 *stage balance*, so each 6% step takes the same number of days instead of three times longer on
 every step. The deployed book is seven sleeves (Gold X9 (Low), GotobiFix EURJPY and USDJPY,
 Flash ORB, Tokyo Coil, Open Drive, Overnight Bias ORB) at 0.15% per sleeve through Steps 1-3, then
-the no-gold funded book at 0.15% of USD 20,000 (USD 30 per sleeve). Simulated result: 97.0% reach
-funded, 3.0% evaluation breach, 2.0% funded breach, 96.1% first payout, median 109 trading days
-(~5.0 months) to the first withdrawal.
+the funded book: Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil
+0.17 (Flash ORB out; gold pinned at 0.02 lot = 0.10% of USD 20,000 because The5ers has no
+per-symbol floating-loss cap). Simulated result: 97.0% reach funded, 3.0% evaluation breach,
+0.14% funded breach, 97.0% first payout, median 103 trading days, expected first payout USD 265.
 
 That dial is a policy choice, not the fastest acceptable point. The frontier in
 [cadence_plan.csv](reports/cadence_plan.csv) shows 0.20%/sleeve at 91.8% reach funded and a 91-day

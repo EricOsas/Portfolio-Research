@@ -141,8 +141,13 @@ Expected first payout $265 vs $232, median 103 vs 110 days, funded breach
 - Do not add gold to the Flash book and do not run gold at 0.03 in funded
   (breach 0.76–0.87%, worst day 64–68% of the pause, margin 29% at 15 legs).
 
-Not applied. Changing the funded book changes manifested lots, `.set` files
-and the VPS deploy plan, so it waits for the owner's yes.
+**Applied 2026-12-20 after owner approval.** Funded `.set` files regenerated at
+Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo
+Coil 0.17 (`analysis/analyze_the5ers_sizing.py` `FUNDED_APPROVED_BOOK` /
+`FUNDED_APPROVED_LOTS` → `analysis/build_set_files.py`), published to
+`set-files/The5ers-20K-Bootcamp/Funded` and copied to the VPS set folder. The
+live account 26899008 is still in Phase-1 evaluation, so the attached Phase-1
+charts were not touched; the funded sets load when the account reaches funded.
 
 Question: do you approve changing the funded book to Gold X9 (Low) 0.02 +
 OBR 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17 (Flash ORB out)?

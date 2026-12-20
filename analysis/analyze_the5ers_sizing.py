@@ -44,6 +44,14 @@ SEED = 20261122
 EVAL_BOOK = [GOLD_X9, "GotobiFix EURJPY", "GotobiFix USDJPY", "Open Drive"]
 FUNDED_BOOK = ["Flash ORB", GOLD_X9, "GotobiFix EURJPY", "Tokyo Coil"]
 FUNDED_NO_X9 = ["Flash ORB", "GotobiFix EURJPY", "Tokyo Coil", "Overnight Bias ORB"]
+# Funded book approved by the owner 2026-12-20 (reports/prop-firms/The5ers-20K-Bootcamp/
+# live/2026-12-20-gold-x9-funded-decision.md): Gold X9 (Low) at 0.02 lot (USD 19.80 1R,
+# 0.10% of USD 20,000 - deliberately below the 0.15% dial because the 15-leg ladder has
+# no per-symbol floating-loss cap at The5ers), Flash ORB dropped, the other three sleeves
+# at the deployed 0.15% lots. Fixed lots, the same numbers the funded .set files carry.
+FUNDED_APPROVED_BOOK = [GOLD_X9, "Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"]
+FUNDED_APPROVED_LOTS = {GOLD_X9: 0.02, "Overnight Bias ORB": 0.49,
+                        "GotobiFix EURJPY": 0.28, "Tokyo Coil": 0.17}
 PAIRS = [
     [GOLD_X9, "Overnight Bias ORB"],
     ["GotobiFix EURJPY", "Overnight Bias ORB"],
@@ -353,10 +361,12 @@ def main():
             (5000.0, rec_pct, rec_book),
             (10000.0, rec_pct, rec_book),
             (15000.0, rec_pct, rec_book),
-            (20000.0, cad_funded_pct, FUNDED_NO_X9)):
+            (20000.0, cad_funded_pct, FUNDED_APPROVED_BOOK)):
         per = max(stage_pct * stage_bal, 0.0)
         lots = {s: max(0.01, _math.floor(max(per, floors[s]) / unit[s] * 100.0 + 1e-9) / 100.0)
                 for s in stage_book}
+        if stage_book is FUNDED_APPROVED_BOOK:
+            lots = dict(FUNDED_APPROVED_LOTS)
         risk = {s: lots[s] * unit[s] for s in stage_book}
         schedule.append({"stage_balance": stage_bal, "per_sleeve_usd": per,
                          "lots": ", ".join(f"{s} {lots[s]:.2f}" for s in stage_book),
@@ -440,26 +450,27 @@ def main():
     # 1-3, then the funded switch to the no-gold book at USD 100. Both stages
     # are indexed from one joint matrix so the switch keeps same-day sleeve
     # correlation instead of multiplying two independent runs.
-    plan_sleeves = list(dict.fromkeys(EVAL_BOOK + FUNDED_NO_X9))
+    plan_sleeves = list(dict.fromkeys(EVAL_BOOK + FUNDED_APPROVED_BOOK))
     plan_paths = sample_joint(
         np.stack([rmat.loc[val, s].values for s in plan_sleeves], axis=1), val, SEED + 73)
     column = {s: i for i, s in enumerate(plan_sleeves)}
     phase_lots, phase_risk = lots_for(50.0, EVAL_BOOK)
-    funded_lots, funded_risk = lots_for(100.0, FUNDED_NO_X9)
+    funded_lots = dict(FUNDED_APPROVED_LOTS)
+    funded_risk = float(sum(funded_lots[s] * unit[s] for s in FUNDED_APPROVED_BOOK))
     plan_res = simulate_stages(
         plan_paths[:, :, [column[s] for s in EVAL_BOOK]],
         np.array([phase_lots[s] * unit[s] for s in EVAL_BOOK]),
-        plan_paths[:, :, [column[s] for s in FUNDED_NO_X9]],
-        np.array([funded_lots[s] * unit[s] for s in FUNDED_NO_X9]),
+        plan_paths[:, :, [column[s] for s in FUNDED_APPROVED_BOOK]],
+        np.array([funded_lots[s] * unit[s] for s in FUNDED_APPROVED_BOOK]),
         0.0, 0.0)
     plan = {
         "phase_book": " + ".join(EVAL_BOOK),
         "phase_target_usd": 50.0,
         "phase_lots": ", ".join(f"{s} {phase_lots[s]:.2f}" for s in EVAL_BOOK),
         "phase_risk_usd": round(phase_risk, 2),
-        "funded_book": " + ".join(FUNDED_NO_X9),
+        "funded_book": " + ".join(FUNDED_APPROVED_BOOK),
         "funded_target_usd": 100.0,
-        "funded_lots": ", ".join(f"{s} {funded_lots[s]:.2f}" for s in FUNDED_NO_X9),
+        "funded_lots": ", ".join(f"{s} {funded_lots[s]:.2f}" for s in FUNDED_APPROVED_BOOK),
         "funded_risk_usd": round(funded_risk, 2),
         **plan_res,
     }
@@ -482,7 +493,7 @@ def main():
     unit_by_sleeve = {s: float(trades.loc[trades["strategy"] == s, "risk_unit"].iloc[0])
                       for s in rmat.columns}
     gold_candidates = [
-        ("no-gold 4 (deployed)", FUNDED_NO_X9, None),
+        ("no-gold 4 (previous book)", FUNDED_NO_X9, None),
         ("no-gold 3 (OBR+Gotobi+Tokyo)", ["Overnight Bias ORB", "GotobiFix EURJPY", "Tokyo Coil"], None),
         ("gold + Flash + Gotobi + Tokyo", [GOLD_X9, "Flash ORB", "GotobiFix EURJPY", "Tokyo Coil"], None),
         ("gold 0.01 + Flash + Gotobi + Tokyo", [GOLD_X9, "Flash ORB", "GotobiFix EURJPY", "Tokyo Coil"], 0.01),
@@ -516,7 +527,7 @@ def main():
               round(res["funded_hard_breach_conditional"], 4))
     pd.DataFrame(funded_gold_rows).to_csv(OUT / "funded_gold_books.csv", index=False, lineterminator="\n")
     funded_gold_lines = [
-        "## Gold X9 in the funded book (fixed dollars, deployed lots)",
+        "## Gold X9 in the funded book (fixed dollars, approved lots)",
         "",
         "The funded sets place fixed lots (`FixedLots` / `RiskMoney`, about USD 30 per",
         "sleeve = 0.15% of USD 20,000), so this table prices the funded branch in fixed",
@@ -535,12 +546,17 @@ def main():
     funded_gold_lines += [
         "",
         "Reading: at the deployed fixed-dollar funded sizing, Gold X9 earns its place.",
-        "Gold at 0.01-0.02 lot with OBR + GotobiFix EURJPY + Tokyo Coil beats the deployed",
+        "Gold at 0.01-0.02 lot with OBR + GotobiFix EURJPY + Tokyo Coil beats the previous",
         "no-gold book on payout, funded breach and time to payout, and the same book without",
         "gold loses most of the breach gain. Gold at 0.03 lot (what 0.15% of USD 20,000",
         "buys) keeps the payout and speed but raises the funded breach several-fold and",
         "roughly doubles the worst closed day — see the live decision note for the ladder",
         "floating-loss and daily-pause read.",
+        "",
+        "**Deployed funded book (owner decision 2026-12-20):** Gold X9 (Low) 0.02 +",
+        "Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17 — book 1R",
+        "USD 107.25, first payout 97.0%, funded breach 0.14%, median 103 days, expected",
+        "first payout USD 265, worst closed day -USD 259 (43% of the USD 600 daily pause).",
         "",
     ]
 
@@ -654,7 +670,8 @@ def main():
         "## Flat-risk comparison: fixed USD 50, then the funded switch",
         "",
         "For reference this places the four-sleeve gold book at a flat USD 50 target",
-        "through Steps 1-3, then switches to the no-gold funded book at a flat USD 100.",
+        "through Steps 1-3, then switches to the approved funded book (Gold X9 (Low) 0.02",
+        "+ Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17, fixed lots).",
         "Both stages share one path matrix, so the switch is simulated, not multiplied.",
         "It is the comparison case, not the deployment: holding the dollar risk flat while",
         "each step target doubles is what stretches the evaluation to hundreds of days. The",
@@ -694,7 +711,9 @@ def main():
     lines += [
         "",
         f"**Recommended plan:** {rec['eval_book']} at {rec['eval_pct_per_sleeve']:.2f}%/sleeve",
-        f"through Steps 1-3, then the no-gold funded book at {cad_funded_pct*100:.2f}%/sleeve.",
+        f"through Steps 1-3, then the funded book at {cad_funded_pct*100:.2f}%/sleeve"
+        " (the sweep's funded branch is the previous no-gold book; the approved funded book",
+        " is priced in the funded-book section above).",
         f"Reach funded {rec['reach_funded']*100:.1f}%, evaluation breach {rec['eval_breach']*100:.1f}%,",
         f"first payout {rec['payout']*100:.1f}% of all paths, funded breach {rec['funded_breach']*100:.1f}%,",
         f"median {rec['median_days_to_payout']:.0f} trading days (~{rec['median_months_to_payout']:.1f} months) to cash.",
@@ -732,8 +751,9 @@ def main():
         "about $1.50 per strategy, below the 0.01-lot floor, so the EA min-lots anyway and",
         "manual lots make the schedule explicit. The only input change during the",
         "evaluation is the step-up between stages. At the switch to the funded book the",
-        "no-gold sleeves go to 0.15% of $20k ($30) each as deployed; whether Gold X9 joins",
-        "them is an open owner decision - see the funded-book section above.",
+        "deployed book is Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY",
+        "0.28 + Tokyo Coil 0.17 (Flash ORB out) - owner decision 2026-12-20, see the",
+        "funded-book section above.",
         "",
         "After funding the payout cycle is every 10 trading days with a $300 gross minimum.",
         f"With this plan the median path banks {rec['payout_count_mean']:.1f} payouts over the",

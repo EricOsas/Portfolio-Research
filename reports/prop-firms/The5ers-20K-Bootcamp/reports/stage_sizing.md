@@ -99,19 +99,20 @@ cannot be sized below 0.01 lot, so any gold book overshoots its target share.
 ## Flat-risk comparison: fixed USD 50, then the funded switch
 
 For reference this places the four-sleeve gold book at a flat USD 50 target
-through Steps 1-3, then switches to the no-gold funded book at a flat USD 100.
+through Steps 1-3, then switches to the approved funded book (Gold X9 (Low) 0.02
++ Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17, fixed lots).
 Both stages share one path matrix, so the switch is simulated, not multiplied.
 It is the comparison case, not the deployment: holding the dollar risk flat while
 each step target doubles is what stretches the evaluation to hundreds of days. The
 deployed plan is the stage-scaled seven-sleeve schedule below.
 | Phase lots (USD 50) | Phase risk | Funded lots (USD 100) | Funded risk | Reach funded | Eval breach | First payout | Funded breach | Median payout days | Expected first payout |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.85 | Flash ORB 0.38, GotobiFix EURJPY 0.24, Tokyo Coil 0.14, Overnight Bias ORB 0.40 | $97.62 | 88.7% | 6.2% | 78.6% | 0.2% | 177 | $177 |
+| Gold X9 (Low) 0.01, GotobiFix EURJPY 0.12, GotobiFix USDJPY 0.12, Open Drive 0.32 | $46.85 | Gold X9 (Low) 0.02, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $107.25 | 88.7% | 6.2% | 84.1% | 0.2% | 169 | $228 |
 
-Conditional first payout after funding is 88.6%; median payout on successful paths is $210.
+Conditional first payout after funding is 94.8%; median payout on successful paths is $248.
 
 
-## Gold X9 in the funded book (fixed dollars, deployed lots)
+## Gold X9 in the funded book (fixed dollars, approved lots)
 
 The funded sets place fixed lots (`FixedLots` / `RiskMoney`, about USD 30 per
 sleeve = 0.15% of USD 20,000), so this table prices the funded branch in fixed
@@ -121,7 +122,7 @@ deployed row above; funded paths seed+1. Data: `funded_gold_books.csv`.
 
 | Funded book | Lots | Book 1R | First payout | Funded breach | Median days | Expected first payout |
 |---|---|---:|---:|---:|---:|---:|
-| no-gold 4 (deployed) | Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49 | $116.86 | 96.1% | 1.77% | 110 | $232 |
+| no-gold 4 (previous book) | Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49 | $116.86 | 96.1% | 1.77% | 110 | $232 |
 | no-gold 3 (OBR+Gotobi+Tokyo) | Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $87.45 | 96.2% | 0.31% | 114 | $220 |
 | gold + Flash + Gotobi + Tokyo | Gold X9 (Low) 0.03, Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $116.60 | 96.7% | 2.41% | 101 | $290 |
 | gold 0.01 + Flash + Gotobi + Tokyo | Gold X9 (Low) 0.01, Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $96.80 | 96.7% | 0.56% | 108 | $230 |
@@ -130,12 +131,17 @@ deployed row above; funded paths seed+1. Data: `funded_gold_books.csv`.
 | gold 0.02 + OBR + Gotobi + Tokyo | Gold X9 (Low) 0.02, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $107.25 | 97.0% | 0.14% | 103 | $265 |
 
 Reading: at the deployed fixed-dollar funded sizing, Gold X9 earns its place.
-Gold at 0.01-0.02 lot with OBR + GotobiFix EURJPY + Tokyo Coil beats the deployed
+Gold at 0.01-0.02 lot with OBR + GotobiFix EURJPY + Tokyo Coil beats the previous
 no-gold book on payout, funded breach and time to payout, and the same book without
 gold loses most of the breach gain. Gold at 0.03 lot (what 0.15% of USD 20,000
 buys) keeps the payout and speed but raises the funded breach several-fold and
 roughly doubles the worst closed day — see the live decision note for the ladder
 floating-loss and daily-pause read.
+
+**Deployed funded book (owner decision 2026-12-20):** Gold X9 (Low) 0.02 +
+Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17 — book 1R
+USD 107.25, first payout 97.0%, funded breach 0.14%, median 103 days, expected
+first payout USD 265, worst closed day -USD 259 (43% of the USD 600 daily pause).
 
 ## Payout cadence: time is the price of safety
 
@@ -167,7 +173,8 @@ time to cash (252 trading days ~ 12 months).
 | Seven-sleeve diversified book | 0.70% | 47.9% | 52.1% | 47.7% | 2.9% | 40 | 1.8 | $116 |
 
 **Recommended plan:** Seven-sleeve diversified book at 0.15%/sleeve
-through Steps 1-3, then the no-gold funded book at 0.15%/sleeve.
+through Steps 1-3, then the funded book at 0.15%/sleeve (the sweep's funded branch is the previous no-gold book; the approved funded book
+ is priced in the funded-book section above).
 Reach funded 97.0%, evaluation breach 3.0%,
 first payout 96.1% of all paths, funded breach 2.0%,
 median 109 trading days (~5.0 months) to cash.
@@ -179,7 +186,7 @@ Risk per sleeve by stage (whole 0.01 lots, floored at the broker minimum):
 | $5,000 | $7.50 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.07, GotobiFix USDJPY 0.07, Flash ORB 0.11, Tokyo Coil 0.04, Open Drive 0.19, Overnight Bias ORB 0.12 | $52.77 |
 | $10,000 | $15.00 | Gold X9 (Low) 0.01, GotobiFix EURJPY 0.14, GotobiFix USDJPY 0.14, Flash ORB 0.22, Tokyo Coil 0.08, Open Drive 0.39, Overnight Bias ORB 0.24 | $96.02 |
 | $15,000 | $22.50 | Gold X9 (Low) 0.02, GotobiFix EURJPY 0.21, GotobiFix USDJPY 0.21, Flash ORB 0.34, Tokyo Coil 0.13, Open Drive 0.59, Overnight Bias ORB 0.36 | $151.50 |
-| $20,000 | $30.00 | Flash ORB 0.45, GotobiFix EURJPY 0.28, Tokyo Coil 0.17, Overnight Bias ORB 0.49 | $116.86 |
+| $20,000 | $30.00 | Gold X9 (Low) 0.02, Overnight Bias ORB 0.49, GotobiFix EURJPY 0.28, Tokyo Coil 0.17 | $107.25 |
 
 The stage rule is mechanical: set each EA to the stage row above and change it
 when the account steps up, instead of pinning one dollar risk for the whole
@@ -205,8 +212,9 @@ Gold X9's shipped `Tiered_Lotsizing` is not used: its per-trade budget at $5k is
 about $1.50 per strategy, below the 0.01-lot floor, so the EA min-lots anyway and
 manual lots make the schedule explicit. The only input change during the
 evaluation is the step-up between stages. At the switch to the funded book the
-no-gold sleeves go to 0.15% of $20k ($30) each as deployed; whether Gold X9 joins
-them is an open owner decision - see the funded-book section above.
+deployed book is Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY
+0.28 + Tokyo Coil 0.17 (Flash ORB out) - owner decision 2026-12-20, see the
+funded-book section above.
 
 After funding the payout cycle is every 10 trading days with a $300 gross minimum.
 With this plan the median path banks 5.2 payouts over the
