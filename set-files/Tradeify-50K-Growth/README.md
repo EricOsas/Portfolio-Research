@@ -1,4 +1,4 @@
-# Tradeify $50,000 Growth — strategy settings
+# Tradeify $50,000 Growth â€” strategy settings
 
 Tradeify is a futures account, so these are NinjaTrader strategy parameters, not
 MT5 `.set` files. NinjaTrader has no portable preset file; set the values below in

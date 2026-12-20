@@ -16,13 +16,16 @@ stage off that stage's own balance (0.15% per sleeve in Phase 1-3 and once
 funded), so the lot table changes between steps; Moneta runs one fixed book per
 stage.
 
-Every MT5 set pins the news guard off (`News_Impact=0`, `News_Window=10`,
-`News_Flatten_Before=false`, plus `News_Block_Modification` and
-`News_Cancel_Pending` where the EA declares them). The exports were produced in
-the Strategy Tester, which has no economic calendar, so a live load of the same
-EA with the guard on would add a blackout the backtest never saw. The generator
-reads each mirrored `.mq5`/`.mqh` and emits only inputs that EA declares, so a
-set cannot fail to load on an unknown input.
+Every MT5 set pins the news guard on (`News_Impact=1` red folder, `News_Window=10`
+= 5 minutes before + 5 minutes after, `News_Block_Modification=true`,
+`News_Flatten_Before=false`, `News_Cancel_Pending=true`, where the EA declares
+them). The exports were produced in the Strategy Tester, where
+`NewsGuardIsTester()` makes the guard inert, so the backtest never saw a
+blackout: live results will differ around red-folder releases, by design, because
+Moneta and The5ers both ban opening and closing there. The terminal must allow
+WebRequest to `https://nfs.faireconomy.media/` or the guard blocks entries. The
+generator reads each mirrored `.mq5`/`.mqh` and emits only inputs that EA
+declares, so a set cannot fail to load on an unknown input.
 
 Noise Band Momentum is not a sleeve in any modelled book; its two presets live
 beside the EA in `strategies/mt5/4. Index Book/8. NoiseBandMomentum/docs/sets/`.

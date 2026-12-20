@@ -1,4 +1,4 @@
-"""Build plug-and-play MT5 ``.set`` files per prop firm and per stage.
+﻿"""Build plug-and-play MT5 ``.set`` files per prop firm and per stage.
 
 The research pipeline decides which sleeves form each stage's book and what
 dollar risk the book carries. This script turns those decisions into MT5 preset
@@ -32,15 +32,20 @@ import build_live_and_prop_reports as engine  # noqa: E402
 
 DEFAULT_OUT = Path(r"C:/Users/Administrator/Documents/Portfolio/Set-Files")
 
-# The exports behind the sizing were produced with the EAs' news guard inert (the tester has no
-# calendar feed). Pin that condition in every generated set so a live load cannot silently add a
-# blackout the backtest never saw; re-enable News_Impact deliberately in the terminal.
-NEWS_OFF = {
-    "News_Impact": "0",
-    "News_Window": "10",
-    "News_Block_Modification": "false",
+# The exports behind the sizing were produced with the EAs' news guard inert (NewsGuardIsTester()
+# returns true in the tester, which has no calendar feed). Every prop firm here, however, bans
+# opening AND closing around high-impact releases, so the generated sets now pin the guard ON:
+# 5 minutes before to 5 minutes after a red-folder release, position changes paused inside the
+# window, no pre-news flatten (a position opened early may be held through the window), and
+# pendings cancelled so nothing can fill inside the window. This is a deliberate live-vs-backtest
+# divergence: the backtest never saw a blackout. Requires the terminal to allow WebRequest to
+# https://nfs.faireconomy.media/.
+NEWS_ON = {
+    "News_Impact": "1",                # NEWS_RED_ONLY
+    "News_Window": "10",               # 5 min before + 5 min after
+    "News_Block_Modification": "true",
     "News_Flatten_Before": "false",
-    "News_Cancel_Pending": "false",
+    "News_Cancel_Pending": "true",
 }
 INPUT_RE = re.compile(r"^\s*(?:input|sinput)\s+[\w:]+\s+(\w+)\s*(?:=|;)", re.M)
 
@@ -138,9 +143,9 @@ def declared_inputs(ea):
     return names
 
 
-def news_off(ea):
+def news_guard(ea):
     declared = declared_inputs(ea)
-    return {k: v for k, v in NEWS_OFF.items() if k in declared}
+    return {k: v for k, v in NEWS_ON.items() if k in declared}
 
 
 def rows(ea, lots, risk_usd, magic, comment):
@@ -158,37 +163,37 @@ def rows(ea, lots, risk_usd, magic, comment):
             "InpFixedBalance": "0.0",
             "InpMagic": str(magic),
             "TradeComment": comment,
-            **news_off(ea),
+            **news_guard(ea),
         }
     if ea == "Gold ORB (RBE)":
-        return {"Risk_Money": f"{risk_usd:.2f}", "Magic": str(magic)}
+        return {"Risk_Money": f"{risk_usd:.2f}", "Magic": str(magic), **news_guard(ea)}
     if ea == "Tokyo Coil":
         return {"EnableC1": "true", "RiskPct": "0.0", "RiskMoney": f"{risk_usd:.2f}",
-                "MagicC1": str(magic), **news_off(ea)}
+                "MagicC1": str(magic), **news_guard(ea)}
     if ea in ("Vault Break", "Overnight Bias ORB", "NQ Precision", "Sigma ORB",
               "Flash ORB", "Opening-Shock", "Open Drive"):
         out = {**common, "UseFixedSize": "true", "FixedLots": f"{lots:.2f}",
-               "RiskMoney": f"{risk_usd:.2f}", **news_off(ea)}
+               "RiskMoney": f"{risk_usd:.2f}", **news_guard(ea)}
         if ea == "Open Drive":
             out = {**common, "UseFixedLots": "true", "FixedLots": f"{lots:.2f}",
                    "RiskPercent": "0.0", "RiskMoney": "0.0", "DailyLossLimitPct": "0.0",
-                   "MagicNumber": str(magic), **news_off(ea)}
+                   "MagicNumber": str(magic), **news_guard(ea)}
         if ea == "Opening-Shock":
             out["EnforceFixedSizeRiskCap"] = "false"
         return out
     if ea in ("Noise Band Momentum", "Noise Band Momentum DE40"):
         return {"InpModel": "0" if ea == "Noise Band Momentum" else "1",
                 "InpRiskPercent": "0.0", "InpAllowMinLotOverride": "true",
-                "InpMagic": str(magic), **news_off(ea)}
+                "InpMagic": str(magic), **news_guard(ea)}
     if ea == "FVG Duo":
         return {"InpSizingMode": "0", "InpFixedLots": f"{lots:.2f}",
-                "InpCashRisk": f"{risk_usd:.2f}", "InpMagic": str(magic)}
+                "InpCashRisk": f"{risk_usd:.2f}", "InpMagic": str(magic), **news_guard(ea)}
     if ea.startswith("GotobiFix"):
         # Magic and JournalFile are per-chart: both sleeves share one chart dialog input
         # otherwise, so they collide on magic 26111701 and on one shared CSV (error 5004).
         out = {**common, "Lots": f"{lots:.2f}", "DisasterStopPips": "0.0",
                "MaxFloatingLossMoney": "0.0", "MaxEntrySpreadPips": "0.0",
-               "Magic": str(magic)}
+               "Magic": str(magic), **news_guard(ea)}
         if "JournalFile" in declared_inputs(ea):
             out["JournalFile"] = f"gotobifix_{ea.split()[-1].lower()}"
         return out
@@ -270,12 +275,14 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes):
             w.writeheader()
             w.writerows([r for r in phase_rows if r["stage"] == stage])
 
-    readme = [f"# {firm_title} — EA set files", "",
+    readme = [f"# {firm_title} â€” EA set files", "",
               "Load one file per chart. The `.set` files override the sizing, magic and",
               "enable inputs only; every other strategy input keeps its shipped default.",
-              "They also pin the news guard off (`News_Impact=0`, `News_Flatten_Before=false`)",
-              "because that is the condition the sizing exports were produced under; re-enable",
-              "it deliberately in the terminal once the calendar source is confirmed.", ""]
+              "They also pin the news guard on (`News_Impact=1` red folder, `News_Window=10`",
+              "= 5 minutes before + 5 minutes after, position changes paused in the window,",
+              "no pre-news flatten, pendings cancelled) because every firm modelled here",
+              "bans opening and closing around high-impact releases. The terminal must allow",
+              "WebRequest to `https://nfs.faireconomy.media/` or entries stay blocked.", ""]
     for stage_index, (stage, spec) in enumerate(stages.items(), start=1):
         book, target = spec[0], spec[1]
         lots, risk = alloc(trades, book, target)
@@ -408,8 +415,8 @@ def main():
                    "  earned it.",
                    "",
                    "## What `risk_usd` means", "",
-                   "`risk_usd` is **1R per trade** — the mean losing trade of that sleeve at those",
-                   "lots, measured on the repo exports — **not** a cap, not a stop and not the",
+                   "`risk_usd` is **1R per trade** â€” the mean losing trade of that sleeve at those",
+                   "lots, measured on the repo exports â€” **not** a cap, not a stop and not the",
                    "maximum loss the sleeve can take in a day. The set files size positions; they do",
                    "not bound them.", "",
                    "Consequences, observed on live account 26899008 (2026.11.30-12.04, at the",
@@ -475,8 +482,8 @@ def main():
                        "- The funded stage drops gold. The 4% daily loss is a hard breach at Moneta, so the",
                        "  funded book is sized well below it.",
                        "- News: no new or held exposure from 5 minutes before to 5 minutes after high-impact",
-                       "  releases, in evaluation and funded. The set files do not enable the EAs' news filters",
-                       "  because some of them need a calendar CSV; flatten manually for those windows.",
+                       "  releases, in evaluation and funded. The sets enable the EAs' news guard",
+                       "  (`News_Impact=1`, `News_Window=10`, modifications paused, pendings cancelled).",
                        "- Incidental opposing positions from independent EAs on the same account are allowed.",
                        "  Do not run opposing exposure deliberately across accounts.",
                    ])
@@ -485,7 +492,7 @@ def main():
 
     tradeify = out / "Tradeify-50K-Growth"
     tradeify.mkdir(parents=True, exist_ok=True)
-    (tradeify / "README.md").write_text("""# Tradeify $50,000 Growth — strategy settings
+    (tradeify / "README.md").write_text("""# Tradeify $50,000 Growth â€” strategy settings
 
 Tradeify is a futures account, so these are NinjaTrader strategy parameters, not
 MT5 `.set` files. NinjaTrader has no portable preset file; set the values below in
@@ -530,13 +537,16 @@ stage off that stage's own balance (0.15% per sleeve in Phase 1-3 and once
 funded), so the lot table changes between steps; Moneta runs one fixed book per
 stage.
 
-Every MT5 set pins the news guard off (`News_Impact=0`, `News_Window=10`,
-`News_Flatten_Before=false`, plus `News_Block_Modification` and
-`News_Cancel_Pending` where the EA declares them). The exports were produced in
-the Strategy Tester, which has no economic calendar, so a live load of the same
-EA with the guard on would add a blackout the backtest never saw. The generator
-reads each mirrored `.mq5`/`.mqh` and emits only inputs that EA declares, so a
-set cannot fail to load on an unknown input.
+Every MT5 set pins the news guard on (`News_Impact=1` red folder, `News_Window=10`
+= 5 minutes before + 5 minutes after, `News_Block_Modification=true`,
+`News_Flatten_Before=false`, `News_Cancel_Pending=true`, where the EA declares
+them). The exports were produced in the Strategy Tester, where
+`NewsGuardIsTester()` makes the guard inert, so the backtest never saw a
+blackout: live results will differ around red-folder releases, by design, because
+Moneta and The5ers both ban opening and closing there. The terminal must allow
+WebRequest to `https://nfs.faireconomy.media/` or the guard blocks entries. The
+generator reads each mirrored `.mq5`/`.mqh` and emits only inputs that EA
+declares, so a set cannot fail to load on an unknown input.
 
 Noise Band Momentum is not a sleeve in any modelled book; its two presets live
 beside the EA in `strategies/mt5/4. Index Book/8. NoiseBandMomentum/docs/sets/`.

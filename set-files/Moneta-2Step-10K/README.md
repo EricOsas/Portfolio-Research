@@ -1,10 +1,12 @@
-# Moneta Funded $10,000 2-Step Standard — EA set files
+# Moneta Funded $10,000 2-Step Standard â€” EA set files
 
 Load one file per chart. The `.set` files override the sizing, magic and
 enable inputs only; every other strategy input keeps its shipped default.
-They also pin the news guard off (`News_Impact=0`, `News_Flatten_Before=false`)
-because that is the condition the sizing exports were produced under; re-enable
-it deliberately in the terminal once the calendar source is confirmed.
+They also pin the news guard on (`News_Impact=1` red folder, `News_Window=10`
+= 5 minutes before + 5 minutes after, position changes paused in the window,
+no pre-news flatten, pendings cancelled) because every firm modelled here
+bans opening and closing around high-impact releases. The terminal must allow
+WebRequest to `https://nfs.faireconomy.media/` or entries stay blocked.
 
 ## Phase-1
 
@@ -60,7 +62,7 @@ input under the floor silently becomes 0.01 lot anyway.
 - The funded stage drops gold. The 4% daily loss is a hard breach at Moneta, so the
   funded book is sized well below it.
 - News: no new or held exposure from 5 minutes before to 5 minutes after high-impact
-  releases, in evaluation and funded. The set files do not enable the EAs' news filters
-  because some of them need a calendar CSV; flatten manually for those windows.
+  releases, in evaluation and funded. The sets enable the EAs' news guard
+  (`News_Impact=1`, `News_Window=10`, modifications paused, pendings cancelled).
 - Incidental opposing positions from independent EAs on the same account are allowed.
   Do not run opposing exposure deliberately across accounts.

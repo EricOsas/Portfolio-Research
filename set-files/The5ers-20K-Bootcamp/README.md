@@ -1,10 +1,12 @@
-# The5ers $20,000 Bootcamp — EA set files
+# The5ers $20,000 Bootcamp â€” EA set files
 
 Load one file per chart. The `.set` files override the sizing, magic and
 enable inputs only; every other strategy input keeps its shipped default.
-They also pin the news guard off (`News_Impact=0`, `News_Flatten_Before=false`)
-because that is the condition the sizing exports were produced under; re-enable
-it deliberately in the terminal once the calendar source is confirmed.
+They also pin the news guard on (`News_Impact=1` red folder, `News_Window=10`
+= 5 minutes before + 5 minutes after, position changes paused in the window,
+no pre-news flatten, pendings cancelled) because every firm modelled here
+bans opening and closing around high-impact releases. The terminal must allow
+WebRequest to `https://nfs.faireconomy.media/` or entries stay blocked.
 
 ## Phase-1
 
@@ -107,8 +109,8 @@ input under the floor silently becomes 0.01 lot anyway.
 
 ## What `risk_usd` means
 
-`risk_usd` is **1R per trade** — the mean losing trade of that sleeve at those
-lots, measured on the repo exports — **not** a cap, not a stop and not the
+`risk_usd` is **1R per trade** â€” the mean losing trade of that sleeve at those
+lots, measured on the repo exports â€” **not** a cap, not a stop and not the
 maximum loss the sleeve can take in a day. The set files size positions; they do
 not bound them.
 

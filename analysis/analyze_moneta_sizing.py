@@ -164,7 +164,9 @@ def main():
         f"Account USD {ACCOUNT:,.0f}. Phase 1 target 5% (USD {ACCOUNT*0.05:,.0f}), Phase 2 target 10% "
         f"(USD {ACCOUNT*0.10:,.0f}), 4% daily loss (USD {ACCOUNT*0.04:,.0f}), 8% static maximum loss "
         f"(USD {ACCOUNT*0.08:,.0f}), 3 profitable days of at least 0.5% (USD {ACCOUNT*0.005:,.0f}) per phase "
-        "and per payout cycle, 88% split, 14 calendar-day cycles approximated as 10 trading days.",
+        "and per payout cycle, 88% split, USD 100 minimum payout, 14 calendar-day cycles approximated as "
+        "10 trading days. The funded 2% same-symbol floating-loss trigger and the 5+5 minute news window "
+        "are not modeled (closed-trade exports only).",
         "",
         "Sizing rule: `lots = max(0.01, floor(target / sleeves / 1R_per_lot * 100) / 100)`, so the target is "
         "divided equally but gold cannot go below 0.01 lot and overshoots.",
