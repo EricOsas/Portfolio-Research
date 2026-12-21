@@ -1,0 +1,93 @@
+[
+  {
+    "sleeve": "TokyoCoil",
+    "sym": "USDJPY",
+    "side": "buy",
+    "lots": 0.05,
+    "open": "2026.12.14 06:43:52",
+    "openPx": 161.511,
+    "close": "2026.12.14 18:00:00",
+    "closePx": 161.796,
+    "openOrder": "646575940",
+    "closeOrder": "647029983",
+    "gross": 8.81
+  },
+  {
+    "sleeve": "OpenDrive",
+    "sym": "NAS100",
+    "side": "buy",
+    "lots": 0.19,
+    "open": "2026.12.14 15:35:00",
+    "openPx": 26493.44,
+    "close": "2026.12.14 16:48:06",
+    "closePx": 26537.48,
+    "openOrder": "646899214",
+    "closeOrder": "646980699",
+    "gross": 8.37
+  },
+  {
+    "sleeve": "GotobiFix USDJPY",
+    "sym": "USDJPY",
+    "side": "buy",
+    "lots": 0.07,
+    "open": "2026.12.14 19:00:00",
+    "openPx": 161.733,
+    "close": "2026.12.15 01:55:00",
+    "closePx": 161.947,
+    "openOrder": "647057666",
+    "closeOrder": "647132883",
+    "gross": 9.25
+  },
+  {
+    "sleeve": "GotobiFix EURJPY",
+    "sym": "EURJPY",
+    "side": "buy",
+    "lots": 0.07,
+    "open": "2026.12.14 19:00:05",
+    "openPx": 173.764,
+    "close": "2026.12.15 01:55:00",
+    "closePx": 173.943,
+    "openOrder": "647058261",
+    "closeOrder": "647132884",
+    "gross": 7.2
+  },
+  {
+    "sleeve": "GotobiFix USDJPY",
+    "sym": "USDJPY",
+    "side": "sell",
+    "lots": 0.07,
+    "open": "2026.12.15 01:55:00",
+    "openPx": 161.941,
+    "close": "2026.12.15 02:30:00",
+    "closePx": 161.87,
+    "openOrder": "647132913",
+    "closeOrder": "647146489",
+    "gross": 3.07
+  },
+  {
+    "sleeve": "GotobiFix EURJPY",
+    "sym": "EURJPY",
+    "side": "sell",
+    "lots": 0.07,
+    "open": "2026.12.15 01:55:00",
+    "openPx": 173.933,
+    "close": "2026.12.15 02:30:00",
+    "closePx": 173.883,
+    "openOrder": "647132959",
+    "closeOrder": "647146490",
+    "gross": 2.01
+  },
+  {
+    "sleeve": "TokyoCoil",
+    "sym": "USDJPY",
+    "side": "buy",
+    "lots": 0.06,
+    "open": "2026.12.15 07:32:46",
+    "openPx": 161.909,
+    "close": "2026.12.15 14:25:00",
+    "closePx": 162.028,
+    "openOrder": "647200786",
+    "closeOrder": "647463032",
+    "gross": 4.41
+  }
+]

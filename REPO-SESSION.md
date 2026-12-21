@@ -180,9 +180,10 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
 - Tune, re-fit, or report a statistic measured on the frozen holdout.
 - Commit a secret, a login, an `mt5_mcp_config.txt`, or a raw statement export
   with account numbers.
-- Keep the live-parity SOP, `VPS-ACCESS.md` and `vps_automation/` local. They
-  hold account IDs, host details and terminal hashes; repo docs point at them by
-  role ("the local weekly live-parity SOP"), never by absolute path.
+- `WEEKLY-LIVE-PARITY-SOP.md` and `live-evidence/**` (raw terminal trade exports,
+  the portfolio proof) belong in the repo. `VPS-ACCESS.md` and `vps_automation/`
+  stay local: they hold the host, key path and automation secrets. Repo docs point
+  at those by role, never by absolute path.
 - Edit `strategies/mt5/1. X9` logic, or resolve a mirror conflict in the
   terminal's favour by guessing: mirror, do not merge.
 

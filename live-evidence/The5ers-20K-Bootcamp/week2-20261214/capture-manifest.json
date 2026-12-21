@@ -1,0 +1,212 @@
+{
+  "notes": [
+    "CLOCK|2026-12-14T19:11:58.4059545+01:00",
+    "BOOT|2026-11-17T17:54:57.9712570+01:00",
+    "PROC|4392|C:\\Program Files\\MetaTrader 5\\terminal64.exe|2026-12-11T18:16:24.5568192+01:00",
+    "PROC|6548|C:\\Program Files\\Five Percent Online MetaTrader 5\\terminal64.exe|2026-12-11T18:16:51.0570257+01:00",
+    "BUILD|main|ADXPane.ex5|2026-11-28T15:42:14.0026945+01:00|F1E41A6293339B9A556550A261F8CE87D37823E488E1519C427FEB0457D639F3",
+    "BUILD|main|ADXPane.mq5|2026-11-30T09:57:09.0220695+01:00|1F74F3542B7A37AC6B435425B245FE8D81014855CAE5B5D6D607357042CC49CD",
+    "BUILD|main|ChartVisuals.mqh|2026-12-11T10:30:01.6545348+01:00|33D4CDDACF4D947E44F2C096A99D88AE59EAB767FAFFC5EFB8DB1582B500BDA3",
+    "BUILD|main|ExecutionRuntime.mqh|2026-12-11T10:27:49.3000106+01:00|F3235F998DB2F17367EBDD213F87D1144F0F5A7232AD7C49C9387666D407BC77",
+    "BUILD|main|OvernightBiasRangeBreakout.ex5|2026-12-11T10:31:44.4853778+01:00|786C0F7E74FC4BDD292B25719F950C744A34D8A71687E4F1243671EA2158F5AF",
+    "BUILD|main|OvernightBiasRangeBreakout.mq5|2026-11-30T09:57:09.0660852+01:00|24B454064D33EF22831773C27555E5FB4C03780821C2C23D52EFDA4E338479A9",
+    "BUILD|main|StrategyEngine.mqh|2026-12-04T19:30:16.6110917+01:00|A94DB2C8D9376E5FE23B991A3359AC74EA083E91381473A6D75BA5670E3B8342",
+    "BUILD|other|ADXPane.ex5|2026-11-28T15:42:14.0026945+01:00|F1E41A6293339B9A556550A261F8CE87D37823E488E1519C427FEB0457D639F3",
+    "BUILD|other|ADXPane.mq5|2026-11-30T09:57:09.0220695+01:00|1F74F3542B7A37AC6B435425B245FE8D81014855CAE5B5D6D607357042CC49CD",
+    "BUILD|other|ChartVisuals.mqh|2026-12-11T10:30:01.6545348+01:00|33D4CDDACF4D947E44F2C096A99D88AE59EAB767FAFFC5EFB8DB1582B500BDA3",
+    "BUILD|other|ExecutionRuntime.mqh|2026-12-11T10:27:49.3000106+01:00|F3235F998DB2F17367EBDD213F87D1144F0F5A7232AD7C49C9387666D407BC77",
+    "BUILD|other|OvernightBiasRangeBreakout.ex5|2026-12-11T10:31:44.4853778+01:00|786C0F7E74FC4BDD292B25719F950C744A34D8A71687E4F1243671EA2158F5AF",
+    "BUILD|other|OvernightBiasRangeBreakout.mq5|2026-11-30T09:57:09.0660852+01:00|24B454064D33EF22831773C27555E5FB4C03780821C2C23D52EFDA4E338479A9",
+    "BUILD|other|StrategyEngine.mqh|2026-12-04T19:30:16.6110917+01:00|A94DB2C8D9376E5FE23B991A3359AC74EA083E91381473A6D75BA5670E3B8342"
+  ],
+  "files": {
+    "main/MQL5/Files/book_audit.csv": {
+      "bytes": 1418,
+      "sha256": "5bf20cfb4d2e9fdb0df5097924f1833e39a0d2846e9ab75ac8494bb98e64f7c6"
+    },
+    "main/bases/gvariables.dat": {
+      "bytes": 50167,
+      "sha256": "c25fe9fa023f583585739a9278cdd0d96004bc5f3404f6166a5364cd30339f1d"
+    },
+    "main/bases/FivePercentOnline-Real/trades/26899008/deals_2026.12.dat": {
+      "bytes": 53392,
+      "sha256": "0dc1a44cb63a3f4e6400e75f7a3b9b884c3a1dcef3c02e6708bb693469ed3896"
+    },
+    "main/bases/FivePercentOnline-Real/trades/26899008/history_2026.12.dat": {
+      "bytes": 76988,
+      "sha256": "a675b781ae8b0f1fe7c3268aa539fe6c53fd6116247c32178a2cf98fa7d9d4c2"
+    },
+    "main/Logs/20261207.log": {
+      "bytes": 50782,
+      "sha256": "deb1b27eab4b5dd611c379db81772cbba376036dbff6e688e74a31c8eba3eeea"
+    },
+    "main/MQL5/Logs/20261207.log": {
+      "bytes": 81198,
+      "sha256": "3c7a18a95093d3d4d6c68b5c5c6c814bf52ccfa38929e1f11f8d913098da45a8"
+    },
+    "main/Logs/20261208.log": {
+      "bytes": 40016,
+      "sha256": "3a2f5e157f4a094c015e6571fe783c31f0b081bea9719a683f4d1f8ba5b48699"
+    },
+    "main/MQL5/Logs/20261208.log": {
+      "bytes": 52486,
+      "sha256": "5f1770a5458d095e0d25888a57251f00e2a3e59ee90dd84291ea00d241b129fb"
+    },
+    "main/Logs/20261209.log": {
+      "bytes": 29186,
+      "sha256": "3ffaa4d008e9e9a4464673c0df4fa10737656090e5bb5410a8b42a1bb31ea101"
+    },
+    "main/MQL5/Logs/20261209.log": {
+      "bytes": 5600,
+      "sha256": "8b639cb9fea04840491abdece85fe4b8351a1f9c4310766eac873ff4239e748f"
+    },
+    "main/Logs/20261210.log": {
+      "bytes": 22428,
+      "sha256": "bc1ed1da94b5269b69768cc8601aa6f791c77f51a10dc9bd006b1c2cd991f769"
+    },
+    "main/MQL5/Logs/20261210.log": {
+      "bytes": 6034,
+      "sha256": "4bc5da1ae7e55ccdd81810dbd0993b5271eeaf9965b91dd2e914db2fd79e6d65"
+    },
+    "main/Logs/20261211.log": {
+      "bytes": 17714,
+      "sha256": "32edcefdd429a1b01f34c2dcedf5d30dde3e216db2c8817720dfa806a4eee183"
+    },
+    "main/MQL5/Logs/20261211.log": {
+      "bytes": 32520,
+      "sha256": "d6d8e17612227facd58bf9e0d1d3faf8ec71e82f8e0094c7b7442f8c6c541f38"
+    },
+    "main/Logs/20261214.log": {
+      "bytes": 13132,
+      "sha256": "9686a8260c39f8e472fcec0a213a98eef3283af3b67271b0c40b350b6983db66"
+    },
+    "main/MQL5/Logs/20261214.log": {
+      "bytes": 5838,
+      "sha256": "2fb6d18e1a61840f8ba1ca39022ccb57c56b4fa8b9190544712689cabee89157"
+    },
+    "main/charts/chart01.chr": {
+      "bytes": 20854,
+      "sha256": "084830c52effa299c544b10abb5109f438bbe6ea625c1ad6ed4ba44658f73423"
+    },
+    "main/charts/chart02.chr": {
+      "bytes": 32432,
+      "sha256": "1aaf33f07d106b904070d170afef768db8591baf0fccf9603fce33781ccf342a"
+    },
+    "main/charts/chart03.chr": {
+      "bytes": 30910,
+      "sha256": "e820010064940612a91afabc348d7262de66ab9091cf7a9ccde148b01b576cd4"
+    },
+    "main/charts/chart04.chr": {
+      "bytes": 31006,
+      "sha256": "65116c49546bda6fa15e03df5d238d00a622533e1c672a5cdc64a219ac291e10"
+    },
+    "main/charts/chart05.chr": {
+      "bytes": 3934,
+      "sha256": "7b59ab30367f53eed84b3dbf95b0afc6d1700b373512b9e626f4c28e6d8a010f"
+    },
+    "main/charts/chart06.chr": {
+      "bytes": 4042,
+      "sha256": "89de1f2e7a4c518c2dac696df2b5408af9f7cbf0e3bbf4f7a9bdbc9c2087bfbd"
+    },
+    "main/charts/chart07.chr": {
+      "bytes": 4058,
+      "sha256": "baf88c7266fbf1773ef6a329219c264761c2648dd2573d1f5b2d41a29344b46a"
+    },
+    "main/charts/chart08.chr": {
+      "bytes": 16438,
+      "sha256": "4928a660d2a5966e1010eee9caec8b7bb48f6c9dac8ac96ad91bc548ba9d8901"
+    },
+    "other/bases/gvariables.dat": {
+      "bytes": 47557,
+      "sha256": "eff4b265d82d471e2e458db9c78588ba41a4226c8b47888a56ec2ee0a510c061"
+    },
+    "other/bases/FivePercentOnline-Real/trades/26899211/deals_2026.12.dat": {
+      "bytes": 17352,
+      "sha256": "0634b1fca10229cc6b35b91af00a83a6dc59deb347e0dcc09197d2538f32b18e"
+    },
+    "other/bases/FivePercentOnline-Real/trades/26899211/history_2026.12.dat": {
+      "bytes": 55736,
+      "sha256": "0f865e3fd3fa204a2112d91f88caafd0c71ef680a136d075b77cc37b479e8213"
+    },
+    "other/Logs/20261207.log": {
+      "bytes": 49602,
+      "sha256": "040bd0c78f94024bb5be90bdb14f0757121b82637fb91c83535fe9fa102d877b"
+    },
+    "other/MQL5/Logs/20261207.log": {
+      "bytes": 77924,
+      "sha256": "5f816abb48854390566bfc48b12e0e338549d6efb82d9484f0b3e73f14460b62"
+    },
+    "other/Logs/20261208.log": {
+      "bytes": 75120,
+      "sha256": "5ec2e9c65e634a6b1e7d94bac4b0da55d1b2acb5997a9b1460c9ffbc63398d80"
+    },
+    "other/MQL5/Logs/20261208.log": {
+      "bytes": 83154,
+      "sha256": "ab016ea1d7c3871b4cbddbd12253a05fe0aa866e1a3322ed982d5e6a95d8790c"
+    },
+    "other/Logs/20261209.log": {
+      "bytes": 4204,
+      "sha256": "4d5dd74bdf6a8e31a072d0d8e0c6425ea11d75a5fec348a4cc29950c76097076"
+    },
+    "other/MQL5/Logs/20261209.log": {
+      "bytes": 55666,
+      "sha256": "0bbf81b57b739b862cbcad62b7da4733ea9d3d7f0c9fbf5758a24d265a37e8af"
+    },
+    "other/Logs/20261210.log": {
+      "bytes": 55866,
+      "sha256": "bd83bc5f8eff6d679f29e4b093d33074e93bcf22de23759d1813c351d317c8ec"
+    },
+    "other/MQL5/Logs/20261210.log": {
+      "bytes": 93392,
+      "sha256": "fc9e086237f23469b6510b68725bcebb38d06f8f9059c5d41547d14577b144fb"
+    },
+    "other/Logs/20261211.log": {
+      "bytes": 49008,
+      "sha256": "f548ba5f1248eb411a5069ff1491db48ae5401b7ec03c44af86ebb2177768cca"
+    },
+    "other/MQL5/Logs/20261211.log": {
+      "bytes": 65878,
+      "sha256": "57f24bc8dec9233374c0f72a3866f55bc37a900b2cdd23cfbc876fbd05070fdb"
+    },
+    "other/Logs/20261214.log": {
+      "bytes": 41308,
+      "sha256": "601f7e1b6dbac42f2e5bd23e74401a70a8d384a766049f08151c213a9b4eece0"
+    },
+    "other/MQL5/Logs/20261214.log": {
+      "bytes": 51242,
+      "sha256": "204ca97c59529875dda2940ac0019ee6d1966b9ba8a5d98ca3e4e7a7c6d94fe3"
+    },
+    "other/charts/chart01.chr": {
+      "bytes": 15452,
+      "sha256": "dd1c4118936ee8b267b640ddb3f325cec84b806b3b1a811cafb90faa1826c366"
+    },
+    "other/charts/chart02.chr": {
+      "bytes": 211352,
+      "sha256": "be459a8ba627d51dcabacb74b3dddaaf1c6cb6890ef3d448dd6f0f2f197e17a0"
+    },
+    "other/charts/chart03.chr": {
+      "bytes": 3260,
+      "sha256": "5036cb06111001e6b94b4a67c9f8be511f96f61af4872049a53228c8eb62bd16"
+    },
+    "other/charts/chart04.chr": {
+      "bytes": 8278,
+      "sha256": "a46ea25379554052a3e055287424e60009e8966ac29a0450efe891ac66c5d5f8"
+    },
+    "other/charts/chart05.chr": {
+      "bytes": 5248,
+      "sha256": "204aa83225747a1a18f09d31f1c0ae13e4fd2794017cd3163e194126bee37c78"
+    },
+    "other/charts/chart06.chr": {
+      "bytes": 8022,
+      "sha256": "7d6c8b07f08b13ec5569328cb7a36d29e67d358f101a5ba12f103d19f1e71fb4"
+    },
+    "other/charts/chart07.chr": {
+      "bytes": 4042,
+      "sha256": "54dd6dd6d299a9245cd0b5accc01b9c4fbb301dc8086c3eeba14b37e0dba51ee"
+    },
+    "other/charts/chart08.chr": {
+      "bytes": 6278,
+      "sha256": "f32bd9abcef600e3244f1ac198b550bc189afc28633e8cb2bef60e46d6a218c9"
+    }
+  }
+}

@@ -1,3 +1,18 @@
+## 2026-12-21 — weekly SOP moved into repo; raw terminal trade exports committed as portfolio proof
+
+- Repo is private. `WEEKLY-LIVE-PARITY-SOP.md` (v1.1) now lives at the repo root; the local
+  `Deplotments\Trades\WEEKLY-LIVE-PARITY-SOP.md` is a pointer stub only. Iron rule 7/7a rewritten:
+  raw terminal exports (`deals_*.dat`, `history_*.dat`, `book_audit.csv`, statement export) are the
+  portfolio proof and are committed; live-vs-tester parity is forward-test verification only.
+- New `live-evidence/` tree: `live-evidence/The5ers-20K-Bootcamp/` with 5 captures
+  (`week1-20261206`, `week2-20261214`, `week3-20261215`, `week3-20261218`, `week3-20261219`),
+  30 files, 1.38 MB — raw `.dat` pairs for 26899008 and 26899211, `book_audit.csv`,
+  round-trips JSON, `capture-manifest.json`, `Week1.xlsx` + week-1 audit note.
+- `README.md` and `REPO-SESSION.md` point at the SOP and `live-evidence/`; `VPS-ACCESS.md` and
+  `vps_automation/` stay local.
+- Verified: files copied byte-for-byte from the local evidence dirs; `git diff --cached --stat`
+  34 files, 2,504 insertions.
+
 ## 2026-12-21 — machine-local paths removed from repo docs/code (sanitize pass)
 
 - `analysis/build_set_files.py`: `DEFAULT_OUT` is now `<repo>/set-files` (pass a dir as argv[1] to
