@@ -96,3 +96,33 @@ Chart files read back after the terminal rewrote them: `FixedLots=0.02` /
   account is Phase I with two sleeves.
 - Password sits in `C:\ProgramData\mt5-automation\moneta_start.ini` (ACL
   SYSTEM + Administrators only) until item 1 is done.
+
+## 2026-12-21 02:20 — cold-start hardening (four terminals, new EA binaries)
+
+- **Four terminals now, not three.** `C:\ProgramData\mt5-automation\start-terminals.ps1` gained the
+  Funded Trader Markets terminal (`C:\Program Files\Funded Trader Markets MT5 Terminal`,
+  `/config:C:\ProgramData\mt5-automation\ftm-login.ini`). The one-shot `MT5-Start-FTM` task was deleted;
+  `MT5-Start-Terminals` covers it.
+- **Repeat trigger was not firing.** The task carried only `MSFT_TaskLogonTrigger` with
+  `Repetition PT5M` and reported `Next Run Time: N/A` — a killed terminal was never relaunched.
+  Added a second `MSFT_TaskTimeTrigger` (once, start +2 min, repeat PT5M, duration P3650D). Verified
+  `Next Run 01:59:24` and, without any manual run, the task relaunched Moneta (pid 408, 01:57:06) and
+  FTM (pid 2460, 01:57:13). Both triggers are kept.
+- **EA binaries refreshed in all four terminal trees** (18 `.ex5`, sha256 matched to the repo mirror
+  before copy; Moneta holds the 4 sleeves it needs: Gold_X9, OBR, TokyoCoil, GotobiFix).
+- **OBR cold-start block fixed** (`strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout`,
+  `ExecutionRuntime.mqh` → `OBRRuntimeInit`): the hedging guard ran before the terminal had authorized,
+  read `ACCOUNT_MARGIN_MODE` as 0 (netting), printed `OBR EA BLOCK: hedging account required` and MT5
+  then stripped the expert from `chart02.chr`. It now waits up to 60 s for `TERMINAL_CONNECTED` and a
+  non-zero `ACCOUNT_LOGIN` first; a genuinely netting account still fails. Recompiled (0 errors,
+  300790 bytes, sha256 `a1c6c6c55f55`) and deployed to all four trees.
+- Moneta `chart02.chr` restored with the OBR expert block (`FixedLots=0.40`, `RiskMoney=24.46`,
+  `CommissionPerLot=4.0`, `SlippagePoints=3`, news guard 1/10/modify-only). Verified 2026-12-21 02:19
+  cold start: `expert OvernightBiasRangeBreakout (NAS100,M15) loaded successfully` 02:18:54 →
+  `authorized on MonetaFunded-Live through AS05` 02:19:05 → `terminal synchronized ... hedging mode`
+  02:19:13 → `Overnight Bias Range Breakout ready | new trades=enabled | Lots 0.4000` 02:19:19;
+  Gold_X9 `[INIT] ... initialized` in the same start. All four terminals running at 02:20.
+- **Auto-logon still not configured**: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon`
+  has no `AutoAdminLogon`/`DefaultPassword`, and the Windows Administrator password is not held on this
+  workstation, so the setting cannot be applied safely from here. Needs the owner's password (or the
+  owner running Sysinternals Autologon in session 2). Until then a reboot waits for a manual logon.

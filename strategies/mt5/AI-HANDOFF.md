@@ -1,3 +1,25 @@
+## Fifty-first pass - 2026-12-21: OBR OnInit waits for account sync before the hedging guard
+
+- Symptom (VPS, Moneta 811057 cold start): `initializing of OvernightBiasRangeBreakout (NAS100,M15)
+  failed with code 1`, EA log `OBR EA BLOCK: hedging account required for independent USTEC sleeves`,
+  and MT5 then **removed the expert from the chart** (`chart02.chr` rewritten with no `<expert>` block).
+  The terminal authorized on `MonetaFunded-Live` 11 s *after* the chart loaded, so
+  `ACCOUNT_MARGIN_MODE` still read 0 (netting) inside `OnInit`.
+- Fix (`4. Index Book/2. OvernightBiasRangeBreakout/ExecutionRuntime.mqh`, `OBRRuntimeInit`): before the
+  margin-mode check, wait up to 60 s (`240 x Sleep(250)`) while `!TERMINAL_CONNECTED ||
+  ACCOUNT_LOGIN==0`. Mirrors the wait Gold_X9 already had in `X9AccountSupported`; netting accounts
+  still fail after the wait (guard unchanged).
+- Compiled headless (MetaEditor `/compile`, `Result: 0 errors, 0 warnings`) - new
+  `OvernightBiasRangeBreakout.ex5` 300790 bytes sha256 `a1c6c6c55f55`. Deployed to the four VPS terminal
+  trees (10CE 26899008, D0E8 26899211, D7B0 811057, F4CA 386370), hashes verified.
+- Live proof: Moneta restarted 02:18, journal `expert OvernightBiasRangeBreakout (NAS100,M15) loaded
+  successfully` 02:18:54 -> authorized 02:19:05 -> `Overnight Bias Range Breakout ready | new
+  trades=enabled | Lots 0.4000` 02:19:19. Gold_X9 initialized in the same start.
+- Same immediate-fail guard still exists in 11 other EAs (RBE, TokyoCoil, VaultBreak, VWAPPullback,
+  TuesdayTurnaround, OpenDrive, NQPrecisionBot, OpeningShock, SigmaBreakout, FlashTriggerORB,
+  GotobiFix) - only matters when a terminal authorizes after the chart loads. Not touched this pass.
+- Not run: no backtest, no tester self-check of the new init, no screenshot.
+
 ## Fiftieth pass - 2026-12-21: FVG panel restack loop fixed; auto-collapse warning on all toggle tooltips
 
 - FVG flash root cause: `OnChartEvent` set `fvgPanelRestack=true` on `CHARTEVENT_OBJECT_DELETE`
