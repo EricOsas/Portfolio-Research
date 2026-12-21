@@ -1,3 +1,31 @@
+## 2026-12-21 (23:05) — FTM 386370 closed; terminal removed from the VPS automation
+
+- Account **386370 is dead** — daily drawdown breached by the one over-sized US100 trade. Owner
+  confirmed. Written up in
+  `reports/prop-firms/FundedTraderMarkets-5K-2Step/live/2026-12-21-386370-account-closed.md`
+  (lockout sequence, removal record, why the contract-20 fix is still not enough for this firm).
+  `2026-12-20-ops-plan.md` header now carries a CLOSED banner.
+- Lockout evidence, verified from the journals this session: `AutoTrading disabled by server` at
+  **15:45:00.180** (5 min after the loss closed at 15:39:49) and again 16:15:01, then
+  `authorization … failed (Invalid account)` at 16:30:44, last journal write 16:33:08. The
+  `INIT_FAIL … account is not a hedging account` spam from 16:31 is downstream of the failed login,
+  not a real account-type change.
+- VPS automation cleaned (verified): FTM target line removed from
+  `C:\ProgramData\mt5-automation\start-terminals.ps1` (11235 B, SHA256
+  `F1083A29D5405CDD6CEC3D900FEC46135CE7492063742868A7FEA5B39BCA34CA`, parse errors 0);
+  live FTM terminal pid 5032 killed; **WMI relaunch loop proven not to restart it** — the stop
+  subscription fired, launcher ran 22:55:46, only the other three came back. `ftm-login.ini`,
+  `start-ftm.ps1`, `start-ftm.log` deleted. No task or WMI consumer referenced FTM.
+  Local mirror `Deplotments\vps_automation\start-terminals.ps1` synced to the same hash
+  (pre-change copies kept as `.bak-2225-preftm` on both sides).
+- Still launching: 26899211, 811057, 26899008 (parked, password missing). Re-verified after the
+  change: 4 services Stopped/Disabled, power Balanced, three `terminal64` BelowNormal,
+  `MT5-Start-Terminals` `Last Result: 0`.
+- Do **not** re-buy an FTM $5k account for this book: at the 0.01-lot floor the residual worst trade
+  is Flash ORB USD 81.38 / Open Drive USD 56.28, both over the USD 50 Shield trigger.
+- UNVERIFIED: 386370 final balance/equity and the broker's breach text — terminal cannot authorise,
+  `.dat` encrypted, journal never prints balance. Needs the FTM dashboard.
+
 ## 2026-12-21 (21:45) — FTM US100 contract-size fix committed
 
 - `analysis/build_set_files.py` `unit_for()`/`unit_scale` + the regenerated FTM sets are now committed and pushed: `d773ef6` (27 files). `sync_set_files.py --check` = 72 files in sync.
