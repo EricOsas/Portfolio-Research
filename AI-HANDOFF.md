@@ -1,3 +1,8 @@
+## 2026-12-21 (21:45) — FTM US100 contract-size fix committed
+
+- `analysis/build_set_files.py` `unit_for()`/`unit_scale` + the regenerated FTM sets are now committed and pushed: `d773ef6` (27 files). `sync_set_files.py --check` = 72 files in sync.
+- VPS `...\MQL5\Presets\FundedTraderMarkets-5K-2Step\*` still holds the old 20x fixed-lot files; copy needs owner approval (FTM 386370 is `Invalid account`).
+
 ## 2026-12-21 (21:30) — FTM 386370 US100 blow-up: contract-size error, report written, sets fixed
 
 - Verdict written to `reports/prop-firms/FundedTraderMarkets-5K-2Step/live/2026-12-21-us100-contract-size-blowup.md`:
