@@ -1,3 +1,21 @@
+## 2026-12-21 — machine-local paths removed from repo docs/code (sanitize pass)
+
+- `analysis/build_set_files.py`: `DEFAULT_OUT` is now `<repo>/set-files` (pass a dir as argv[1] to
+  write elsewhere); docstring updated. `analysis/sync_set_files.py`: repo copy always written,
+  machine-local copy only via `PROP_SET_FILES_DIR` or `--out`. Both `py_compile` clean; `DESTINATIONS`
+  prints repo path, and appends `PROP_SET_FILES_DIR` when set.
+- `REPO-SESSION.md`: clone path, MT5 data dir, Set-Files dir and Python path are placeholders; new
+  rule bullet that the live-parity SOP, `VPS-ACCESS.md` and `vps_automation/` stay local and repo docs
+  name them by role.
+- `README.md`, `analysis/README.md`, Moneta + FTM `2026-12-20-ops-plan.md`, FTM `README.md`,
+  The5ers week1/week3 parity reports, `strategies/mt5/AI-HANDOFF.md`: absolute local paths replaced
+  by role names.
+- Commits: `e62cc55` (main pass) and this handoff commit, pushed to `origin/main`; rebased over the
+  FTM report commit `710bc6d` and the equity-report bot refresh. Untracked scratch scripts
+  `analysis/_*.py` and `AI-HANDOFF.md` history entries still carry old local paths (not rewritten).
+- Answer to owner question: making the repo private does not remove the need — secrets/IDs stay out
+  of git history regardless, and a private repo can be widened later.
+
 ## 2026-12-21 — cold-start proof on VPS; data root moved to install-root portable mode (pass 53)
 
 - Terminals now use their install-root (portable) data dirs (`C:\Program Files\...`) after the

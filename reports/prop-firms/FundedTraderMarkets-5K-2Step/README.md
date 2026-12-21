@@ -89,5 +89,5 @@ Re-run order: `_ftm_excursions.py` → `analyze_fundedtrader_addon.py` →
 ## Still open
 
 - Confirm daily-loss balance-vs-equity basis and payout minimum with FTM support.
-- An FTM profile for `Deplotments/vps_automation/daily_check.py` (terminal id,
+- An FTM profile for the local `vps_automation/daily_check.py` (not in this repo) (terminal id,
   magics, USD 4,500 floor / USD 5,400 target) is not built yet.
