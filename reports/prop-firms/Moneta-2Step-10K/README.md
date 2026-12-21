@@ -1,6 +1,6 @@
 # Moneta Funded $10,000 2-Step Standard
 
-**Status: live account purchased 2026-12-20.** No trades are deployed to it yet, so everything below still simulates the 2-step rules ahead of deployment and is rebuilt on every run.
+**Status: live, Phase I deployed 2026-12-20** on the The5ers VPS (account 811057, `MonetaFunded-Live`): XAUUSD `Gold_X9` 0.02 / magic 770101 and NAS100 `OvernightBiasRangeBreakout` 0.40 / magic 770102. Funded-stage sleeves stay unarmed until the account passes Phase I. The simulations below are rebuilt on every run and remain the sizing evidence.
 
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_challenge_payout.csv)

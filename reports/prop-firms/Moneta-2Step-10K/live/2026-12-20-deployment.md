@@ -83,11 +83,27 @@ Chart files read back after the terminal rewrote them: `FixedLots=0.02` /
    first; the installer ships only ADX/Bollinger/Momentum. `EricWhite-Orange.tpl`
    existed only on the local machine and had to be uploaded.
 
+## Reboot behaviour
+
+`MT5-Start-Terminals` originally fired once (a 2026-12-07 one-shot) and would have
+done nothing after a reboot. It now has an **AtLogOn trigger for Administrator,
+repeating every 5 minutes** (task runs as Administrator, interactive, highest) and
+launches all three terminals that are not already running: Five Percent Online
+(26899008), MetaTrader 5 / FivePercentOnline-Real (26899211) and Moneta Funded
+(811057, `/config:moneta_start.ini`). Verified 2026-12-21 00:19: task state
+Ready, last result 0, log shows the three PIDs already running.
+
+`AutoAdminLogon` is not set on the box, so after a reboot nothing runs until
+Administrator logs in (RDP or console); the logon trigger fires then. Session 2 was
+active over RDP when this was checked.
+
 ## Open items
 
-- **Rotate the Moneta Phase I password.** The password was echoed once in a tool
-  output during this deploy. Change it in the Moneta dashboard, then update the
-  VPS terminal login (wizard or start ini) and re-verify authorization.
+- **Password rotation is not possible until Phase 2** (owner, 2026-12-21): the
+  dashboard has no change-password until then. The password therefore stays in
+  `C:\ProgramData\mt5-automation\moneta_start.ini` (SYSTEM + Administrators ACL
+  only) and was echoed once in a tool output during this deploy — never print it
+  again, and rotate as soon as the dashboard allows.
 - `D7B0A7F8...\MQL5\Experts\Set-Files\Moneta-2Step-10K\` is **not** populated:
   the Phase-1 inputs live in the chart `.chr` files, and the `.set` files remain
   in the repo / `Set-Files` for a manual reload per stage. Upload the Funded
@@ -122,7 +138,10 @@ Chart files read back after the terminal rewrote them: `FixedLots=0.02` /
   `authorized on MonetaFunded-Live through AS05` 02:19:05 → `terminal synchronized ... hedging mode`
   02:19:13 → `Overnight Bias Range Breakout ready | new trades=enabled | Lots 0.4000` 02:19:19;
   Gold_X9 `[INIT] ... initialized` in the same start. All four terminals running at 02:20.
-- **Auto-logon still not configured**: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon`
-  has no `AutoAdminLogon`/`DefaultPassword`, and the Windows Administrator password is not held on this
-  workstation, so the setting cannot be applied safely from here. Needs the owner's password (or the
-  owner running Sysinternals Autologon in session 2). Until then a reboot waits for a manual logon.
+- **Auto-logon configured 2026-12-21 05:15** (owner supplied the Windows Administrator password in
+  `Documents\API Keys\Server keys\Virtual Server\HostBrr\77.90.8.38.txt`; `LogonUser` validated the
+  credential first, error 0). `Winlogon` now holds `AutoAdminLogon=1`, `DefaultUserName=Administrator`,
+  `DefaultDomainName=WIN-5UEJCD7788U`, `DefaultPassword` set, and the key ACL was cut down to SYSTEM +
+  Administrators + TrustedInstaller only (was inherited by Users and ALL APPLICATION PACKAGES). No
+  `LegalNoticeCaption`/`LegalNoticeText`/`AutoLogonCount` values present. **Not yet exercised: needs one
+  approved reboot to prove a hands-free logon starts all four terminals.**
