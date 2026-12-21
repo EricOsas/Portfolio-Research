@@ -1,0 +1,71 @@
+{
+ "70": {
+  "eval_pass_rate": 0.9932,
+  "eval_fail_daily": 0.0,
+  "eval_fail_max": 0.0,
+  "eval_fail_shield": 0.0,
+  "eval_fail_days": 0.0,
+  "eval_unresolved": 1.0,
+  "funded_first_payout_rate": 0.9822,
+  "first_payout_conditional": 0.9889246878775675,
+  "days_to_first_payout": 27.0,
+  "expected_payout_3m": 5.15136153765959,
+  "expected_payout_6m": 109.94358007590603,
+  "expected_payout_12m": 434.13662534475753,
+  "funded_breach_rate": 0.9393878372935964,
+  "funded_fail_rate": 0.0,
+  "failed_rate": 0.0
+ },
+ "90": {
+  "eval_pass_rate": 0.3524,
+  "eval_fail_daily": 0.0,
+  "eval_fail_max": 0.0,
+  "eval_fail_shield": 0.6476,
+  "eval_fail_days": 0.0,
+  "eval_unresolved": 0.0,
+  "funded_first_payout_rate": 0.3524,
+  "first_payout_conditional": 1.0,
+  "days_to_first_payout": 27.0,
+  "expected_payout_3m": 4.190431888893538,
+  "expected_payout_6m": 66.9253973408432,
+  "expected_payout_12m": 190.4908673484407,
+  "funded_breach_rate": 0.9659477866061293,
+  "funded_fail_rate": 0.0,
+  "failed_rate": 0.6476
+ },
+ "90_no_eval_shield": {
+  "eval_pass_rate": 0.9932,
+  "eval_fail_daily": 0.0,
+  "eval_fail_max": 0.0,
+  "eval_fail_shield": 0.0,
+  "eval_fail_days": 0.0,
+  "eval_unresolved": 1.0,
+  "funded_first_payout_rate": 0.9822,
+  "first_payout_conditional": 0.9889246878775675,
+  "days_to_first_payout": 27.0,
+  "expected_payout_3m": 6.23115628812111,
+  "expected_payout_6m": 129.9324330380735,
+  "expected_payout_12m": 485.73803051057087,
+  "funded_breach_rate": 0.9393878372935964,
+  "funded_fail_rate": 0.0,
+  "failed_rate": 0.0
+ },
+ "break_even": {
+  "eval_shield_hard_fail_probability_break_even": 0.1062,
+  "observed_eval_shield_hard_fail_90": 0.6476,
+  "observed_eval_pass_70": 0.9932,
+  "observed_eval_pass_90": 0.3524
+ },
+ "shield_history": {
+  "window_days": 1009,
+  "breach_days_net": 22,
+  "breach_days_neg": 25,
+  "share_days_with_breach": 0.0218,
+  "breach_minutes_net": 5266,
+  "near_limit_minutes": 794,
+  "worst_float_usd": -172.36,
+  "worst_negfloat_usd": -172.36,
+  "median_worst_float_usd": -4.17,
+  "p05_worst_float_usd": -31.97
+ }
+}

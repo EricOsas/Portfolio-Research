@@ -1,0 +1,5 @@
+target_usd,risk_scale,book_1R_usd,book_1R_pct,days_float_breach,pass70,pass90,shield_fail90,payout12_70,payout12_90,lots
+12.5,0.5,17.68,0.354,20,0.9598,0.2666,0.7332,268.98616214673143,99.59936099869878,"Gold X9 (Low) 0.01, GotobiFix EURJPY 0.01, GotobiFix USDJPY 0.01, Flash ORB 0.02, Tokyo Coil 0.01, Open Drive 0.04, Overnight Bias ORB 0.02"
+18.75,0.75,23.42,0.468,22,0.9844,0.298,0.702,351.49134431588953,133.99633471188952,"Gold X9 (Low) 0.01, GotobiFix EURJPY 0.02, GotobiFix USDJPY 0.02, Flash ORB 0.04, Tokyo Coil 0.01, Open Drive 0.07, Overnight Bias ORB 0.04"
+25.0,1.0,29.17,0.583,22,0.9926,0.3502,0.6498,435.5616014613951,188.11882797536583,"Gold X9 (Low) 0.01, GotobiFix EURJPY 0.03, GotobiFix USDJPY 0.03, Flash ORB 0.05, Tokyo Coil 0.02, Open Drive 0.09, Overnight Bias ORB 0.05"
+31.25,1.25,33.88,0.678,24,0.997,0.337,0.663,483.59354509498996,198.7732163896002,"Gold X9 (Low) 0.01, GotobiFix EURJPY 0.04, GotobiFix USDJPY 0.04, Flash ORB 0.06, Tokyo Coil 0.02, Open Drive 0.11, Overnight Bias ORB 0.07"

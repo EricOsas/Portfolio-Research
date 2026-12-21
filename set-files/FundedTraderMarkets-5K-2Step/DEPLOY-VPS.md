@@ -63,10 +63,10 @@ inputs when the login changes.
 | 1 | Gold X9 Low | `01. Gold X9 Low.set` | XAUUSD | 0.01 | 780101 | `FundedTraderMarkets-Phase-1-1` |
 | 2 | GotobiFix EURJPY | `02. GotobiFix EURJPY.set` | EURJPY | 0.03 | 780102 | `FundedTraderMarkets-Phase-1-2` |
 | 3 | GotobiFix USDJPY | `03. GotobiFix USDJPY.set` | USDJPY | 0.03 | 780103 | `FundedTraderMarkets-Phase-1-3` |
-| 4 | Flash ORB | `04. Flash ORB.set` | USTEC | 0.05 | 780104 | `FundedTraderMarkets-Phase-1-4` |
+| 4 | Flash ORB | `04. Flash ORB.set` | US100 | 0.05 | 780104 | `FundedTraderMarkets-Phase-1-4` |
 | 5 | Tokyo Coil | `05. Tokyo Coil.set` | USDJPY | 0.02 | 780105 | `FundedTraderMarkets-Phase-1-5` |
-| 6 | Open Drive | `06. Open Drive.set` | USTEC | 0.09 | 780106 | `FundedTraderMarkets-Phase-1-6` |
-| 7 | Overnight Bias ORB | `07. Overnight Bias ORB.set` | USTEC | 0.05 | 780107 | `FundedTraderMarkets-Phase-1-7` |
+| 6 | Open Drive | `06. Open Drive.set` | US100 | 0.09 | 780106 | `FundedTraderMarkets-Phase-1-6` |
+| 7 | Overnight Bias ORB | `07. Overnight Bias ORB.set` | US100 | 0.05 | 780107 | `FundedTraderMarkets-Phase-1-7` |
 
 ### Phase-2
 
@@ -75,10 +75,10 @@ inputs when the login changes.
 | 1 | Gold X9 Low | `01. Gold X9 Low.set` | XAUUSD | 0.01 | 780201 | `FundedTraderMarkets-Phase-2-1` |
 | 2 | GotobiFix EURJPY | `02. GotobiFix EURJPY.set` | EURJPY | 0.03 | 780202 | `FundedTraderMarkets-Phase-2-2` |
 | 3 | GotobiFix USDJPY | `03. GotobiFix USDJPY.set` | USDJPY | 0.03 | 780203 | `FundedTraderMarkets-Phase-2-3` |
-| 4 | Flash ORB | `04. Flash ORB.set` | USTEC | 0.05 | 780204 | `FundedTraderMarkets-Phase-2-4` |
+| 4 | Flash ORB | `04. Flash ORB.set` | US100 | 0.05 | 780204 | `FundedTraderMarkets-Phase-2-4` |
 | 5 | Tokyo Coil | `05. Tokyo Coil.set` | USDJPY | 0.02 | 780205 | `FundedTraderMarkets-Phase-2-5` |
-| 6 | Open Drive | `06. Open Drive.set` | USTEC | 0.09 | 780206 | `FundedTraderMarkets-Phase-2-6` |
-| 7 | Overnight Bias ORB | `07. Overnight Bias ORB.set` | USTEC | 0.05 | 780207 | `FundedTraderMarkets-Phase-2-7` |
+| 6 | Open Drive | `06. Open Drive.set` | US100 | 0.09 | 780206 | `FundedTraderMarkets-Phase-2-6` |
+| 7 | Overnight Bias ORB | `07. Overnight Bias ORB.set` | US100 | 0.05 | 780207 | `FundedTraderMarkets-Phase-2-7` |
 
 ### Funded
 
@@ -87,10 +87,10 @@ inputs when the login changes.
 | 1 | Gold X9 Low | `01. Gold X9 Low.set` | XAUUSD | 0.01 | 780301 | `FundedTraderMarkets-Funded-1` |
 | 2 | GotobiFix EURJPY | `02. GotobiFix EURJPY.set` | EURJPY | 0.03 | 780302 | `FundedTraderMarkets-Funded-2` |
 | 3 | GotobiFix USDJPY | `03. GotobiFix USDJPY.set` | USDJPY | 0.03 | 780303 | `FundedTraderMarkets-Funded-3` |
-| 4 | Flash ORB | `04. Flash ORB.set` | USTEC | 0.05 | 780304 | `FundedTraderMarkets-Funded-4` |
+| 4 | Flash ORB | `04. Flash ORB.set` | US100 | 0.05 | 780304 | `FundedTraderMarkets-Funded-4` |
 | 5 | Tokyo Coil | `05. Tokyo Coil.set` | USDJPY | 0.02 | 780305 | `FundedTraderMarkets-Funded-5` |
-| 6 | Open Drive | `06. Open Drive.set` | USTEC | 0.09 | 780306 | `FundedTraderMarkets-Funded-6` |
-| 7 | Overnight Bias ORB | `07. Overnight Bias ORB.set` | USTEC | 0.05 | 780307 | `FundedTraderMarkets-Funded-7` |
+| 6 | Open Drive | `06. Open Drive.set` | US100 | 0.09 | 780306 | `FundedTraderMarkets-Funded-6` |
+| 7 | Overnight Bias ORB | `07. Overnight Bias ORB.set` | US100 | 0.05 | 780307 | `FundedTraderMarkets-Funded-7` |
 
 ## 3. Verify before enabling trading
 

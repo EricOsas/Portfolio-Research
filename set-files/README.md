@@ -6,6 +6,7 @@ of each EA's inputs stay at their shipped defaults.
 
 | Firm | Account | Stages | Files |
 |---|---|---|---|
+| [Funded Trader Markets](FundedTraderMarkets-5K-2Step/README.md) | USD 5,000 2-Step Plus | Phase-1, Phase-2, Funded | MT5 `.set` |
 | [Moneta](Moneta-2Step-10K/README.md) | USD 10,000 2-Step Standard | Phase 1, Phase 2, Funded | MT5 `.set` |
 | [The5ers](The5ers-20K-Bootcamp/README.md) | USD 20,000 Bootcamp | Phase 1, Phase 2, Phase 3, Funded | MT5 `.set` |
 | [Tradeify](Tradeify-50K-Growth/README.md) | USD 50,000 Growth futures | Challenge, Funded | NinjaTrader settings |
@@ -14,7 +15,9 @@ Each stage folder also contains `manifest.csv` (EA, symbol, lots, dollar risk,
 magic number) and the firm README repeats it as a table. The5ers sizes every
 stage off that stage's own balance (0.15% per sleeve in Phase 1-3, and once
 funded with Gold X9 (Low) pinned at 0.02 lot), so the lot table changes between
-steps; Moneta runs one fixed book per stage.
+steps; Moneta and Funded Trader Markets run one fixed book per stage. On the
+Funded Trader Markets server the index sleeves trade `US100` (`US Tech 100 Index
+CFD`), not the `USTEC` label used for The5ers/Moneta.
 
 Every MT5 set pins the news guard on (`News_Impact=1` red folder, `News_Window=10`
 = 5 minutes before + 5 minutes after, `News_Block_Modification=true`,

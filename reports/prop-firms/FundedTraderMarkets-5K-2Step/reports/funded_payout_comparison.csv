@@ -1,0 +1,3 @@
+split_start,first_payout_rate,days_to_first_payout,payout_3m,payout_6m,payout_12m,share_with_any_breach,share_with_2plus_breach,mean_breaches,closure_rate
+0.7,1.0,31.0,189.27755922961828,352.5046382398045,577.5642611884748,0.9958,0.9762,6.6672,0.0008
+0.9,1.0,31.0,221.37534067760114,396.148494257011,624.8562786699647,0.9958,0.9762,6.6672,0.0008

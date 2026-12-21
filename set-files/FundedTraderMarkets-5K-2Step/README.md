@@ -19,10 +19,10 @@ Book target USD 25.00 per trade (actual USD 29.17, 117% of target).
 | 1 | Gold X9 Low | XAUUSD | 0.01 | 9.90 | 780101 |
 | 2 | GotobiFix EURJPY | EURJPY | 0.03 | 3.12 | 780102 |
 | 3 | GotobiFix USDJPY | USDJPY | 0.03 | 3.08 | 780103 |
-| 4 | Flash ORB | USTEC | 0.05 | 3.27 | 780104 |
+| 4 | Flash ORB | US100 | 0.05 | 3.27 | 780104 |
 | 5 | Tokyo Coil | USDJPY | 0.02 | 3.33 | 780105 |
-| 6 | Open Drive | USTEC | 0.09 | 3.41 | 780106 |
-| 7 | Overnight Bias ORB | USTEC | 0.05 | 3.06 | 780107 |
+| 6 | Open Drive | US100 | 0.09 | 3.41 | 780106 |
+| 7 | Overnight Bias ORB | US100 | 0.05 | 3.06 | 780107 |
 
 ## Phase-2
 
@@ -35,10 +35,10 @@ Book target USD 25.00 per trade (actual USD 29.17, 117% of target).
 | 1 | Gold X9 Low | XAUUSD | 0.01 | 9.90 | 780201 |
 | 2 | GotobiFix EURJPY | EURJPY | 0.03 | 3.12 | 780202 |
 | 3 | GotobiFix USDJPY | USDJPY | 0.03 | 3.08 | 780203 |
-| 4 | Flash ORB | USTEC | 0.05 | 3.27 | 780204 |
+| 4 | Flash ORB | US100 | 0.05 | 3.27 | 780204 |
 | 5 | Tokyo Coil | USDJPY | 0.02 | 3.33 | 780205 |
-| 6 | Open Drive | USTEC | 0.09 | 3.41 | 780206 |
-| 7 | Overnight Bias ORB | USTEC | 0.05 | 3.06 | 780207 |
+| 6 | Open Drive | US100 | 0.09 | 3.41 | 780206 |
+| 7 | Overnight Bias ORB | US100 | 0.05 | 3.06 | 780207 |
 
 ## Funded
 
@@ -51,10 +51,10 @@ Book target USD 25.00 per trade (actual USD 29.17, 117% of target).
 | 1 | Gold X9 Low | XAUUSD | 0.01 | 9.90 | 780301 |
 | 2 | GotobiFix EURJPY | EURJPY | 0.03 | 3.12 | 780302 |
 | 3 | GotobiFix USDJPY | USDJPY | 0.03 | 3.08 | 780303 |
-| 4 | Flash ORB | USTEC | 0.05 | 3.27 | 780304 |
+| 4 | Flash ORB | US100 | 0.05 | 3.27 | 780304 |
 | 5 | Tokyo Coil | USDJPY | 0.02 | 3.33 | 780305 |
-| 6 | Open Drive | USTEC | 0.09 | 3.41 | 780306 |
-| 7 | Overnight Bias ORB | USTEC | 0.05 | 3.06 | 780307 |
+| 6 | Open Drive | US100 | 0.09 | 3.41 | 780306 |
+| 7 | Overnight Bias ORB | US100 | 0.05 | 3.06 | 780307 |
 
 ## How to load a stage
 
@@ -104,5 +104,8 @@ input under the floor silently becomes 0.01 lot anyway.
 - Magic ranges: Phase-1 780101-780107, Phase-2 780201-780207, Funded 780301-780307.
   A magic outside the stage range means a stale set is still attached.
 - Chart templates must be loaded before any EA attaches: Gold `EricWhite-Orange.tpl`
-  (fallback `EricWhite-Blue.tpl`), NAS100/USTEC `EricWhite-Blue.tpl`, USDJPY/EURJPY
+  (fallback `EricWhite-Blue.tpl`), index `EricWhite-Blue.tpl`, USDJPY/EURJPY
   `EricWhite-Black.tpl`.
+- Index symbol on the Funded Trader Markets server is `US100` (`US Tech 100 Index CFD`),
+  not the `USTEC` label used for The5ers/Moneta. `ND100m` is in the symbol list but
+  serves no history (three EAs stall on `symbol is not in the Market Watch`).
