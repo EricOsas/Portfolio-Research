@@ -1675,6 +1675,13 @@ int GfRuntimeInit()
       double lvl=(double)MathMax(SymbolInfoInteger(_Symbol,SYMBOL_TRADE_STOPS_LEVEL),SymbolInfoInteger(_Symbol,SYMBOL_TRADE_FREEZE_LEVEL))*_Point;
       if(DisasterStopPips*GfPipSize()<=lvl) { Print("GF_INIT_FAIL DisasterStopPips inside broker stops/freeze level"); return INIT_PARAMETERS_INCORRECT; }
    }
+   if(!MQLInfoInteger(MQL_TESTER))
+   {
+      // Terminal start: account info is not synchronized yet, so ACCOUNT_MARGIN_MODE still reads 0
+      // (netting) even on a hedging account. Wait for real account data before refusing to run.
+      for(int wait=0; wait<240 && (!TerminalInfoInteger(TERMINAL_CONNECTED) || AccountInfoInteger(ACCOUNT_LOGIN)==0); wait++)
+         Sleep(250);
+   }
    if((ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
    { Print("GF_INIT_FAIL account is not a hedging account: GotobiFix keeps a long and a short as separate tickets and requires hedging"); return INIT_FAILED; }
    GfParseExtraHolidays();

@@ -1955,6 +1955,10 @@ bool FlashBrokerClockValid()
 bool FlashRuntimeInit()
 {
    if(MQLInfoInteger(MQL_TESTER)) return true;
+   // Terminal start: account info is not synchronized yet, so ACCOUNT_MARGIN_MODE still reads 0
+   // (netting) even on a hedging account. Wait for real account data before refusing to run.
+   for(int wait=0; wait<240 && (!TerminalInfoInteger(TERMINAL_CONNECTED) || AccountInfoInteger(ACCOUNT_LOGIN)==0); wait++)
+      Sleep(250);
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
    {Print("FLASH EA BLOCK: hedging account required for independent USTEC sleeves");return false;}
    if(Magic==0 || Management==VWAPClose || Management==CostCoveredBE || Management==ATRTrail)

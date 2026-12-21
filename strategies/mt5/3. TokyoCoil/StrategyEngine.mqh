@@ -4566,8 +4566,15 @@ int OnInit()
                   (int)EnableC3,RiskMoney,RiskPct,BrakeN,BrakeFloorR);
       return INIT_PARAMETERS_INCORRECT;
    }
-   if(!MQLInfoInteger(MQL_TESTER) && AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
-   {Print("TC_INIT_FAIL live mode requires a hedging account for strategy-owned positions");return INIT_PARAMETERS_INCORRECT;}
+   if(!MQLInfoInteger(MQL_TESTER))
+   {
+   // Terminal start: account info is not synchronized yet, so ACCOUNT_MARGIN_MODE still reads 0
+   // (netting) even on a hedging account. Wait for real account data before refusing to run.
+   for(int wait=0; wait<240 && (!TerminalInfoInteger(TERMINAL_CONNECTED) || AccountInfoInteger(ACCOUNT_LOGIN)==0); wait++)
+      Sleep(250);
+      if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
+      {Print("TC_INIT_FAIL live mode requires a hedging account for strategy-owned positions");return INIT_PARAMETERS_INCORRECT;}
+   }
     trade.SetDeviationInPoints(DeviationPts);
    trade.SetTypeFillingBySymbol(_Symbol);
     // A refused pending is a broker answer about these limits, so name them once at start.

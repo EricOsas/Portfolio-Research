@@ -75,6 +75,11 @@ GotobiFix do. Never include the same file from two places expecting two passes.
 * The shell contains **no strategy arithmetic and no order calls**. It wires events to the engine.
 * `OnInit` returns `INIT_SUCCEEDED` only after the runtime validated the symbol, the account unit
   and the clock; otherwise `INIT_FAILED` with one actionable `PrintFormat`.
+* Live account-mode gates in `OnInit`/runtime init (`ACCOUNT_MARGIN_MODE` hedging checks) must wait
+  up to 60 s (`240 x Sleep(250)`) while `!TERMINAL_CONNECTED || ACCOUNT_LOGIN==0` before refusing:
+  `ACCOUNT_MARGIN_MODE` reads 0 (netting) until the terminal authorizes, and an immediate
+  `INIT_FAILED` makes MT5 strip the EA from the chart. Genuine netting accounts still refuse after
+  the wait; the tester skips the wait, and entry-time guards do not use it.
 * Every `OrderSend`/`CTrade` return value is checked; a rejected send is a state transition, not a
   silent no-op (see the one residual warning in `5. Gotobi/GotobiFix/ExecutionRuntime.mqh:913`).
 * Inputs: grouped with `input group` in the order *identity → instrument → clock → money → risk →
@@ -293,6 +298,13 @@ One contiguous block per EA. A collision means two EAs adopt each other's positi
 | others | — | — | not yet audited; record on first migration |
 
 ## 10. Journal (facts confirmed in-session only)
+
+* **2026-12-21 — cold-start hedging guard.** `ACCOUNT_MARGIN_MODE` reads 0 (netting) until the
+  terminal authorizes, so an init-time hedging guard must wait up to 60 s (`240 x Sleep(250)`) for
+  `TERMINAL_CONNECTED` and non-zero `ACCOUNT_LOGIN` before refusing. Fixed in OBR (pass 51) and the
+  8 other init paths: TokyoCoil (`OnInit`), VaultBreak, NQPrecisionBot, OpeningShockContinuation,
+  SigmaBreakout, FlashTriggerORB, VWAPPullback (`*RuntimeInit`), GotobiFix (`GfRuntimeInit`); all 8
+  compile 0 errors / 0 warnings. RBE/OpenDrive/TuesdayTurnaround only guard at entry time.
 
 * **2026-11-21 — clock 1.2.** `CLK-CORE`/`CLK-ADAPTER` 1.2 (segmented dated schedule, open-hour
   anchor, stale-profile refusal) spliced into `5. Gotobi/GotobiFix`; `clk_verify.py` PASS, blocks

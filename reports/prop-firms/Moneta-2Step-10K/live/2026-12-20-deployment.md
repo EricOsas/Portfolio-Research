@@ -145,3 +145,15 @@ active over RDP when this was checked.
   Administrators + TrustedInstaller only (was inherited by Users and ALL APPLICATION PACKAGES). No
   `LegalNoticeCaption`/`LegalNoticeText`/`AutoLogonCount` values present. **Not yet exercised: needs one
   approved reboot to prove a hands-free logon starts all four terminals.**
+
+## 2026-12-21 05:50 — follow-up: same cold-start guard fixed in 8 other EAs
+
+- Rolled out the same init wait (`240 x Sleep(250)` while `!TERMINAL_CONNECTED || ACCOUNT_LOGIN==0`)
+  before the hedging refusal in TokyoCoil, VaultBreak, NQPrecisionBot, OpeningShockContinuation,
+  SigmaBreakout, FlashTriggerORB, VWAPPullback and GotobiFix. RBE/OpenDrive/TuesdayTurnaround
+  are entry-time guards only, not chart-strip guards.
+- All 8 recompiled `0 errors, 0 warnings` and binaries were copied over SSH to the VPS terminal
+  trees where present (Moneta D7B0: TokyoCoil and GotobiFix), hash-verified. Changed sources were
+  also synced. Terminals were not restarted; the new binaries take effect on the next restart.
+- Standard updated: `MT5_Strategy_Architecture_Standard.md` §1 + failure-mode §6;
+  `Experts/AGENTS.md` §2/§10; `strategies/mt5/AI-HANDOFF.md` pass 52.

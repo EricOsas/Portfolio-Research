@@ -1953,11 +1953,15 @@ bool OSBrokerClockValid()
 bool OSRuntimeInit()
 {
    if(MQLInfoInteger(MQL_TESTER)) return true;
+   // Terminal start: account info is not synchronized yet, so ACCOUNT_MARGIN_MODE still reads 0
+   // (netting) even on a hedging account. Wait for real account data before refusing to run.
+   for(int wait=0; wait<240 && (!TerminalInfoInteger(TERMINAL_CONNECTED) || AccountInfoInteger(ACCOUNT_LOGIN)==0); wait++)
+      Sleep(250);
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
-   {Print("VB EA BLOCK: hedging account required for independent USTEC sleeves");return false;}
+   {Print("OS EA BLOCK: hedging account required for independent USTEC sleeves");return false;}
    if(Magic==0 || Management==VWAPClose || Management==CostCoveredBE || Management==ATRTrail)
-   {Print("VB EA BLOCK: invalid model identity or unsupported management rule");return false;}
-   if(!OSBrokerClockValid()) Print("VB CLOCK_WAIT: requesting history for automatic weekly-opening clock detection");
+   {Print("OS EA BLOCK: invalid model identity or unsupported management rule");return false;}
+   if(!OSBrokerClockValid()) Print("OS CLOCK_WAIT: requesting history for automatic weekly-opening clock detection");
    runtimeAccountId=AccountInfoInteger(ACCOUNT_LOGIN);
    runtimeAccountMode=AccountInfoInteger(ACCOUNT_TRADE_MODE);
    runtimeAccountServer=AccountInfoString(ACCOUNT_SERVER);

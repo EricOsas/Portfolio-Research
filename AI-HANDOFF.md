@@ -1,3 +1,12 @@
+## 2026-12-21 — MT5 cold-start hedging guard fixed across remaining init paths (pass 52)
+
+- Fixed the remaining init-time `ACCOUNT_MARGIN_MODE` guards (8 EAs: TokyoCoil, VaultBreak,
+  NQPrecisionBot, OpeningShockContinuation, SigmaBreakout, FlashTriggerORB, VWAPPullback,
+  GotobiFix) with the 60 s `TERMINAL_CONNECTED`/`ACCOUNT_LOGIN` wait already used by Gold_X9/OBR;
+  compiled 0 errors, 0 warnings, deployed binaries to VPS terminal trees where installed.
+- Updated EA standard (`MT5_Strategy_Architecture_Standard.md` §1 + failure-mode §6) and
+  `Experts/AGENTS.md` §2/§10. Details: `strategies/mt5/AI-HANDOFF.md` pass 52.
+
 ## 2026-12-20 (later 5) — The5ers funded book switched on owner approval: Gold X9 (Low) 0.02 + OBR + GotobiFix EURJPY + Tokyo Coil
 
 - Owner approved the recommended funded book: **Gold X9 (Low) 0.02 + Overnight Bias ORB 0.49 + GotobiFix EURJPY 0.28 + Tokyo Coil 0.17** (Flash ORB dropped). Book 1R USD 107.25, first payout 97.0%, funded breach 0.14%, median 103 days, expected first payout USD 265.

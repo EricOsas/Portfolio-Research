@@ -1,3 +1,31 @@
+## Fifty-second pass - 2026-12-21: cold-start hedging guard fixed in the other 8 init paths
+
+- Same defect as pass 51 (`ACCOUNT_MARGIN_MODE` reads 0/netting until the terminal authorizes):
+  added the live-mode wait `240 x Sleep(250)` (60 s) while `!TERMINAL_CONNECTED ||
+  ACCOUNT_LOGIN==0` before the hedging refusal in the other init-time guards:
+  TokyoCoil (`3. TokyoCoil/StrategyEngine.mqh` `OnInit`), VaultBreak, NQPrecisionBot,
+  OpeningShockContinuation, SigmaBreakout, FlashTriggerORB, VWAPPullback (`*RuntimeInit` in each
+  `ExecutionRuntime.mqh`), GotobiFix (`GfRuntimeInit`). Genuinely netting accounts still refuse
+  after the wait; tester paths skip the wait. Mirrors OBR pass 51 and Gold_X9.
+- Reconciliation of pass 51's 11-EA list: RBE (`PlaceOrders`), OpenDrive (`ExecuteEntry`) and
+  TuesdayTurnaround (`TTOpenLong`) only gate entries on margin mode and never return `INIT_FAILED`
+  at chart load, so they have no chart-strip guard to change. FVG Duo and NoiseBandMomentum have no
+  init guard. Incidental: OpeningShock's copy-pasted `VB` guard log prefixes corrected to `OS`.
+- Headless compile (MetaEditor `/compile`, one EA per invocation, `Result: 0 errors, 0 warnings`):
+  TokyoCoil 20852 ms, VaultBreak 15252, NQPrecisionBot 27896, OpeningShock 27611, SigmaBreakout
+  18206, FlashTriggerORB 21762, VWAPPullback 14027, GotobiFix 11093.
+- New binaries (bytes, sha256 prefix): TokyoCoil 243424 `e5da865dc4c9`; VaultBreak 276580
+  `c02c1dd43be3`; NQ Precision Bot 305036 `591ae11d2ce1`; OpeningShock 275772 `618667ec8d51`;
+  SigmaBreakout 284264 `79d2cdb3b9f8`; FlashTriggerORB 281520 `36f62cf3f7dc`; VWAPPullback 280556
+  `1de86b0e882c`; GotobiFix 182400 `e1c9e79250c4`.
+- Deployed the 8 binaries + changed sources (plus OBR source) over SSH to the four VPS terminal
+  trees where present; Moneta D7B0 holds only TokyoCoil and GotobiFix from this set. All present
+  hashes verified against local. Live terminals were NOT restarted; binaries load on next
+  restart/reload.
+- Docs: `MT5_Strategy_Architecture_Standard.md` section 1 + new failure-mode section 6;
+  `Experts/AGENTS.md` section 2 + section 10 journal; this handoff pass 52.
+- Not run: no backtest, no tester self-check of the new waits, no live cold-start proof for the 8.
+
 ## Fifty-first pass - 2026-12-21: OBR OnInit waits for account sync before the hedging guard
 
 - Symptom (VPS, Moneta 811057 cold start): `initializing of OvernightBiasRangeBreakout (NAS100,M15)
