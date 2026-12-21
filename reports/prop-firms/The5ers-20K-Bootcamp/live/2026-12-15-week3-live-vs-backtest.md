@@ -1,6 +1,6 @@
 # Week 3 live review (partial) — The5ers Bootcamp Step 1 (B-5K, 26899008)
 
-Date: 2026-12-15. Evidence: `Documents\Portfolio\Trades\MT5\Five Percent\acc 1\week3-evidence-20261215`
+Date: 2026-12-15. Evidence: the local account evidence folder (not in this repo)
 (captured 2026-12-15 15:20:36 local, UTC+1) — main + research terminal journals
 and EA journals for 2026.12.14–12.15, `book_audit.csv`, `gvariables.dat`, chart
 profiles, parsed chart inputs, and the deployed `.ex5` hashes. Tester replay
@@ -8,7 +8,7 @@ used the isolated `/portable` MT5 copy under
 `AppData\Local\Temp\opencode\mt5-wk2-portable`.
 
 Judged **per trade** (entry minute, direction, size, exit, P&L sign), not on
-aggregates. Weekly procedure: `C:\Users\Administrator\Documents\Portfolio\Deplotments\Trades\WEEKLY-LIVE-PARITY-SOP.md`.
+aggregates. Weekly procedure: the local weekly live-parity SOP (not in this repo).
 
 ## Status
 
@@ -175,7 +175,7 @@ Live OpenDrive 12.15 detail (VPS `term_20261215.log`): deal `#456062453` sell
 ## Week 3 closeout (2026-12-16 to 2026-12-18)
 
 Captured 2026-12-19 06:04 local (07:04 server, after the Friday NY close) into
-`Documents\Portfolio\Trades\MT5\Five Percent\acc 1\week3-evidence-20261219`
+the local account evidence folder (not in this repo)
 (47 logs/charts/trades files + parsed inputs + replay reports). The earlier
 partial capture `week3-evidence-20261218` (cut-off 2026-12-18 19:35 local =
 20:35 server, main 12.18 logs not yet flushed) is retained and labelled partial.

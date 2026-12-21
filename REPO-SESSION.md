@@ -15,7 +15,7 @@ whether a change "already got pushed".
 
 | | |
 |---|---|
-| local clone | `C:\Users\Administrator\Documents\Websites\portfolio-research` |
+| local clone | `<clone dir>` (this repository) |
 | remote | `https://github.com/EricOsas/Portfolio-Research.git`, branch `main` |
 | worktrees | one. Do not clone a second copy; do not work in a `Trades\` folder |
 | what it holds | MT5/NT8 strategy sources, prop-firm sizing models, generated reports, `.set` files, trade exports |
@@ -35,7 +35,7 @@ Working rules that come from `AGENTS.md` and are not negotiable:
 The real development tree is the MetaTrader installation, not this repo:
 
 ```
-C:\Users\Administrator\AppData\Roaming\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075\MQL5\Experts
+<MT5 data dir>\MQL5\Experts
 ```
 
 `strategies/mt5` is an **exact mirror** of that folder. Never hand-copy a single
@@ -75,7 +75,7 @@ mirrors the result into **both** destinations and rebuilds the VPS zip:
 | destination | why it exists |
 |---|---|
 | `set-files/` in the repo | what GitHub and the deploy sheet read |
-| `C:/Users/Administrator/Documents/Portfolio/Set-Files` | what the terminals load from |
+| `$PROP_SET_FILES_DIR` (machine-local, not in this repo) | what the terminals load from |
 | `…/Set-Files/The5ers-20K-Bootcamp-VPS.zip` | 6 `.ex5` + the whole The5ers stage folder, for a VPS copy |
 
 It deletes only the files the generator owns (`*.set`, `manifest.csv`,
@@ -161,8 +161,7 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
 
 ## 6. Environment facts
 
-- Python 3.14.6 at `C:\Users\Administrator\AppData\Local\Programs\Python\Python314`.
-  Dependencies: `analysis/requirements.txt`.
+- Python 3.14.6 on PATH (`python --version`). Dependencies: `analysis/requirements.txt`.
 - `analysis/build_set_files.py` and the report engines take minutes and load a
   42k-row trade table (`data/`). A 600 s sandbox call will time out — run long
   jobs in the background and read the exit code.
@@ -170,8 +169,8 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
   normalises text to LF in the repo. Do not "fix" it by rewriting files.
 - The working tree is on Windows with spaces in strategy folder names. Always
   quote paths.
-- Do not touch `C:\Users\Administrator\Documents\Portfolio\Trades\**` as if it
-  were source; it is scratch for statement exports.
+- Do not touch the local `Documents/Portfolio/Trades/**` tree as if it were
+  source; it is scratch for statement exports.
 
 ## 7. What this session must NOT do
 
@@ -181,6 +180,9 @@ on the next bot run. `analysis/build_live_and_prop_reports.py` now appends every
 - Tune, re-fit, or report a statistic measured on the frozen holdout.
 - Commit a secret, a login, an `mt5_mcp_config.txt`, or a raw statement export
   with account numbers.
+- Keep the live-parity SOP, `VPS-ACCESS.md` and `vps_automation/` local. They
+  hold account IDs, host details and terminal hashes; repo docs point at them by
+  role ("the local weekly live-parity SOP"), never by absolute path.
 - Edit `strategies/mt5/1. X9` logic, or resolve a mirror conflict in the
   terminal's favour by guessing: mirror, do not merge.
 

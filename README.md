@@ -74,8 +74,8 @@ One GC contract and one NQ contract are not equal-risk exposures. MT5's USD 100 
 - [Funded Trader Markets $5,000 2-Step Plus](reports/prop-firms/FundedTraderMarkets-5K-2Step/README.md)
 
 Pre-configured EA presets for each firm and stage, ready to load:
-[set-files](set-files/README.md) (the working copy for the trading machine lives in
-`Documents/Portfolio/Set-Files`).
+[set-files](set-files/README.md) (the working copy for a trading machine is written with
+`analysis/sync_set_files.py --out <dir>` or `PROP_SET_FILES_DIR`).
 
 The prop simulations use 5,000 Monte Carlo paths for every one-to-four-sleeve combination across the full firm-specific risk ladders, with five-day blocks aligned to complete Monday-Friday weeks and a 252-trading-day horizon. Primary books are selected on training-only scores; validation-best rows are diagnostic only. Near-floor recovery separately screens positive-training single sleeves and pairs. Tradeify evaluation pass rates require weekly activity and position-limit compliance. Microscalping is an additional funded payout-eligibility check. The5ers Bootcamp uses a USD 10–$100 total book-risk ladder across a 3-step evaluation ($5k/$10k/$15k, 6% target and 5% static max loss per step) and a $20k funded account (4% static max loss, 3% daily pause, 50% split, 14-day payout cycle). Moneta uses a USD 12.50–100 ladder across a $10k 2-Step Standard (Phase 1 +5%, Phase 2 +10%, 4% daily and 8% static max loss, three profitable 0.5% days per phase and payout cycle, 88% split, 14-day cycle) and is also re-sized in whole 0.01 lots. Tradeify uses $100–$750 requested total book risk, whole-micro sizing, at least one micro per active sleeve, and a four-mini concurrent exposure cap. Actual risk can exceed the requested amount because of the minimum micro size. Funded Trader Markets is a USD 5,000 2-Step Plus (Phase 1 +8%, Phase 2 +5%, 4% daily and 10% static max loss, 3/5 profitable days, 70/30 split, on-demand payouts) evaluated for a 7-sleeve book at a USD 25.00 book 1R target (0.583% of $5,000) with the Shield Risk Protocol; the 90% add-on was declined.
 

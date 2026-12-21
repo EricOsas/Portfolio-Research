@@ -43,8 +43,8 @@ also writes `cadence_plan.csv`: a sweep of the per-sleeve percentage against tim
 so the recommended plan is chosen on payout cadence and breach probability together rather than on
 a single fixed risk.
 `build_set_files.py` turns those allocations into plug-and-play MT5 `.set` files and
-commits a copy under `set-files/` (the working copy for the live machine is written to
-`Documents/Portfolio/Set-Files`).
+commits a copy under `set-files/` (the working copy for a live machine goes to the directory named by
+`PROP_SET_FILES_DIR` or `--out`, not to a hard-coded path).
 
 ## Scope controls
 

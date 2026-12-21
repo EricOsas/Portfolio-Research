@@ -6,7 +6,8 @@ files, so a stage is loaded by attaching the EA to its chart and loading one
 file. Sizing is written in whole lots, because the minimum-lot analysis showed
 that percent/cash inputs do not survive the 0.01-lot floor.
 
-Output (default: ``C:/Users/Administrator/Documents/Portfolio/Set-Files``)::
+Output (default: ``<repo>/set-files``; pass a directory as the first argument to
+write elsewhere)::
 
     <firm>/<stage>/NN. <EA>.set
     <firm>/<stage>/manifest.csv
@@ -30,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_the5ers_sizing as T5  # noqa: E402
 import build_live_and_prop_reports as engine  # noqa: E402
 
-DEFAULT_OUT = Path(r"C:/Users/Administrator/Documents/Portfolio/Set-Files")
+DEFAULT_OUT = Path(__file__).resolve().parent.parent / "set-files"
 
 # The exports behind the sizing were produced with the EAs' news guard inert (NewsGuardIsTester()
 # returns true in the tester, which has no calendar feed). Every prop firm here, however, bans

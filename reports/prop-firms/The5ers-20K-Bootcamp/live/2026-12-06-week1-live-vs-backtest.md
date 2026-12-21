@@ -3,7 +3,7 @@
 Date: 2026-12-06. Evidence: `Week1.xlsx` trade history (account 26899008,
 2026.11.30–12.04), MT5 6380 Strategy Tester on this machine with the same
 Phase-1 `.set` files the live host loaded, and the VPS log bundle supplied at
-`Documents/Portfolio/Trades/MT5/Five Percent/acc 1/Logs`.
+the local account evidence folder (not in this repo).
 
 Judged **per trade** (entry time and direction), not on aggregates.
 
@@ -97,7 +97,7 @@ only thing that separates those two, and it was not in the supplied bundle.
 
 ## What the supplied log bundle is not
 
-`Documents/Portfolio/Trades/MT5/Five Percent/acc 1/Logs` (2026.11.17–12.06,
+the local account evidence folder (not in this repo) (2026.11.17–12.06,
 16 files) contains **no FivePercent session at all**. Every authorization in it
 is `Exness-MT5Real21` (login 161809005) or `MonetaFunded-Live` (login 803945);
 the strings `FivePercent`, `The5ers`, `Phase-1` and both 5ers logins occur zero

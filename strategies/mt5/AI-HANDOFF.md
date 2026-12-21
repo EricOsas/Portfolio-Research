@@ -134,7 +134,7 @@
 
 ## Forty-eighth pass - 2026-12-20: redundant clock rows dropped; v1 backups and stale doc copy removed
 
-- Deleted `C:\Users\Administrator\AppData\Local\Temp\opencode\panel_v1_backup\` (whole dir).
+- Deleted `<TEMP>\opencode\panel_v1_backup\` (whole dir).
 - Deleted stale `1. X9\docs\ChartVisuals.mqh` (904-line doc copy, not compiled, PK-16 WARN source).
   `1. X9\docs\README.md` references only `../ChartVisuals.mqh`.
 - Redundant-clock filter added to all 14 EA `ChartVisuals.mqh` with KV rows (not X9: it has no
@@ -169,7 +169,7 @@
   `1. X9\docs\ChartVisuals.mqh` doc copy, not a compiled EA file).
 - `PANEL_STANDARD.md` section 9 compliance table updated: all 15 EAs on v2.
 - V1 backups (all 15 `ChartVisuals.mqh` + edited engines/mq5) in
-  `C:\Users\Administrator\AppData\Local\Temp\opencode\panel_v1_backup\`.
+  `<TEMP>\opencode\panel_v1_backup\`.
 - Not run / unverified: no backtest, live deployment, trades, or screenshot audit; visual pixel audit still
   blocked (MT5 MCP 401, `MetaTrader5` IPC -10003, `agent-desktop screenshot` timeout).
 - `portfolio-research`: `analysis/sync_experts.py` mirrored terminal Experts -> `strategies/mt5` (212 files, in sync);

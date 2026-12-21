@@ -1,9 +1,9 @@
-"""Regenerate the prop-firm ``.set`` files and publish them to both destinations.
+"""Regenerate the prop-firm ``.set`` files and publish them to every destination.
 
-``build_set_files.py`` writes one output directory. Two copies must stay
-identical: the repo copy (``set-files/``) and the folder the terminals load from
-(``C:/Users/Administrator/Documents/Portfolio/Set-Files``). Doing that by hand is
-how the two drifted before.
+``build_set_files.py`` writes one output directory. The repo copy
+(``set-files/``) is always written; a machine-local folder the terminals load
+from is added when ``PROP_SET_FILES_DIR`` is set in the environment or ``--out
+DIR`` is passed. Doing that by hand is how the copies drifted before.
 
 Usage::
 
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -28,10 +29,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 GENERATOR = HERE / "build_set_files.py"
-DESTINATIONS = [
-    REPO / "set-files",
-    Path(r"C:/Users/Administrator/Documents/Portfolio/Set-Files"),
-]
+DESTINATIONS = [REPO / "set-files"]
+if os.environ.get("PROP_SET_FILES_DIR"):
+    DESTINATIONS.append(Path(os.environ["PROP_SET_FILES_DIR"]))
 # Only files the generator owns may be deleted from a destination. A hand-built
 # deploy zip or a note sitting in the same folder must survive a sync.
 GENERATED_NAMES = {"manifest.csv", "README.md", "DEPLOY-VPS.md"}
