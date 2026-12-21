@@ -1,3 +1,22 @@
+## 2026-12-21 (23:40) — structural sizing guard: spec-derived contract multiplier + worst-trade ceiling
+
+- `analysis/build_set_files.py`: removed the hand-typed `ftm_unit_scale` dict. The multiplier now comes
+  from `reports/prop-firms/<firm>/reports/symbol_specs.json` via `firm_specs()` / `spec_scale()`
+  (deployed `contract` / `ledger_contract`), and `build_firm()` refuses to build when the deployed
+  symbol has no spec (`SystemExit`, not an assumed 1x).
+- New `check_sleeve_risk()`: per stage, worst measured losing trade per sleeve (`native_pnl/quantity`,
+  ledger) × spec scale × deployed lots must stay under the firm's daily limit from
+  `account_rules.json` (`daily_loss_usd` / `funded_daily_pause_usd`); single sleeve and book sum both
+  checked, `SystemExit` on breach. The 2026-12-21 0.09-lot FTM book fails it (Flash ORB USD 478.69 vs
+  USD 200); the fixed 0.01-lot book passes.
+- Captured specs (verified this session, from live journals): FTM `US100 contract=20`, minlot 0.01;
+  Moneta `USTEC contract=1`, minlot 0.10; The5ers `USTEC contract=1`. XAUUSD/EURJPY/USDJPY entries are
+  marked `verified: false` (assumed standard contracts, no `*_SPEC` line captured yet).
+- Evidence this session: `py_compile` exit 0; generator rc 0 into a temp dir; output byte-identical to
+  `set-files/` (15 dirs, 0 diffs); `sync_set_files.py --check` = 72 files in sync;
+  `analysis/test_set_file_guard.py` prints `test_set_file_guard OK`.
+- Temp dirs `setchk_*` removed. VPS untouched (still awaiting owner approval for the FTM set copy).
+
 ## 2026-12-21 (23:05) — FTM 386370 closed; terminal removed from the VPS automation
 
 - Account **386370 is dead** — daily drawdown breached by the one over-sized US100 trade. Owner

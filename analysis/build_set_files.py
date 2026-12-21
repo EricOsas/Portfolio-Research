@@ -215,13 +215,83 @@ def write_set(path, header, payload):
     path.write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
 
 
-def unit_for(trades, strategy, unit_scale=None):
-    """1R per lot, corrected for the deployed symbol's contract size.
+SPEC_DIR = Path(__file__).resolve().parent.parent / "reports" / "prop-firms"
 
-    The ledger is MT5 USTEC (contract 1, tickvalue 0.01 = USD 1 per index point per lot).
-    A broker that serves the same index at contract 20 moves USD 20 per point, so the same
-    lot is 20x the risk: the unit has to be scaled or every lot in the table is wrong.
+
+def firm_specs(firm):
+    """Deployed broker specs for the firm (``reports/prop-firms/<firm>/reports/symbol_specs.json``).
+
+    The ledger's ``risk_unit`` is USD per lot on the ledger instrument's contract. A broker that
+    serves the same symbol at another contract (US100 contract 20 vs ledger USTEC contract 1) moves
+    20x the cash per point for the same lot, so the multiplier is read from the captured spec and
+    never typed by hand. 2026-12-21: a hand-assumed 1x put 0.09 US100 lots on a USD 5,000 account
+    and lost USD 253.98 in one trade, breach.
     """
+    path = SPEC_DIR / firm / "reports" / "symbol_specs.json"
+    if not path.exists():
+        raise SystemExit(f"{firm}: missing {path} - capture the live symbol spec before sizing")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def spec_scale(spec, firm, symbol):
+    if symbol not in spec:
+        raise SystemExit(f"{firm}: no symbol spec for {symbol!r} - add it to symbol_specs.json")
+    s = spec[symbol]
+    base = float(s.get("ledger_contract") or 0.0)
+    deployed = float(s.get("contract") or 0.0)
+    if base <= 0 or deployed <= 0:
+        raise SystemExit(f"{firm}/{symbol}: bad contract in symbol_specs.json (contract={deployed}, ledger_contract={base})")
+    return deployed / base
+
+
+def risk_ceiling(firm):
+    """The hard per-day loss limit from account_rules.json (USD), the ceiling one trade may not cross."""
+    path = SPEC_DIR / firm / "reports" / "account_rules.json"
+    if not path.exists():
+        return None
+    rules = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("daily_loss_usd", "funded_daily_pause_usd", "evaluation_daily_loss_limit_usd",
+                "funded_daily_loss_limit_usd"):
+        if rules.get(key):
+            return float(rules[key])
+    return None
+
+
+def worst_loss_per_lot(trades, strategy):
+    """Worst measured losing trade for the strategy, USD per 1.0 lot (ledger contract)."""
+    t = trades[trades["strategy"] == strategy]
+    per_lot = t["native_pnl"] / t["quantity"].abs()
+    return float(per_lot.min())
+
+
+def check_sleeve_risk(firm, stage, lots, unit_scale, trades):
+    """Refuse to write a set whose worst measured trades at the deployed size can breach the daily limit.
+
+    The check is on the ledger's own worst losing trade per sleeve, scaled to the deployed contract;
+    a book whose sleeves' worst days sum past the daily loss limit is an over-sized book whatever
+    the sizing path thought. 2026-12-21: the 0.09-lot FTM book summed to USD 400+ against a USD 200
+    daily limit and lost USD 253.98 in one trade before anyone saw it.
+    """
+    ceiling = risk_ceiling(firm)
+    if ceiling is None:
+        return
+    worst_usd = {}
+    for ea, lots_i in lots.items():
+        worst_usd[ea] = -worst_loss_per_lot(trades, ea) * float(unit_scale.get(ea, 1.0)) * lots_i
+    over = {ea: v for ea, v in worst_usd.items() if v > ceiling}
+    if over:
+        raise SystemExit(
+            f"{firm} {stage}: single sleeve worst measured trade over the USD {ceiling:.0f} daily limit: "
+            + ", ".join(f"{ea} USD {v:.2f} at {lots[ea]:.2f} lots" for ea, v in over.items()))
+    book = sum(worst_usd.values())
+    if book > ceiling:
+        raise SystemExit(
+            f"{firm} {stage}: worst measured trade per sleeve sums to USD {book:.2f}, over the "
+            f"USD {ceiling:.0f} daily limit (" + ", ".join(f"{ea} {v:.2f}" for ea, v in worst_usd.items()) + ")")
+
+
+def unit_for(trades, strategy, unit_scale=None):
+    """1R per lot, corrected for the deployed symbol's contract size (see ``spec_scale``)."""
     unit = float(trades.loc[trades["strategy"] == strategy, "risk_unit"].iloc[0])
     return unit * float((unit_scale or {}).get(strategy, 1.0))
 
@@ -254,10 +324,15 @@ def symbol_for(trades, strategy):
 def build_firm(out, firm, stages, trades, base_magic, firm_title, notes, symbol_map=None,
                unit_scale=None):
     sym_label = symbol_map or {}
+    broker = firm_specs(firm)
+    # The multiplier comes from the captured broker spec, per strategy's deployed symbol.
+    unit_scale = {ea: spec_scale(broker, firm, sym_label.get(ea) or symbol_for(trades, ea))
+                  for spec in stages.values() for ea in spec[0]}
     phase_rows = []
     for phase_no, (stage, spec) in enumerate(stages.items(), start=1):
         book, target = spec[0], spec[1]
         lots, risk = stage_alloc(trades, spec, unit_scale)
+        check_sleeve_risk(firm, stage, lots, unit_scale, trades)
         folder = out / firm / stage
         folder.mkdir(parents=True, exist_ok=True)
         for stale in folder.glob("*.set"):
@@ -568,11 +643,9 @@ def main():
     # reports/book_recommendations.md, addon_comparison.csv row "7-strategy" target 25).
     ftm_book = [T5.GOLD_X9, "GotobiFix EURJPY", "GotobiFix USDJPY", "Flash ORB",
                 "Tokyo Coil", "Open Drive", "Overnight Bias ORB"]
-    # The ledger's index unit is MT5 USTEC at contract 1 (USD 1 per index point per lot).
-    # Funded Trader Markets serves US100 at contract 20 (tickvalue 0.20 = USD 20 per point), so
-    # the same lot carries 20x the risk. 2026-12-21: Open Drive 0.09 lots with a 137.5-point
-    # stop lost USD 247.6 on the USD 5,000 account - 4.95% in one trade, breach.
-    ftm_unit_scale = {"Flash ORB": 20.0, "Open Drive": 20.0, "Overnight Bias ORB": 20.0}
+    # US100 on this broker is contract 20 (USD 20/point/lot) against a ledger USTEC contract 1;
+    # the multiplier is derived from reports/prop-firms/<firm>/reports/symbol_specs.json and the
+    # worst-trade ceiling check refuses a stage that can breach the USD 200 daily limit.
     ftm_note = ("USD 5,000 account, seven-sleeve book sized at a USD 25.00 book 1R target "
                 "(index sleeves on the 0.01-lot floor, Gold X9 (Low) on USD 9.90 1R). "
                 "Same book and lots in Phase 1, Phase 2 and Funded.")
@@ -619,8 +692,7 @@ def main():
                    "  not the `USTEC` label used for The5ers/Moneta. `ND100m` is in the symbol list but",
                    "  serves no history (three EAs stall on `symbol is not in the Market Watch`).",
                ],
-               symbol_map={ea: "US100" for ea in ("Flash ORB", "Open Drive", "Overnight Bias ORB")},
-               unit_scale=ftm_unit_scale)
+               symbol_map={ea: "US100" for ea in ("Flash ORB", "Open Drive", "Overnight Bias ORB")})
 
     tradeify = out / "Tradeify-50K-Growth"
     tradeify.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,37 @@
+{
+  "_about": "Deployed broker symbol specs. unit_scale = contract / ledger_contract, the only thing that turns a ledger 1R into what the terminal actually carries. Never type the multiplier by hand. Fill from the EA's own *_SPEC journal line (or the broker symbol dialog) on first attach.",
+  "USTEC": {
+    "contract": 1.0,
+    "tick_size": 0.01,
+    "tick_value": 0.01,
+    "min_lot": 0.01,
+    "ledger_symbol": "USTEC",
+    "ledger_contract": 1.0,
+    "verified": true,
+    "evidence": "journal 2026-12-21: USTEC contract=1.000000"
+  },
+  "XAUUSD": {
+    "contract": 100.0,
+    "min_lot": 0.01,
+    "ledger_symbol": "XAUUSD",
+    "ledger_contract": 100.0,
+    "verified": false,
+    "evidence": "assumed standard MT5 contract; no *_SPEC line captured for this symbol yet"
+  },
+  "EURJPY": {
+    "contract": 100000.0,
+    "min_lot": 0.01,
+    "ledger_symbol": "EURJPY",
+    "ledger_contract": 100000.0,
+    "verified": false,
+    "evidence": "assumed standard MT5 contract; no *_SPEC line captured for this symbol yet"
+  },
+  "USDJPY": {
+    "contract": 100000.0,
+    "min_lot": 0.01,
+    "ledger_symbol": "USDJPY",
+    "ledger_contract": 100000.0,
+    "verified": false,
+    "evidence": "assumed standard MT5 contract; no *_SPEC line captured for this symbol yet"
+  }
+}
