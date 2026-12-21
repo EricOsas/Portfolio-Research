@@ -1,3 +1,45 @@
+## Fifty-third pass - 2026-12-21: cold-start proof on the VPS; data root moved to install-root portable mode
+
+- **Data root changed after the 05:30 boot** (not an EA change): from 05:32 the four terminals
+  wrote to their install roots (`C:\Program Files\{Five Percent Online MetaTrader 5,MetaTrader 5,
+  Moneta Funded MT5 Terminal,Funded Trader Markets MT5 Terminal}`) instead of the AppData
+  `Terminal\{10CE,D0E8,D7B0,F4CA}` dirs. The other interface (DeepAI) moved the AppData
+  `MQL5`/`Config`/`Profiles` trees into the install roots (`07:0x`) and redeployed
+  `start-terminals.ps1` with `/config:` for all four (`5ers_26899008.ini`, `5ers_26899211.ini`,
+  `moneta_start.ini`, `ftm-login.ini`). Verified this session: install-root `MQL5\Experts` hold
+  the pass-52 binaries (TokyoCoil 243424 `e5da865dc4c9`, FlashTriggerORB 281520 `36f62cf3f7dc`,
+  GotobiFix 182400 `e1c9e79250c4`, OBR 300790 `a1c6c6c55f55`, ...); AppData dirs frozen at
+  05:30:11; charts in install roots carry the `<expert>` blocks (`chart01..08.chr` for 10CE).
+- **Cold-start proof (new binaries, install-root trees)**:
+  - Moneta 811057: start 07:02:40, Gold_X9 + OBR loaded 07:02:54, authorized 07:02:58.366,
+    hedging mode 07:02:59.185, Gold_X9 `[INIT]` 07:03:02.275, `Overnight Bias Range Breakout
+    ready | new trades=enabled | Lots 0.4000` 07:03:42.478; 0 EA BLOCK on this start.
+  - FivePercent 26899211 (D0E8): start 07:11:34, `authorized on FivePercentOnline-Real` 07:13:37.769
+    (demo hedging), `GF_INIT ... hedging` 07:13:42.371, `TC_INIT_CHECK ... connected=1`
+    07:13:43.796 + `TC_BRAKE_RESTORED`, Gold_X9 `[INIT]` 07:13:46.084, OBR ready `Lots 0.1200`
+    07:13:48.481; 0 EA BLOCK / INIT_FAIL after 07:12.
+  - FTM 386370 (F4CA): start 07:12:19, `trading has been enabled - hedging mode` 07:13:09.878,
+    `GF_INIT ... hedging` (EURJPY 07:13:11.885, USDJPY 07:13:11.887), `TC_INIT_CHECK` 07:13:11.788,
+    `Flash Trigger ORB ready ... Lots 0.0500` 07:13:13.778, OBR ready `Lots 0.0500` 07:13:13.384,
+    Gold_X9 `[INIT]` 07:13:13.585; 0 EA BLOCK / INIT_FAIL.
+  - FivePercent 26899008 (10CE): **not authorized** - the 26899008 credential is not available.
+    Earlier `5ers_26899008.ini` carrying the 26899211 password gave
+    `'26899008': authorization on FivePercentOnline-Real failed (Invalid account)` 07:12:43; with
+    the Password line removed the terminal never attempts authorization. The new guards waited
+    then refused as designed: `X9_INIT_FAIL ... mode=0` 07:26:35.470, `FLASH EA BLOCK` 07:27:27.175,
+    `OBR EA BLOCK` 07:27:27.472, `TC_INIT_FAIL` 07:27:28.073, `GF_INIT_FAIL` EURJPY/USDJPY
+    07:27:28.671 / 07:27:29.870 - i.e. ~60-80 s wait per guarded EA instead of the old instant
+    refusal. The WMI stop subscription relaunches the terminal on every exit, so it cycles
+    (pid 944 started 07:29:25, blocked again 07:31:55) until credentials are fixed. 10CE chart
+    files still carry the `<expert>` blocks (written 07:29:24).
+- Blocker: owner must supply the FivePercent 26899008 password -> set `Password=` in
+  `C:\ProgramData\mt5-automation\5ers_26899008.ini` (and `5ers_26899211.ini` if desired) so the
+  terminal authorizes at start; then one restart to confirm the 10CE book arms.
+- Residual ceiling (unchanged from pass 51/52): the guard waits max 60 s per guarded EA, and MT5
+  runs expert inits sequentially, so a terminal whose account sync takes longer than 60 s from the
+  first guarded `OnInit` still refuses that EA. Upgrade path if observed: a shared gate or longer
+  wait. Not changed here.
+
 ## Fifty-second pass - 2026-12-21: cold-start hedging guard fixed in the other 8 init paths
 
 - Same defect as pass 51 (`ACCOUNT_MARGIN_MODE` reads 0/netting until the terminal authorizes):

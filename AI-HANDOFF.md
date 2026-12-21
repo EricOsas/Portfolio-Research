@@ -1,3 +1,18 @@
+## 2026-12-21 — cold-start proof on VPS; data root moved to install-root portable mode (pass 53)
+
+- Terminals now use their install-root (portable) data dirs (`C:\Program Files\...`) after the
+  AppData trees were synced there by the other interface; `start-terminals.ps1` passes `/config:`
+  for all four. Pass-52 binaries verified in each install root.
+- Cold-start proof (VPS journals): Moneta 811057 authorized 07:02:58.366 hedging, Gold_X9 `[INIT]`
+  07:03:02, OBR ready `Lots 0.4000` 07:03:42, 0 EA BLOCK; FivePercent 26899211 authorized
+  07:13:37.769 hedging, `GF_INIT`, `TC_INIT_CHECK connected=1`, OBR ready `Lots 0.1200` 07:13:48,
+  0 EA BLOCK; FTM 386370 hedging 07:13:09.878, `GF_INIT` x2, `TC_INIT_CHECK`, FlashTriggerORB
+  and OBR ready `Lots 0.0500`, 0 EA BLOCK.
+- Blocked: FivePercent 26899008 never authorizes (no valid credential; 26899211's password fails
+  `Invalid account`); guards wait ~60 s then refuse as designed. Owner must supply the 26899008
+  password for `C:\ProgramData\mt5-automation\5ers_26899008.ini`, then restart 10CE. Details:
+  `strategies/mt5/AI-HANDOFF.md` pass 53.
+
 ## 2026-12-21 — MT5 cold-start hedging guard fixed across remaining init paths (pass 52)
 
 - Fixed the remaining init-time `ACCOUNT_MARGIN_MODE` guards (8 EAs: TokyoCoil, VaultBreak,

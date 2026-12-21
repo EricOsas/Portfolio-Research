@@ -9,7 +9,7 @@ dir, no shared tree with the The5ers terminals (The5ers terminals untouched).
 |---|---|
 | Host | VPS `77.90.8.38` (Windows Server 2019, session 2 desktop) |
 | Terminal | `C:\Program Files\Moneta Funded MT5 Terminal\terminal64.exe` (5.0.0.6416) |
-| Data dir | `%APPDATA%\MetaQuotes\Terminal\D7B0A7F88821776AF623EF69F4F30686` |
+| Data dir | `%APPDATA%\MetaQuotes\Terminal\D7B0A7F88821776AF623EF69F4F30686` (until 2026-12-21 05:30; from then the install-root portable tree, see the 07:35 note below) |
 | Account | **811057** on `MonetaFunded-Live` (hedging, 184 symbols, $10,000 Phase I) |
 | Profile | `Default` — 2 charts, 2 EAs, inputs baked into the `.chr` files |
 | News feed | `https://nfs.faireconomy.media/` allowlist copied from 10CE `common.ini` (WebRequest=1) |
@@ -157,3 +157,29 @@ active over RDP when this was checked.
   also synced. Terminals were not restarted; the new binaries take effect on the next restart.
 - Standard updated: `MT5_Strategy_Architecture_Standard.md` §1 + failure-mode §6;
   `Experts/AGENTS.md` §2/§10; `strategies/mt5/AI-HANDOFF.md` pass 52.
+
+## 2026-12-21 07:35 — data root moved to install-root portable mode; cold-start proof on 3 of 4 terminals
+
+- Since the 05:30 boot the four terminals use their install-root data dirs
+  (`C:\Program Files\{Five Percent Online MetaTrader 5,MetaTrader 5,Moneta Funded MT5 Terminal,
+  Funded Trader Markets MT5 Terminal}`); the AppData trees are frozen at 05:30:11. The other
+  interface moved the AppData `MQL5`/`Config`/`Profiles` trees into the install roots and
+  `start-terminals.ps1` now passes `/config:` for all four. Install-root `MQL5\Experts` hold the
+  pass-52 binaries (TokyoCoil `e5da865dc4c9`, FlashTriggerORB `36f62cf3f7dc`, GotobiFix
+  `e1c9e79250c4`, OBR `a1c6c6c55f55`).
+- Cold-start proof: Moneta 811057 authorized 07:02:58.366 -> hedging 07:02:59.185 -> Gold_X9
+  `[INIT]` 07:03:02.275 -> `Overnight Bias Range Breakout ready | new trades=enabled | Lots 0.4000`
+  07:03:42.478, 0 `EA BLOCK`. FivePercent 26899211 authorized 07:13:37.769 (demo hedging) ->
+  `GF_INIT ... hedging` 07:13:42.371 -> `TC_INIT_CHECK ... connected=1` 07:13:43.796 -> OBR ready
+  `Lots 0.1200` 07:13:48.481, 0 `EA BLOCK`/`INIT_FAIL`. FTM 386370 hedging 07:13:09.878 ->
+  `GF_INIT` EURJPY/USDJPY 07:13:11.885/887 -> `TC_INIT_CHECK` 07:13:11.788 -> FlashTriggerORB
+  ready 07:13:13.778 + OBR ready 07:13:13.384, 0 `EA BLOCK`.
+- Blocked: FivePercent 26899008 never authorizes. `5ers_26899008.ini` with the 26899211 password
+  gave `'26899008': authorization on FivePercentOnline-Real failed (Invalid account)` at
+  07:12:43; without a password the terminal stays unauthenticated, guards wait ~60 s then refuse
+  (`X9_INIT_FAIL` 07:26:35.470, `FLASH EA BLOCK` 07:27:27.175, `OBR EA BLOCK` 07:27:27.472,
+  `TC_INIT_FAIL` 07:27:28.073, `GF_INIT_FAIL` 07:27:28.671/29.870). WMI relaunch makes it cycle
+  (pid 944 07:29:25 -> blocked 07:31:55). Needs the owner's 26899008 password in
+  `C:\ProgramData\mt5-automation\5ers_26899008.ini`, then one restart of 10CE.
+- Residual ceiling: guard waits max 60 s per guarded EA and MT5 initializes experts
+  sequentially, so a longer account sync could still refuse an EA.
