@@ -2,7 +2,7 @@ stage,file,ea,source,symbol,lots,risk_usd,magic,trade_comment
 Phase-1,Phase-1/01. Gold X9 Low.set,Gold X9 (Low),strategies/mt5/1. X9/Gold_X9,XAUUSD,0.01,9.90,780101,FundedTraderMarkets-Phase-1-1
 Phase-1,Phase-1/02. GotobiFix EURJPY.set,GotobiFix EURJPY,strategies/mt5/5. GotobiFix/GotobiFix,EURJPY,0.03,3.12,780102,FundedTraderMarkets-Phase-1-2
 Phase-1,Phase-1/03. GotobiFix USDJPY.set,GotobiFix USDJPY,strategies/mt5/5. GotobiFix/GotobiFix,USDJPY,0.03,3.08,780103,FundedTraderMarkets-Phase-1-3
-Phase-1,Phase-1/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,US100,0.05,3.27,780104,FundedTraderMarkets-Phase-1-4
+Phase-1,Phase-1/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,US100,0.01,13.07,780104,FundedTraderMarkets-Phase-1-4
 Phase-1,Phase-1/05. Tokyo Coil.set,Tokyo Coil,strategies/mt5/3. TokyoCoil/TokyoCoil,USDJPY,0.02,3.33,780105,FundedTraderMarkets-Phase-1-5
-Phase-1,Phase-1/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,US100,0.09,3.41,780106,FundedTraderMarkets-Phase-1-6
-Phase-1,Phase-1/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,US100,0.05,3.06,780107,FundedTraderMarkets-Phase-1-7
+Phase-1,Phase-1/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,US100,0.01,7.59,780106,FundedTraderMarkets-Phase-1-6
+Phase-1,Phase-1/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,US100,0.01,12.23,780107,FundedTraderMarkets-Phase-1-7

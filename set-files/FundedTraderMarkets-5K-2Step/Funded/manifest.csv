@@ -2,7 +2,7 @@ stage,file,ea,source,symbol,lots,risk_usd,magic,trade_comment
 Funded,Funded/01. Gold X9 Low.set,Gold X9 (Low),strategies/mt5/1. X9/Gold_X9,XAUUSD,0.01,9.90,780301,FundedTraderMarkets-Funded-1
 Funded,Funded/02. GotobiFix EURJPY.set,GotobiFix EURJPY,strategies/mt5/5. GotobiFix/GotobiFix,EURJPY,0.03,3.12,780302,FundedTraderMarkets-Funded-2
 Funded,Funded/03. GotobiFix USDJPY.set,GotobiFix USDJPY,strategies/mt5/5. GotobiFix/GotobiFix,USDJPY,0.03,3.08,780303,FundedTraderMarkets-Funded-3
-Funded,Funded/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,US100,0.05,3.27,780304,FundedTraderMarkets-Funded-4
+Funded,Funded/04. Flash ORB.set,Flash ORB,strategies/mt5/4. Index Book/7. FlashTriggerORB/FlashTriggerORB,US100,0.01,13.07,780304,FundedTraderMarkets-Funded-4
 Funded,Funded/05. Tokyo Coil.set,Tokyo Coil,strategies/mt5/3. TokyoCoil/TokyoCoil,USDJPY,0.02,3.33,780305,FundedTraderMarkets-Funded-5
-Funded,Funded/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,US100,0.09,3.41,780306,FundedTraderMarkets-Funded-6
-Funded,Funded/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,US100,0.05,3.06,780307,FundedTraderMarkets-Funded-7
+Funded,Funded/06. Open Drive.set,Open Drive,strategies/mt5/4. Index Book/3. OpenDrive/OpenDrive,US100,0.01,7.59,780306,FundedTraderMarkets-Funded-6
+Funded,Funded/07. Overnight Bias ORB.set,Overnight Bias ORB,strategies/mt5/4. Index Book/2. OvernightBiasRangeBreakout/OvernightBiasRangeBreakout,US100,0.01,12.23,780307,FundedTraderMarkets-Funded-7

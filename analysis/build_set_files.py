@@ -215,19 +215,29 @@ def write_set(path, header, payload):
     path.write_text("\n".join(body) + "\n", encoding="utf-8", newline="\n")
 
 
-def alloc(trades, book, target):
-    unit = {s: float(trades.loc[trades["strategy"] == s, "risk_unit"].iloc[0]) for s in book}
+def unit_for(trades, strategy, unit_scale=None):
+    """1R per lot, corrected for the deployed symbol's contract size.
+
+    The ledger is MT5 USTEC (contract 1, tickvalue 0.01 = USD 1 per index point per lot).
+    A broker that serves the same index at contract 20 moves USD 20 per point, so the same
+    lot is 20x the risk: the unit has to be scaled or every lot in the table is wrong.
+    """
+    unit = float(trades.loc[trades["strategy"] == strategy, "risk_unit"].iloc[0])
+    return unit * float((unit_scale or {}).get(strategy, 1.0))
+
+
+def alloc(trades, book, target, unit_scale=None):
+    unit = {s: unit_for(trades, s, unit_scale) for s in book}
     per = target / len(book)
     lots = {s: max(0.01, math.floor(per / unit[s] * 100.0 + 1e-9) / 100.0) for s in book}
     return lots, {s: lots[s] * unit[s] for s in book}
 
 
-def stage_alloc(trades, spec):
+def stage_alloc(trades, spec, unit_scale=None):
     """alloc() plus the optional explicit lots in spec[3] (fixed lots for a stage)."""
-    lots, risk = alloc(trades, spec[0], spec[1])
+    lots, risk = alloc(trades, spec[0], spec[1], unit_scale)
     if len(spec) > 3 and spec[3]:
-        unit = {s: float(trades.loc[trades["strategy"] == s, "risk_unit"].iloc[0])
-                for s in spec[3]}
+        unit = {s: unit_for(trades, s, unit_scale) for s in spec[3]}
         for s, l in spec[3].items():
             lots[s] = l
             risk[s] = l * unit[s]
@@ -241,12 +251,13 @@ def symbol_for(trades, strategy):
     return symbols.mode().iloc[0] if len(symbols) else ""
 
 
-def build_firm(out, firm, stages, trades, base_magic, firm_title, notes, symbol_map=None):
+def build_firm(out, firm, stages, trades, base_magic, firm_title, notes, symbol_map=None,
+               unit_scale=None):
     sym_label = symbol_map or {}
     phase_rows = []
     for phase_no, (stage, spec) in enumerate(stages.items(), start=1):
         book, target = spec[0], spec[1]
-        lots, risk = stage_alloc(trades, spec)
+        lots, risk = stage_alloc(trades, spec, unit_scale)
         folder = out / firm / stage
         folder.mkdir(parents=True, exist_ok=True)
         for stale in folder.glob("*.set"):
@@ -306,7 +317,7 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes, symbol_
               "WebRequest to `https://nfs.faireconomy.media/` or entries stay blocked.", ""]
     for stage_index, (stage, spec) in enumerate(stages.items(), start=1):
         book, target = spec[0], spec[1]
-        lots, risk = stage_alloc(trades, spec)
+        lots, risk = stage_alloc(trades, spec, unit_scale)
         readme += [f"## {stage}", ""]
         if len(spec) > 2:
             readme += [spec[2], ""]
@@ -557,8 +568,13 @@ def main():
     # reports/book_recommendations.md, addon_comparison.csv row "7-strategy" target 25).
     ftm_book = [T5.GOLD_X9, "GotobiFix EURJPY", "GotobiFix USDJPY", "Flash ORB",
                 "Tokyo Coil", "Open Drive", "Overnight Bias ORB"]
+    # The ledger's index unit is MT5 USTEC at contract 1 (USD 1 per index point per lot).
+    # Funded Trader Markets serves US100 at contract 20 (tickvalue 0.20 = USD 20 per point), so
+    # the same lot carries 20x the risk. 2026-12-21: Open Drive 0.09 lots with a 137.5-point
+    # stop lost USD 247.6 on the USD 5,000 account - 4.95% in one trade, breach.
+    ftm_unit_scale = {"Flash ORB": 20.0, "Open Drive": 20.0, "Overnight Bias ORB": 20.0}
     ftm_note = ("USD 5,000 account, seven-sleeve book sized at a USD 25.00 book 1R target "
-                "(USD 3.57 per sleeve; Gold X9 (Low) sits on the 0.01-lot floor at USD 9.90 1R). "
+                "(index sleeves on the 0.01-lot floor, Gold X9 (Low) on USD 9.90 1R). "
                 "Same book and lots in Phase 1, Phase 2 and Funded.")
     build_firm(out, "FundedTraderMarkets-5K-2Step",
                {stage: (ftm_book, 25.0, ftm_note)
@@ -568,8 +584,15 @@ def main():
                    "- One book, three stages: Phase 1 (target 8% = USD 400), Phase 2 (target 5% = USD 250 from",
                    "  the phase-2 start) and Funded all run the same seven sleeves at the same lots. Only the",
                    "  magic range and the trade comment change with the stage.",
-                   "- Book 1R at plan lots is USD 29.17 (0.583% of USD 5,000): USD 3.57 per sleeve except",
-                   "  Gold X9 (Low), whose 0.01-lot floor is USD 9.90 (0.198% of the account).",
+                   "- Book 1R at plan lots is USD 52.32 (1.05% of USD 5,000): Gold X9 (Low) 0.01 lot =",
+                   "  USD 9.90, the three index sleeves on the 0.01-lot floor = USD 13.07 (Flash ORB),",
+                   "  USD 7.59 (Open Drive) and USD 12.23 (Overnight Bias ORB), the rest USD 3.1-3.3.",
+                   "- Index sleeves are 0.01 lots, not the 0.05/0.09 the USTEC contract sizes to:",
+                   "  US100 here is `contract=20, tickvalue=0.20` = USD 20 per point per lot, 20x the",
+                   "  USTEC ledger unit (USD 1). Open Drive 0.09 lots with a 137.5-point stop lost",
+                   "  USD 247.6 on 2026-12-21 and killed the USD 5,000 account - 4.95% in one trade.",
+                   "  The 0.01 floor is now the binding lot: the USD 25 target is unreachable on this",
+                   "  broker, and the book cannot be raised in lots without breaking the daily loss rule.",
                    "- Funded Trader Markets rules (verified 2026-12-20, see",
                    "  `reports/prop-firms/FundedTraderMarkets-5K-2Step/reports/account_rules.json`): daily",
                    "  loss 4% = USD 200 from max(balance, equity) at the 17:00 ET (22:00 UTC) snapshot;",
@@ -581,10 +604,12 @@ def main():
                    "  -> 40/60 -> 30/70 -> permanently 20/80. It is always active when funded. The 90%",
                    "  add-on extends it into evaluation and is deliberately NOT taken: the evaluation Shield",
                    "  hard-fail breached 64.8% of modelled paths at these lots.",
-                   "- The same lots produced a worst historical combined floating loss of USD -172.36",
-                   "  (2024-02-23..2026-11-27, 22 breach days, 19 of them Gold X9 (Low)). The Shield will",
-                   "  fire on funded before the daily loss limit does; that is a split cut, not an account",
-                   "  closure.",
+                   "- The USD -172.36 worst historical combined floating loss (2024-02-23..2026-11-27,",
+                   "  22 breach days, 19 of them Gold X9 (Low)) was measured at the pre-2026-12-21 lots.",
+                   "  At the 0.01-lot index floor a full book 1R is USD 52.32, above the USD 50 Shield",
+                   "  trigger, so the Shield can fire on funded before the daily loss limit; that is a",
+                   "  split cut, not an account closure. Re-run the floating-loss model before relying",
+                   "  on a number for this book.",
                    "- Magic ranges: Phase-1 780101-780107, Phase-2 780201-780207, Funded 780301-780307.",
                    "  A magic outside the stage range means a stale set is still attached.",
                    "- Chart templates must be loaded before any EA attaches: Gold `EricWhite-Orange.tpl`",
@@ -594,7 +619,8 @@ def main():
                    "  not the `USTEC` label used for The5ers/Moneta. `ND100m` is in the symbol list but",
                    "  serves no history (three EAs stall on `symbol is not in the Market Watch`).",
                ],
-               symbol_map={ea: "US100" for ea in ("Flash ORB", "Open Drive", "Overnight Bias ORB")})
+               symbol_map={ea: "US100" for ea in ("Flash ORB", "Open Drive", "Overnight Bias ORB")},
+               unit_scale=ftm_unit_scale)
 
     tradeify = out / "Tradeify-50K-Growth"
     tradeify.mkdir(parents=True, exist_ok=True)
