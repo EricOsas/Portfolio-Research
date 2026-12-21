@@ -1,3 +1,34 @@
+## 2026-12-21 (21:30) — FTM 386370 US100 blow-up: contract-size error, report written, sets fixed
+
+- Verdict written to `reports/prop-firms/FundedTraderMarkets-5K-2Step/live/2026-12-21-us100-contract-size-blowup.md`:
+  mismatch class **EA logic / set-file contract-size**, not fill-price, not environmental. Open Drive
+  buy 0.09 US100 27983.70 → sell 27842.60 (−141.10 pts) = **−USD 253.98** in 4 m 45 s at 15:35–15:39
+  (deals #26343172 / #26347428). FTM `US100` = tick 0.01, tickvalue 0.20, **contract 20** (USD 20/pt/lot);
+  the ledger index unit is MT5 `USTEC`, contract 1 (USD 1/pt/lot). So 0.09 lots carried 20× the risk:
+  1R USD 68.29 modelled 3.41, stop risk USD 244.85, deployed book 1R USD 214.21 = 4.28% of USD 5,000
+  against a USD 25.00 target (0.583%). Daily USD 200, static USD 500 and Shield USD 50 all fail at that size.
+- `Risk: 0.00%` in the EA line is not a bug (`UseFixedLots && FixedLots>0` → `appliedRiskPct=0.0`,
+  `ExecutionRuntime.mqh` 1671–1676). Gold 0.01 / GotobiFix 0.03 / Tokyo Coil 0.02 were contract-neutral.
+- Verified this session (read-only, no VPS change): only FTM serves the index at contract 20 —
+  811057 Moneta `USTEC contract=1.000000`, 26899211 `contract=1.000000`, 26899008 `NAS100 contract=1.000000`.
+  No other live account was exposed.
+- Fix present in the working tree (other session's, **uncommitted**): `analysis/build_set_files.py`
+  `unit_for()` + `unit_scale={"Flash ORB":20,"Open Drive":20,"Overnight Bias ORB":20}` and regenerated
+  FTM sets Phase-1/Phase-2/Funded → index sleeves 0.01 lot, book 1R USD 52.32 (1.05%). I did not write it.
+  Verified it: `py_compile` exit 0, and a fresh build into a temp dir is byte-identical to
+  `set-files/FundedTraderMarkets-5K-2Step/**` (72 files, 0 differing). Deploy to the VPS Presets folder
+  still needs owner approval; nothing on the VPS changed.
+- Residual measured on the ledger at the 0.01-lot floor: worst single losing trade Flash ORB −USD 81.38,
+  Open Drive −USD 56.28, OBR −USD 25.66 — Flash ORB and Open Drive can still exceed the USD 50 Shield
+  trigger. Owner decision whether to drop them from the FTM book.
+- UNVERIFIED: 386370 final balance/equity and the broker's breach reason. Terminal stopped authorising
+  at 16:30:44 `Invalid account`; `.dat` exports are encrypted; the journal never prints balance.
+  Server-side `AutoTrading disabled by server` starts 15:45:00. Needs the broker dashboard or a statement export.
+- Flag for owner: `Deplotments\VPS-ACCESS.md` line 20 says FivePercent **26899008 PARKED 2026-12-21 07:31**
+  — falsified. The terminal is running and trading (authorized 13:17:41, deals to 15:47 incl.
+  `deal #458316147 buy 0.19 NAS100 at 27943.74`). Not edited, awaiting the owner's intent.
+- Committed the report only; left the other session's 27 dirty files alone.
+
 ## 2026-12-21 — weekly SOP moved into repo; raw terminal trade exports committed as portfolio proof
 
 - Repo is private. `WEEKLY-LIVE-PARITY-SOP.md` (v1.1) now lives at the repo root; the local
