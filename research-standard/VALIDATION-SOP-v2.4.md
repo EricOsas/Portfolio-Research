@@ -2,8 +2,6 @@
 
 **Owner:** Eric  
 **Version:** 2.4 — 2026-12-17
-**Supersedes:** 2.3 (including the 2026-12-16 v2.3 working bundle)  
-**Supersedes:** 2.1  
 **Applies to:** strategy research and validation performed locally, on another machine, or through EdgeOS. One SOP governs every location. The runner and artifact storage may differ; the methodology and verdict rules do not.
 
 ## What this SOP governs
