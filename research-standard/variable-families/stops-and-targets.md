@@ -1,5 +1,7 @@
 # Stops, Targets and Exit Variables
 
+A stop is a bet on how much you are willing to lose; a target is a bet on how much the market will give. Both must be defined before you know the result, or the backtest is just a story you tell yourself.
+
 | Variable ID | Definition | Research notes |
 |---|---|---|
 | STOP.FIXED_DISTANCE | Initial stop at a fixed instrument-native distance | Record tick size, price basis and rounding. |

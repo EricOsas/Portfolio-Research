@@ -1,5 +1,7 @@
 # LIVE-VALIDATION-AND-MAINTENANCE — Forward, Demo and Actual Account Evidence
 
+Historical validation tells you whether a strategy worked in the past. This document tells you whether it is still working now, in a real account, with real money. It is a companion to the Validation SOP, not a replacement: the SOP's gates still stand, and this layer adds the day-to-day monitoring on top.
+
 **Version:** 1.0  
 **Date:** 2026-12-17  
 **Owner:** Eric  

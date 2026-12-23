@@ -1,5 +1,7 @@
 # Research Standard Changelog
 
+A changelog is a promise that nothing changes in secret. Every addition, correction and retirement is recorded here with its date, so you can always tell when a rule appeared and why.
+
 ## 2026-12-17 — Live validation and maintenance standard added
 
 - Added the post-historical forward/demo/live lifecycle as a separate companion to Validation SOP v2.4.

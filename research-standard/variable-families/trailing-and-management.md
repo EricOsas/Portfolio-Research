@@ -1,5 +1,7 @@
 # Trailing Stops and Position Management
 
+Trailing stops feel like free money until you measure them. Treat every trail, break-even and partial exit as a research variable with its own trial count, and compare it honestly against doing nothing.
+
 | Variable ID | Definition | Research notes |
 |---|---|---|
 | TRAIL.BREAK_EVEN | Move stop to entry or offset after activation | Define trigger, offset, timing and whether activation is intrabar or bar-close. |

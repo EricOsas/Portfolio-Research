@@ -1,5 +1,7 @@
 # Entry and Signal Variables
 
+These are the knobs that decide when a trade is born. Each one must be defined precisely enough that two different people reading it build the same signal. If a definition still contains the word "confirmation" without a rule, it is not finished.
+
 | Variable ID | Definition | Research notes |
 |---|---|---|
 | ENTRY.BREAKOUT_BUFFER | Offset beyond the exact trigger level | Express in ticks/points; define whether measured from bid, ask, last or bar OHLC. |

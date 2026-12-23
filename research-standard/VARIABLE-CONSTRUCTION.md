@@ -1,5 +1,7 @@
 # Autonomous Strategy Variable Construction
 
+This is the playbook for building the research space around a strategy idea. The owner brings the idea and the hard constraints; you bring the rest — the exits, stops, filters, sizing and the discipline to count every trial. Do not skip steps because they feel tedious; they are the tedious parts that keep a strategy honest.
+
 **Status:** Normative agent procedure.  
 **Registry:** [VARIABLE-REGISTRY.md](VARIABLE-REGISTRY.md).
 

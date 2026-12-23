@@ -1,11 +1,15 @@
-# Portfolio Research Standard — Agent Entry Point
+# Portfolio Research Standard — Where Every Strategy Earns Its Evidence
+
+Welcome. This folder is the single rulebook for turning a trading idea into a validated strategy. If you are an agent or a researcher, start at the top of this file and work down. Nothing here is optional decoration: every rule exists because skipping it has cost someone real money.
 
 **Canonical location:** [Portfolio-Research / research-standard](https://github.com/EricOsas/Portfolio-Research/tree/main/research-standard)  
 **Owner:** Eric  
 **Current validation baseline:** EdgeOS Validation SOP v2.4 (2026-12-17 parity correction), with Stage 3X adversarial falsification addendum (2026-12-18)  
 **Status:** Complete repository entry point, autonomous variable-construction rules, full v2.4 stage/gate specification, Stage 3X falsification addendum and matching MODEL/RUNLOG templates are present in this branch. Use the linked versioned files as the controlling validation documents.
 
-## Start here — required for every agent
+## Start here — read these in order
+
+If a rule in any later file is unclear, stop the affected stage and report the exact ambiguity. Do not invent a substitute. That is not a suggestion; it is how we avoid shipping a strategy that only looks good in a backtest.
 
 1. Read this file.
 2. Read [VARIABLE-CONSTRUCTION.md](VARIABLE-CONSTRUCTION.md).

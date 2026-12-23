@@ -1,5 +1,7 @@
 # LIVE-RUNLOG-TEMPLATE — Forward and live maintenance index
 
+Live evidence only counts if you write it down. One row per review, one row per incident, no silent edits. If the account did something and it is not in this log, you cannot claim it happened.
+
 **Aligned to:** LIVE-VALIDATION-AND-MAINTENANCE v1.0 and Validation SOP v2.4  
 **Storage:** private approved workspace for completed records. This blank template may remain in the public methodology repository.  
 **Rule:** append-only. One row per review or material event. Never overwrite a prior deployment, daily capture, weekly review or incident.

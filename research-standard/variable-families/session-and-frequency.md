@@ -1,5 +1,7 @@
 # Session, Time and Frequency Variables
 
+Time is a feature, not a decoration. A session filter that only exists because you looked at the results is curve-fitting with a clock. Define the window from market structure, then test it.
+
 | Variable ID | Definition | Research notes |
 |---|---|---|
 | SESSION.WINDOW | Allowed entry or management window | Store IANA timezone, DST, holidays and exact boundary semantics. |

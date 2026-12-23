@@ -1,5 +1,7 @@
 # Risk, Sizing and Execution Variables
 
+Execution is where a beautiful backtest meets the broker. Model the real costs, the real fills and the real size limits, or your edge is a spreadsheet fantasy.
+
 | Variable ID | Definition | Research notes |
 |---|---|---|
 | SIZE.FIXED_QUANTITY | Fixed lots/contracts/units | Record contract multiplier and lot/quantity constraints. |

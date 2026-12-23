@@ -1,5 +1,7 @@
 # Strategy Variable Registry
 
+A marketplace of reusable building blocks, not a shopping list you must buy from. Pick what fits the hypothesis, define it precisely, and leave the rest on the shelf. Nothing here is endorsed as profitable — each entry is just a well-defined idea waiting to be tested.
+
 **Registry version:** 0.1.0  
 **Status:** Initial catalogue; additive and agent-maintained.  
 **Normative construction rules:** [VARIABLE-CONSTRUCTION.md](VARIABLE-CONSTRUCTION.md).

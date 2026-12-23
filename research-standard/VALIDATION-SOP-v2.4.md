@@ -6,11 +6,23 @@
 
 ## What this SOP governs
 
+Think of this document as the referee, not the coach. It does not tell you how to find a good strategy; it tells you, plainly and without negotiation, whether the one you found is actually good. If a number is missing, the verdict is missing too.
+
 This is the single validation standard for a strategy from its first Python research implementation through historical testing, robustness, portfolio-risk analysis, platform port parity and forward evidence.
 
 It does not define EdgeOS site operations. Terminal probes, deployment orchestration, scheduled account management, automatic exposure changes, disabling, flattening, repair and release automation belong in a separate EdgeOS Operations specification. This SOP supplies the validation evidence and risk envelopes those systems may consume.
 
 The same SOP applies whether the work is run on the owner's PC, another local machine, or EdgeOS. A local runner and an on-site runner must produce equivalent inputs, manifests, calculations and outputs for the same frozen identity. Location does not change a threshold or verdict.
+
+## How to read this SOP
+
+This document is the rulebook, not a suggestion list. Read it in order the first time: the iron rules in §0.2, then the data and clock rules in §1, then the stage map in §3, then the stage you are about to run. Each stage states its own pass/fail test; a stage that is not run, or that fails, is never implied by a later one.
+
+Three ideas carry the whole standard:
+
+- **Evidence is era-specific.** In-sample research, one-shot OOS and one-shot HOLDOUT are separate windows with separate rules. A good IS result never earns an OOS pass, and OOS never authorizes a retune.
+- **Identity is immutable.** Every PASS is bound to the full chain: strategy, implementation, version, config, data revision, costs, platform build and SOP version. Change any link and you have a new run.
+- **Failure stops promotion, not learning.** A failed gate halts promotion but keeps the evidence. Record it, learn from it, and move on with a new identity rather than editing the old one.
 
 ## 0. Autonomy and core rules
 
@@ -35,6 +47,9 @@ The same SOP applies whether the work is run on the owner's PC, another local ma
 10. Never invent historical bars, fills, account balances, costs, metrics, test coverage or validation evidence. Distinguish simulated results from recorded execution.
 11. Preserve source data and prior revisions. Cleaning and standardization create new outputs; they never overwrite original uploads.
 12. A PASS for one data feed, platform implementation or strategy version does not transfer automatically to another.
+13. **Human-only OOS unseal.** OOS stays sealed throughout all IS work. Only the human owner may authorize an actual OOS unseal, through an explicit instruction plus a committed stage-approval record. An agent never loads, inspects, tunes on or unseals OOS on its own.
+14. **No dashed metrics.** Every candidate, baseline and standalone regime cell gets its own causal backtest, so every metric column is populated. Never leave a metric blank or estimated.
+15. **Zero lookahead.** Run a future-mutation causality check on every new adapter, timeframe wrapper or filter: multiply bars at or after the midpoint by 1.5x and assert that all pre-midpoint closed trades have a bit-identical count and net P&L. A failure is a hard stop.
 
 ## 1. Data, instruments and trading clocks
 
@@ -201,6 +216,29 @@ Specify the hypothesis, falsification condition, exact signal/entry/exit rules, 
 
 Stage 0 produces a frozen Python research specification. Later platform ports are recorded as separate Implementation IDs and must reference the same parent Strategy ID and the exact Python reference Version ID.
 
+### 4.1 First-principles deconstruction (before any grid)
+
+Before sweeping a single parameter, state the strategy's structural core and explicit hypotheses in the MODEL:
+
+1. **Core mechanism:** what is the edge? (breakout, pullback-snapback, mean reversion, session opening range, momentum continuation, or other).
+2. **Structural levers to test:** range/lookback window; entry timing and order type (bar close vs stop vs limit); timeframe and higher-timeframe confluence; session and timezone windows that drive vs dilute the move.
+3. **Hypothesis goal:** tag every proposed change as either *reduce downside risk* (cut losses and drawdown) or *expand upside return*. Never tune blindly.
+
+Stage 0 is not complete until the core mechanism, the levers to test and the downside/upside hypotheses are written down.
+
+### 4.2 Winner and loser anatomy (Fold 1 Train only)
+
+Before any grid is run, decompose the Fold 1 Train baseline trades separately into two pictures:
+
+- **Winner anatomy:** where profit lives — holding-time buckets, MFE capture, front-loaded (up to about 3.5 days) versus multi-day trend tail (5 to 10 days and beyond), winning sessions, weekdays and years.
+- **Loser anatomy:** where losses cluster — MAE versus stop distance, rapid stop-outs (under half a day), gap stops, whipsaw hours and sessions (notably New York hours), losing weekdays and the worst drawdown clusters.
+
+Produce an anatomy chart without touching the Validation slice. Stage 0/2 is not complete until you can state in one sentence where the upside lives and where the downside bleeds on Fold 1 Train.
+
+### 4.3 Timeframe benchmark (when sensitivity is unknown)
+
+When timeframe sensitivity is unknown, benchmark candidate timeframes on the unchanged baseline first, before any parameter sweep. Record which timeframe expresses the signal best and why. A timeframe change is a new configuration and counts toward the trial ledger.
+
 ## 5. Stage 0D — Feed readiness
 
 Select one feed for the strategy's intended instrument. Confirm its status, revision, schema, coverage, clock, source provenance, contract mapping and costs. The feed must be at least `STANDARDIZED`; formal gates require `READY`. A `LIMITED` feed may be used for a clearly labelled diagnostic run, but the result cannot claim a full validation pass beyond the documented scope. `BLOCKED` data stop the affected run.
@@ -244,7 +282,42 @@ Record trade count, gross/net P&L, expectancy, PF, trade win rate, average win/l
 
 `N_trials` is every distinct IS configuration evaluated in the Strategy lineage, including manual/AI-generated configurations, discarded variants and walk-forward grid points, counted once per unique configuration. Maintain the cumulative count and preserve the trial ledger. It is an input to the Deflated Sharpe Ratio (DSR). Do not omit failed or abandoned trials. No OOS/HOLDOUT result may enter the trial set, model selection or debugging.
 
-### 8.1 Stage 3S — Statistical selection and robustness gate (IS only)
+### 8.2 Expanding folds and IS partition (robustness of the research process)
+
+When a strategy generates many candidate configurations, do not trust a single IS window. Partition IS into roughly 70% initial Train and 30% Validation, and divide the Validation slice into three equal expanding folds (for example IS 2018-01 to 2023-12 becomes Train 2018-01 to 2022-03, Val 1 2022-04 to 2022-10, Val 2 2022-11 to 2023-05, Val 3 2023-06 to 2023-12, with warmup before IS start). Benchmark the unchanged baseline across all three folds, the Validation slice and full IS before any grid is run. A candidate that fails a fold is dropped; a lucky single fold never carries a candidate forward.
+
+### 8.3 Ridge-peak versus cliff-spike classification (candidate selection)
+
+When a parameter sweep produces many cells, score every cell on both raw performance and a 3x3 neighbourhood stability test (neighbour mean, neighbour positive percentage and neighbour retention ratio = neighbour mean / cell score). Classify:
+
+- **Valid ridge peak (eligible):** high-profit cell surrounded by at least 75% positive neighbours with at least 65% Sharpe retention. Keep it.
+- **Fragile cliff spike (reject):** high cell whose neighbours fall off a cliff (below 50% retention or below 65% positive). Drop it as curve-fit.
+
+From the eligible cells, build a Pareto front across (Sharpe, expectancy in R, return-to-drawdown, CAGR) and retain 4 to 5 diverse candidates separated across parameter space, never adjacent clones: a balanced risk-adjusted plateau, a high-expectancy/asymmetric candidate, a capital-efficiency/low-drawdown candidate, a validated high-profit ridge peak, and optionally a distinct secondary cluster. Early kill gate: if fewer than 50% of grid cells are profitable, or no plateau/ridge reaches IS Sharpe of at least 0.65, stop optimising and go straight to the statistical and kill gates instead of polishing noise.
+
+### 8.4 Three-zone banded materiality gate (promoting any variant)
+
+Never promote a variant on a small or noisy gain. Print a delta table (delta return, CAGR, max drawdown, return-to-drawdown, win rate, profit factor, Sharpe, Sortino, expectancy, trade count) versus the baseline or incumbent, and classify:
+
+- **Zone 1 — noise/reject (keep baseline):** Sharpe delta below +0.05 and Sortino below +0.08 and return-to-drawdown below +10% and max-drawdown cut below 10% and expectancy delta below +8%.
+- **Zone 2 — borderline/review:** at least one metric in the borderline band (Sharpe +0.05 to +0.12, Sortino +0.08 to +0.18, return-to-drawdown +10% to +20%, max-drawdown cut 10% to 20%, expectancy +8% to +15%). Promote only if at least three core metrics improve together on both Train and Validation, with no material degradation elsewhere and a clear structural or economic reason; otherwise keep the simpler baseline.
+- **Zone 3 — clear material lift (promote):** Sharpe delta at least +0.12 or Sortino at least +0.18 or return-to-drawdown at least +20% or max-drawdown cut at least 20% with at least 90% of return retained or expectancy at least +15%, confirmed on both Train and Validation.
+
+Hidden trade-off guard: reject any candidate that worsens max drawdown by more than 15% relative, drops profit factor by more than 0.08, or cuts trade count by more than 30% (unless it removes a proven negative-expectancy bleed regime). A new rule or filter needs stronger multi-metric consensus than tuning an existing parameter.
+
+### 8.5 Exit engineering (trailing stop and maximum hold)
+
+Guided by the winner/loser anatomy, sweep causal trailing stops (for example an EMA/ATR trail, keep-target and no-target variants) and finite maximum holding times (1 to 10 days) on Fold 1 Train only, then evaluate the top winners across all three expanding folds and the Validation slice. A variant replaces the incumbent only if it passes the three-zone banded materiality gate on both Fold 1 Train and Validation, with zero added ambiguity.
+
+### 8.6 Session, time-range, MTF and weekday gating
+
+Derived strictly from loser anatomy, test causal intraday session and time-range windows, weekday blocks and higher/lower-timeframe entry or stop refinements across all three expanding folds plus Validation. If the baseline timeframe is daily, also test intraday (for example 4-hour) session variants with the same parameters. A filter is promoted only when it clears the three-zone gate across both Fold 1 Train and Validation, with the complexity penalty (a new rule or filter needs stronger multi-metric consensus than tuning an existing parameter) and a passing causality check.
+
+### 8.7 Multi-position scaling
+
+Test maximum positions of 1, 2 and 3 on the surviving candidates across all three expanding folds, the Validation slice and full IS versus baseline. Record the effect on return, drawdown and exposure. A scaling change that worsens the risk profile without a material return lift is rejected.
+
+ ### 8.1 Stage 3S — Statistical selection and robustness gate (IS only)
 
 Stage 3S is mandatory before Stage 4. Run it after Stage 3 and, for refit systems, after Stage 6 has completed and the production configuration is frozen. It evaluates whether the research/selection process has credible statistical support. It does not replace Stage 2, Stage 3 neighborhood checks, Stage 6 walk-forward checks, Stage 4 OOS or Stage 4b HOLDOUT.
 
@@ -283,6 +356,8 @@ Verify that rolling statistics use only available observations; higher-timeframe
 
 Use source/data lineage inspection and timestamp-level tests. Where practical, remove or perturb post-decision data and verify earlier decisions do not change. Any proven future-information dependency is a hard FAIL regardless of performance. Correct it in a new identity and rerun affected stages; never repair a result in place.
 
+**Concrete future-mutation test.** For every new adapter, timeframe wrapper or filter, multiply bars at or after the midpoint by 1.5x and assert that all pre-midpoint closed trades have a bit-identical count and net P&L. Record the test, the midpoint used and the result. A failure blocks promotion.
+
 **C. Signal-versus-risk-overlay isolation**
 
 Where a proposed improvement changes only risk management, retain the frozen baseline signal and trade opportunities. Compare baseline and overlay on the same dates, feed, signal events, execution model and cost basis. Report unchanged signal/entry/exit hashes, trade-membership reconciliation, size/stop changes by trade, gross/net results, drawdown, tail loss, exposure and account-limit effects.
@@ -301,6 +376,8 @@ State the strongest level available and what remains unproven. Test market and s
 
 Report base, adverse and severe-but-plausible execution scenarios with their evidence. Human/latency delay must use a measured or explicitly bounded delay model, not an arbitrary universal penalty. If quote/tick/order-book data are absent, retain the lower evidence tier and mark execution realism LIMITED. If changed fills alter trade membership, create a separate Run/Config rather than a cost-only recalculation.
 
+**Broker-realism scenarios.** Where the owner's live broker is known (for example Pepperstone Razor on MT4/MT5/cTrader/TradingView), verify its asset-specific live specs before the pre-OOS package: raw spread, commission (3.50 USD per lot per side on MT5/TradingView, 3.00 on cTrader for FX and XAUUSD, spread-only with zero commission on non-gold index/commodity CFDs), realistic slippage, contract and tick size, and overnight swap including the Wednesday triple charge for multi-day holds. Run at least three named environments inside IS — Engine Default, Broker All-In and Broker Harsh — plus combined stress at 2x, 3x and 4x with the worst year, worst quarter, top 5% of wins and a 10% random-day skip removed. Record which specs were verified against the broker and which were assumed.
+
 **E. Matched null and negative-control experiments — conditional**
 
 Use only controls meaningful to the hypothesis and valid for the data structure. Examples: random entries matched on eligible session/time, direction opportunity, holding/exit rule and costs; signal-label/direction permutation where exchangeability is defensible; circular shifts or block permutations of explanatory features; signal inversion as a directional diagnostic; and one-at-a-time feature/filter ablation.
@@ -315,6 +392,8 @@ Investigate exceptional years, months, sessions and market conditions without se
 
 Do not infer causality from a calendar label. A post-hoc regime split or filter is a new IS trial and must be declared, counted and revalidated. OOS/HOLDOUT cannot be used to invent or tune regime definitions.
 
+**Regime-classifier audit.** When a regime or volatility classifier is used, keep the Validation slice sealed during Train attribution. Audit the classifier first and report its out-of-sample next-day accuracy, macro and per-class precision, recall and F1 against persistence and majority baselines. Run standalone causal backtests for every volatility cell, direction cell and volatility-times-direction cell with no dashed metrics, plus any candidate sizing or block rule. Only after the owner authorises unsealing the Validation slice may the proposed regime rules be tested on it, using the three-zone materiality gate, and any rule that degrades Validation Sharpe or max drawdown versus the flat one-times baseline is rejected.
+
 **G. Parameter, data and noise sensitivity — reconcile with existing gates**
 
 Stage 3 already requires parameter-neighborhood tests and Stage 3S records the complete selection universe. Do not duplicate those sweeps. Where MODEL identifies material data/measurement uncertainty, run bounded perturbations based on documented uncertainty: timestamp jitter within known clock error, price/feature noise within measured precision, legal parameter perturbations, or alternate eligible feed revisions as separate identities.
@@ -326,6 +405,22 @@ Do not inject arbitrary noise levels or claim robustness because many random var
 Record each test as PASS, FAIL, LIMITED, NOT APPLICABLE or INSUFFICIENT with evidence and reason. A proven causal leak is FAIL and blocks promotion. An unverified material execution assumption is LIMITED and cannot be described as execution-validated. A failed diagnostic null is not automatically a strategy failure unless its gate was predeclared. Missing required evidence cannot become PASS.
 
 Stage 3X does not permit early OOS/HOLDOUT inspection. Proceed to Stage 4 only if all existing gates and hard integrity requirements pass. Any corrective code/config/data change creates a new identity and restarts affected stages. Keep baseline, overlays, null controls and execution scenarios as separate immutable runs.
+
+### H. Matched null, drift attribution and fill-resolution audit
+
+For every surviving finalist, before the pre-OOS package:
+
+1. **Matched null (MCPT):** run at least 100 simulations with p below 0.05, matching the null to the filter type — bar null for price patterns, time-of-day null for session or hour filters, day null for weekday filters.
+2. **Drift attribution:** compare against passive buy-and-hold on return, CAGR, max drawdown, Sharpe, Sortino and exposure percentage. State whether the edge comes from timing or from holding the asset.
+3. **LTF fill-resolution audit:** replay higher-timeframe signals on 1-minute (or the finest available 5-minute) bars so every entry, stop, target and exit resolves at intraday order with zero ambiguity; verify trade count, win rate and Sharpe parity.
+
+### I. Pre-OOS forensic audit and portfolio contribution
+
+Before presenting the pre-OOS readiness package for human authorisation, verify: two-cut causality; plus or minus 15% parameter stability; yearly consistency; removal of the top 5% of wins with profit factor still above 1.0; a 0.000% metric cross-check; and per-leg correlation and combined impact against the untouched standing portfolio. Publish chosen finalists through the dashboard with chart-first display, summaries displayed and zero unavailable panels. Then stop and wait for human OOS authorisation.
+
+### J. Pre-OOS 4 × 5,000 Monte Carlo suite (on broker all-in)
+
+Before the pre-OOS readiness package, on the Pepperstone Razor all-in cost basis, run 5,000 simulations each of reshuffling, resampling, block reshuffling (block size 10) and block resampling (block size 10). Report P5, median and P95 return, CAGR and max drawdown; probability of drawdown exceeding 10, 15, 20 and 30 percent; probability of loss; maximum underwater days; average recovery days; and maximum losing streak. Use these to calibrate realistic soft-warn and hard kill switches. Record the seeds and design in the manifest.
 
 ## 9. Stage 6 — Walk-forward (refit systems only)
 
@@ -350,6 +445,16 @@ Run the frozen config once on 2022–2025 OOS. Calculate and record trade count 
 **Pass:** positive net expectancy after costs and PF at least `max(1.0, 0.6 × IS PF)`, with at least 100 closed trades. Failure invalidates that config's OOS result. A different config restarts at Stage 2; do not retest the failed config on the same OOS window.
 
 Report OOS Sharpe on the same daily-return and annualization basis used for the IS Search Sharpe. Generate the OOS report block separately from Search/IS; do not merge its rows, heatmap cells, trials or ranking inputs into Search. Report Stage 3S metrics as frozen IS evidence; do not recompute or re-select them using OOS. Stage 4 performance remains one-shot and cannot be used to tune, rank or debug variants. Apply the standardized performance metrics and cost layers in §18 only after the one-shot trade-count gate permits performance inspection.
+
+### 10.1 Post-OOS drift-versus-alpha decomposition
+
+Once the one-shot OOS result is recorded, test whether survival came from genuine timing edge rather than a passive rally:
+
+1. **CAPM decomposition:** regress strategy returns on the asset's returns; report Jensen's alpha, beta, t-statistic, p-value and information ratio.
+2. **Zero-drift detrended OOS:** strip the asset's drift from OOS returns and re-evaluate.
+3. **Drift-preserving OOS MCPT:** run bar and time-of-day null tests that preserve drift, to show the timing component survives.
+
+None of these steps permit retuning. They are diagnostic only.
 
 ## 11. Stage 4b — HOLDOUT (one shot)
 

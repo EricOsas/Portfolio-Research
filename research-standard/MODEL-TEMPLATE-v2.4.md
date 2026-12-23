@@ -1,5 +1,7 @@
 # MODEL-TEMPLATE — Strategy research specification
 
+Think of this file as the strategy's contract. Fill it before you test anything, keep it honest, and never change it and the code in the same change set. If a field does not apply, write `n/a` and the reason — an empty box is not an answer.
+
 **Aligned to:** VALIDATION-SOP v2.4  
 **Purpose:** Define the strategy before Stage 0 passes. Python is the first/reference research implementation. MT5, NT8 or another execution platform is recorded later as a separate implementation.
 

@@ -1,5 +1,7 @@
 # RUNLOG-TEMPLATE — Append-only validation run index
 
+If a run is not in this log, it did not happen. Every run gets one row, one manifest and one verdict. Append only — never edit or delete a row, even when you wish you could. A retest is a new row with a new Run ID, and a correction points back at the row it fixes.
+
 **Aligned to:** VALIDATION-SOP v2.4  
 **Location:** private validation storage, for example `reports/validation/RUNLOG.md`. The same format applies on the owner's PC and in EdgeOS.
 
