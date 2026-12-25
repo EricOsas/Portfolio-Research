@@ -1,5 +1,8 @@
 # The5ers $20,000 Bootcamp
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 **Status: live.** Phase 1 of the $20,000 Bootcamp is traded at 0.15% per sleeve across seven MT5 sleeves; the funded stage stays at 0.15%. The deployed sets are [set-files/The5ers-20K-Bootcamp/Phase-1](../../../set-files/The5ers-20K-Bootcamp/Phase-1/README.md), and the live-versus-model notes are under `live/`. Live chart inputs captured 2026-12-19 confirm the dial (RiskMoney 7.19 / 7.34 / 6.67 per sleeve = 0.14% of the $5,000 step; Gold sits on the 0.01-lot floor).
 
 - [Account rules and assumptions](reports/account_rules.json)

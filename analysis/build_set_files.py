@@ -468,6 +468,10 @@ def build_firm(out, firm, stages, trades, base_magic, firm_title, notes, symbol_
                           f"{r['magic']} | `{r['trade_comment']}` |")
         deploy.append("")
     deploy += ["## 3. Verify before enabling trading", "",
+               "**Stop:** verify every execution symbol against the Stage 5b sizing spec on the",
+               "exact target account/server. Log the evidence in the firm deployment record.",
+               "Missing, stale or mismatched evidence blocks deployment/rearm. See the",
+               "[contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md).", "",
                "1. Every EA is on its own chart, right symbol, and the panel is drawn.",
                "2. The lot in the panel matches the table above. Tokyo Coil sizes by `RiskMoney`,",
                "   so its lot moves with the stop; every other sleeve is a fixed lot.",
@@ -513,7 +517,8 @@ def main():
         "input under the floor silently becomes 0.01 lot anyway.",
         "",
         "### Before going live", "",
-        "- Check the broker's contract size and minimum volume for each symbol.",
+        "- Complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)",
+        "  for every planned execution symbol before book sizing and again before deployment.",
         "- Confirm the chart timeframes each EA expects (see its `MODEL.md`).",
         "- Run one day on demo to compare the risk the EA reports against the table above.",
     ]
@@ -702,6 +707,10 @@ Tradeify is a futures account, so these are NinjaTrader strategy parameters, not
 MT5 `.set` files. NinjaTrader has no portable preset file; set the values below in
 the strategy dialog and save a workspace.
 
+Complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
+for each exact futures contract before book sizing and again on the target account
+before deployment/rearm. Record the result in the firm deployment log.
+
 | Stage | Sleeves | Contracts |
 |---|---|---|
 | Challenge | FVG Duo, Flash ORB, Gold ORB (RBE), Sigma ORB | 1 micro each (MNQ/MGC) |
@@ -728,6 +737,10 @@ repository for the per-sleeve 1R values and pass/payout odds.
 Pre-configured MT5 preset files, one folder per stage, for each prop firm the
 research models. Load the file that matches the stage you are trading; the rest
 of each EA's inputs stay at their shipped defaults.
+
+Before book sizing and before enabling trading, complete the
+[contract spec checklist](../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
+for every planned execution instrument on each target firm/account.
 
 | Firm | Account | Stages | Files |
 |---|---|---|---|

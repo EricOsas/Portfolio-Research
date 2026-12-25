@@ -79,6 +79,11 @@ inputs when the login changes.
 
 ## 3. Verify before enabling trading
 
+**Stop:** verify every execution symbol against the Stage 5b sizing spec on the
+exact target account/server. Log the evidence in the firm deployment record.
+Missing, stale or mismatched evidence blocks deployment/rearm. See the
+[contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md).
+
 1. Every EA is on its own chart, right symbol, and the panel is drawn.
 2. The lot in the panel matches the table above. Tokyo Coil sizes by `RiskMoney`,
    so its lot moves with the stop; every other sleeve is a fixed lot.

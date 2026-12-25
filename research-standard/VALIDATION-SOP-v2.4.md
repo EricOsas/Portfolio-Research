@@ -547,6 +547,8 @@ Run when a book is created or materially changed: account size/currency/limits c
 
 For a prop account, research the official current rules and preserve URL, access date, effective date and package/version. An unverified rule cannot be treated as compliant. Model one chronological daily-start attempt per eligible trading day where the firm rules require attempts; attempts that overlap in calendar time are not independent. For a standard account, the owner supplies the actual risk limits; the agent does not invent a “risk appetite level”.
 
+Before sizing, complete the [contract spec checklist](BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned execution instrument on each target firm/product/stage, server and account. Record verified specs and sizing evidence in the book manifest. Missing or mismatched evidence blocks Stage 5b approval and deployment.
+
 ### 13.3 Portfolio calculation
 
 1. Combine sleeves by calendar day using each sleeve's actual trading-day convention and currency conversion. Preserve days with no trades. For a prop account, use 80% of the binding firm drawdown budget as the working ceiling for simulated drawdown; the remaining reserve covers floating excursions, slippage and overshoot. Never use the reserve to exceed the firm's actual hard limit. For a standard account, use the owner's stated daily-loss and overall-drawdown limits as the hard ceilings; do not invent a risk-appetite percentage.

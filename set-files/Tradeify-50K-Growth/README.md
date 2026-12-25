@@ -4,6 +4,10 @@ Tradeify is a futures account, so these are NinjaTrader strategy parameters, not
 MT5 `.set` files. NinjaTrader has no portable preset file; set the values below in
 the strategy dialog and save a workspace.
 
+Complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
+for each exact futures contract before book sizing and again on the target account
+before deployment/rearm. Record the result in the firm deployment log.
+
 | Stage | Sleeves | Contracts |
 |---|---|---|
 | Challenge | FVG Duo, Flash ORB, Gold ORB (RBE), Sigma ORB | 1 micro each (MNQ/MGC) |

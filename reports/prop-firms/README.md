@@ -2,6 +2,8 @@
 
 Separate account-rule simulations using normalized strategy R-multiples and block-bootstrap Monte Carlo.
 
+**Before sizing or deploying any book:** complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/account.
+
 | Account | Status | Risk dial |
 |---|---|---|
 | [The5ers $20,000 Bootcamp](The5ers-20K-Bootcamp/README.md) | **live**, Phase 1 | 0.15%/sleeve, evaluation and funded |

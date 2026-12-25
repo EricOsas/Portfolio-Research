@@ -1,5 +1,7 @@
 # Prop-firm model methodology
 
+Before sizing a book, complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) per planned asset and target firm/product/stage, server and account. Log the target cash economics and executable size in the book record; repeat the check on the target account before deploy/rearm.
+
 ## Common simulation design
 
 - 5,000 Monte Carlo paths per scenario.

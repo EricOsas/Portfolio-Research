@@ -58,6 +58,8 @@ Live evidence only counts if you write it down. One row per review, one row per 
 | Statement/history completeness | | | | |
 | Strategy attribution | | | | |
 
+For each deployment/rearm entry, attach one [contract spec checklist](BOOK-CONTRACT-SPEC-CHECKLIST.md) evidence row per execution instrument on the target account. Do not record deployment clearance when any row is missing, stale or mismatched.
+
 ## 4. Account reconciliation
 
 | Measure | Source A | Source B | Difference | Reconciled? | Limitation |

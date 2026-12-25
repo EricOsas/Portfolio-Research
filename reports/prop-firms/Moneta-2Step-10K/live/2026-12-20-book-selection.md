@@ -1,5 +1,8 @@
 # Moneta Funded $10,000 2-Step (4% daily / 8% static) — rule fit and book choice
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Rules verified 2026-12-20 from the primary sources listed in
 [`reports/account_rules.json`](../reports/account_rules.json). Account purchased
 2026-12-20, nothing deployed, no trades placed.

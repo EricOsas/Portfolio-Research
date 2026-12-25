@@ -75,7 +75,8 @@ input under the floor silently becomes 0.01 lot anyway.
 
 ### Before going live
 
-- Check the broker's contract size and minimum volume for each symbol.
+- Complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
+  for every planned execution symbol before book sizing and again before deployment.
 - Confirm the chart timeframes each EA expects (see its `MODEL.md`).
 - Run one day on demo to compare the risk the EA reports against the table above.
 

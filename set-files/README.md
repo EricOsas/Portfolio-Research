@@ -4,6 +4,10 @@ Pre-configured MT5 preset files, one folder per stage, for each prop firm the
 research models. Load the file that matches the stage you are trading; the rest
 of each EA's inputs stay at their shipped defaults.
 
+Before book sizing and before enabling trading, complete the
+[contract spec checklist](../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
+for every planned execution instrument on each target firm/account.
+
 | Firm | Account | Stages | Files |
 |---|---|---|---|
 | [Funded Trader Markets](FundedTraderMarkets-5K-2Step/README.md) | USD 5,000 2-Step Plus | Phase-1, Phase-2, Funded | MT5 `.set` |

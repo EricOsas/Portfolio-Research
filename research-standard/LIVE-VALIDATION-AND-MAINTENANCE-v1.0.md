@@ -196,6 +196,8 @@ Verify and record:
 - Account currency, balance/equity, leverage, margin mode and verified rule version.
 - No unowned orders, positions or pending orders; unresolved items remain visible.
 
+For deployment or rearm, complete the target-account recheck in the [contract spec checklist](BOOK-CONTRACT-SPEC-CHECKLIST.md) for every execution instrument. Log the evidence before enabling trading; missing, stale or mismatched specs block release.
+
 ### 5.2 Strategy/EA configuration
 
 Verify:

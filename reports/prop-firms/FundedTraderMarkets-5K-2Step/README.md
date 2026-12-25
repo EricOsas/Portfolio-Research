@@ -1,5 +1,8 @@
 # Funded Trader Markets $5,000 2-Step Plus (MT5)
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Rules checked 2026-12-20 from the official FTM pages (FAQ 2-Step Plus chapters,
 `/2-step`, `/variations?category=2-step&program=plus`). Full rule set and
 model assumptions: `reports\account_rules.json`.

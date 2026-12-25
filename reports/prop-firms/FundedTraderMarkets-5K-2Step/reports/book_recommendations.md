@@ -1,5 +1,8 @@
 # Book recommendations — FTM $5,000 2-Step Plus
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Validation window 2024-02-23 → 2026-11-27 (1009 trading days), 5,000 paths,
 252-day horizon. Full ranking: `addon_comparison.csv`.
 

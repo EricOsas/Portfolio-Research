@@ -1,5 +1,8 @@
 # Gold X9 (Low) in the The5ers $20k Bootcamp funded book — decision note
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Read-only analysis, 2026-12-20. No set file, terminal, or VPS state touched.
 Same engine, calibration, validation window and seed/block bootstrap as
 `analysis/analyze_the5ers_sizing.py` (eval branch = deployed seven-sleeve

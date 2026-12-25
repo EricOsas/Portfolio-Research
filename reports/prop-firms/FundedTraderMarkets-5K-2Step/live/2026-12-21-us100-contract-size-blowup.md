@@ -1,5 +1,8 @@
 # 2026-12-21 — Funded Trader Markets 386370: one US100 trade, 20× contract-size error
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Forensic report, read-only reconstruction from the live terminal and the EAs on the VPS.
 Account **386370**, server `FundedTraderMarkets-Server`, terminal
 `F4CA42F89104BF4CE0272998A65280A1`, `C:\Program Files\Funded Trader Markets MT5 Terminal`.

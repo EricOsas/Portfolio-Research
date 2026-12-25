@@ -1453,6 +1453,7 @@ def build_prop_outputs(firm_dir, df, recovery_df, risk_col, base_risk,
     lines += ["","## Near-floor recovery",recovery_candidate,
               "",recovery_scope_note,
               "","These are simulated candidates, not live-deployment approvals. Use the full risk ladder and rule assumptions in the CSV/JSON reports."]
+    lines[1:1] = ["", "Before sizing or deployment, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/account."]
     (reports/"book_recommendations.md").write_text("\n".join(lines),encoding="utf-8")
 
 def run_platform(platform):
@@ -2095,6 +2096,8 @@ See the platform READMEs for the equity curves at the end of each report.
 
 Separate account-rule simulations using normalized strategy R-multiples and block-bootstrap Monte Carlo.
 
+**Before sizing or deploying any book:** complete the [contract spec checklist](../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/account.
+
 | Account | Status | Risk dial |
 |---|---|---|
 | [The5ers $20,000 Bootcamp](The5ers-20K-Bootcamp/README.md) | **live**, Phase 1 | 0.15%/sleeve, evaluation and funded |
@@ -2257,6 +2260,7 @@ of USD 52.78, i.e. about 1.06% of the step, or 0.15% per sleeve on average.
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/{file})
 - [Methodology](../methodology.md)
+- [Required contract spec checklist for book sizing and deployment](../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
 {extra_links}
 
 The model uses normalized daily R-multiples and a 5-trading-day block bootstrap aligned to complete Monday-Friday weeks. Each simulation uses {N_SIMS:,} paths over {HORIZON} trading days. {sizing_note}

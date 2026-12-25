@@ -32,6 +32,8 @@ run_id | timestamp_utc | strategy_id | implementation_id | version_id | config_i
 | `manifest_sha256` | SHA-256 of the immutable run manifest. |
 | `artifact_ref` | Private path/ID to the reports, tester export or summary. Temporary raw exports follow the Stage 7 retention rule. |
 
+`05B_BOOK`: attach the [contract spec checklist](BOOK-CONTRACT-SPEC-CHECKLIST.md) evidence and sizing revision for each planned execution instrument on each firm/product/stage, server and target account. Missing, stale or mismatched evidence is not a `PASS`.
+
 ## 2. Manifest requirements
 
 The manifest must contain, at minimum:

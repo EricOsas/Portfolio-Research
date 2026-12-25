@@ -1,3 +1,10 @@
+## 2026-12-22 — Mandatory per-asset contract spec check before book sizing and deployment
+
+- `research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md`: verified target execution specs for every planned asset per firm/product/stage, server and account before Stage 5b sizing. Compare fresh target-account evidence with the sizing spec before deploy/rearm; missing, stale or mismatched evidence blocks release.
+- Linked from Stage 5b SOP, live preflight, both runlog templates, prop-firm methodology, relevant book/deployment records, and generated deployment sheets. Local `Deplotments/AGENTS.md` also points to it. Prior deployment evidence is not retroactively certified.
+- Verified: 33 checklist links resolve, 72 set-folder files in sync (only 8 Markdown outputs changed), sizing guard self-check passes, both generators compile. No live spec capture, account access, deployment, or VPS changes this session.
+- Next: capture one verified checklist row per asset on the target account before approving the next book or deployment. This is an operator gate, not a live runtime interlock.
+
 ## 2026-12-21 (23:40) — structural sizing guard: spec-derived contract multiplier + worst-trade ceiling
 
 - `analysis/build_set_files.py`: removed the hand-typed `ftm_unit_scale` dict. The multiplier now comes

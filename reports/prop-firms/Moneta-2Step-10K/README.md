@@ -1,5 +1,8 @@
 # Moneta Funded $10,000 2-Step Standard
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 **Status: live account purchased 2026-12-20.** No trades are deployed to it yet, so everything below still simulates the 2-step rules ahead of deployment and is rebuilt on every run.
 
 - [Account rules and assumptions](reports/account_rules.json)

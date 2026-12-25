@@ -1,5 +1,8 @@
 # VPS live state — 2026-12-07
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 First audit read from the **VPS itself** (`77.90.8.38`, HostBrr, Windows Server
 10.0.17763) rather than from a statement export. SSH was enabled on 2026-12-06;
 the terminal data directory is `%APPDATA%\MetaQuotes\Terminal\10CE948A…` (Five

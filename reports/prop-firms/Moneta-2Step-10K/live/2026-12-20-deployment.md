@@ -1,5 +1,8 @@
 # Moneta $10,000 2-Step Phase I — VPS deployment record (2026-12-20)
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Owner approved deployment to the existing The5ers VPS. Fresh install, own data
 dir, no shared tree with the The5ers terminals (The5ers terminals untouched).
 

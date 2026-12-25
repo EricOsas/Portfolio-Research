@@ -132,6 +132,8 @@ Week 2 example (2026-12-15): 19/21 = 90.5% strict minute+direction → FAIL on s
 
 ---
 
+**Deployment/rearm:** use the [contract spec checklist](research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) to compare each execution symbol with its Stage 5b sizing spec on the exact target account/server. A parity score does not substitute for this deployment check.
+
 ## 7. Stop conditions / escalations
 
 - Live terminal not running, account changed, or chart/EA missing → record, do not restart; ask owner.

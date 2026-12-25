@@ -1,5 +1,8 @@
 # Gold X9 in the Moneta $10k books — factual comparison
 
+> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
+
+
 Same MT5 export, same calibration, same validation window (721 sessions), same
 block-bootstrap seed as the stage sizing. Whole 0.01 lots at USD 10,000.
 Data files: [`gold_x9_stats.csv`](../reports/gold_x9_stats.csv),

@@ -2,6 +2,10 @@
 
 A changelog is a promise that nothing changes in secret. Every addition, correction and retirement is recorded here with its date, so you can always tell when a rule appeared and why.
 
+## 2026-12-22 — Per-instrument contract spec evidence required
+
+- Stage 5b and deployment/rearm now reference one [contract spec checklist](BOOK-CONTRACT-SPEC-CHECKLIST.md). Both runlog templates record the evidence requirement. Prior runs retain their original records and verdicts.
+
 ## 2026-12-17 — Live validation and maintenance standard added
 
 - Added the post-historical forward/demo/live lifecycle as a separate companion to Validation SOP v2.4.
