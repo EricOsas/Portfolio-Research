@@ -1591,6 +1591,8 @@ bool X9RestoreCancelledPendingOrders() {
         double desired = NormalizeDouble(isBuy ? swing + BuyEntryOffset * PipFactor : swing - SellEntryOffset * PipFactor, SymDigits);
         if (swing <= 0.0) { X9RemoveManualCancel(i); continue; }
         if (MathAbs(desired - price) > SymbolInfoDouble(TradeSym, SYMBOL_TRADE_TICK_SIZE) * 0.5) { X9RemoveManualCancel(i); continue; }
+        MqlTick x9rq;
+        if(!SymbolInfoTick(TradeSym,x9rq) || x9rq.time<=0 || TimeTradeServer()<x9rq.time || TimeTradeServer()-x9rq.time>15) continue;
         if (PlaceEntry(isBuy)) {
             X9RemoveManualCancel(i);
             restored = true;
@@ -1743,6 +1745,8 @@ void StrategyCloseDrive(ulong magic)
             PositionGetInteger(POSITION_TYPE)!=(long)GlobalVariableGet(key+".side"))continue;
          if(!X9AccountSupported() || !X9MarketOpen() ||
             !TerminalInfoInteger(TERMINAL_CONNECTED) || IsStopped() || !MQLInfoInteger(MQL_TRADE_ALLOWED))continue;
+         MqlTick x9q;
+         if(!SymbolInfoTick(TradeSym,x9q) || x9q.time<=0 || TimeTradeServer()<x9q.time || TimeTradeServer()-x9q.time>15)continue;
          trade.SetExpertMagicNumber(magic);
          if(!trade.PositionClose(ticket))continue;
       }

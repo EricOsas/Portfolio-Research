@@ -5121,7 +5121,7 @@ void TcLiveDeadlines()
          if(PositionOf(MagicC1,position) && PositionGetDouble(POSITION_SL)<=0 && S1.stop>0)
          {
             MqlTick quote;
-            if(SymbolInfoTick(_Symbol,quote))
+            if(SymbolInfoTick(_Symbol,quote) && quote.time>0 && now>=quote.time && now-quote.time<=15)
             {
                if((S1.dir>0 && quote.bid<=S1.stop) || (S1.dir<0 && quote.ask>=S1.stop)) CloseSleeve(S1,"recovered_stop_crossed");
                else if(!trade.PositionModify(position,S1.stop,PositionGetDouble(POSITION_TP)))

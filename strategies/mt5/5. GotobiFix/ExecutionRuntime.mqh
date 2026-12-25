@@ -1142,6 +1142,7 @@ string NewsGuardStatus()
 int      gfLease=INVALID_HANDLE;
 bool     gfRecoveryReady=false;
 datetime gfRecoveryRetry=0;
+long     gfCloseRejectTickMsc=0;   // tick-driven retry: skip until a newer tick arrives
 bool     gfTxDirty=true;
 bool     gfStorageFault=false;
 string   gfNote="";                     // last status for the panel
@@ -1368,7 +1369,8 @@ void GfClose(ulong ticket,string why)
       GlobalVariableDel(key+".active"); GlobalVariablesFlush();
    }
    MqlTick q;
-   if(!SymbolInfoTick(_Symbol,q) || q.bid<=0 || q.ask<=0) return;
+   if(!GfQuoteFresh(q)) return;                  // live quotes only: no attempts while the market is closed
+   if(q.time_msc<=gfCloseRejectTickMsc) return;  // wait for a newer tick before retrying a refused close
    MqlTradeRequest rq; MqlTradeResult rs; ZeroMemory(rq); ZeroMemory(rs);
    rq.action=TRADE_ACTION_DEAL; rq.symbol=_Symbol; rq.volume=vol; rq.position=ticket; rq.magic=(ulong)Magic;
    rq.type=(ptype==POSITION_TYPE_BUY)?ORDER_TYPE_SELL:ORDER_TYPE_BUY;
@@ -1384,7 +1386,7 @@ void GfClose(ulong ticket,string why)
    if(rs.order>0) { GfPersist(key+".hi",(double)(uint)(rs.order>>32)); GfPersist(key+".lo",(double)(uint)rs.order); }
    bool done=(rc==TRADE_RETCODE_DONE || rc==TRADE_RETCODE_DONE_PARTIAL);
    bool ambiguous=(rc==0 || rc==TRADE_RETCODE_TIMEOUT || rc==TRADE_RETCODE_CONNECTION || rc==TRADE_RETCODE_PLACED || rc==TRADE_RETCODE_ERROR);
-   if(!done && !ambiguous) GlobalVariableDel(key+".active");   // definitive failure: next pass may retry
+   if(!done && !ambiguous) { GlobalVariableDel(key+".active"); gfCloseRejectTickMsc=q.time_msc; }   // definitive failure: retry only on a newer tick
    GlobalVariablesFlush();
    if(!MQLInfoInteger(MQL_TESTER) || !(sent && done))
       PrintFormat("GF_CLOSE_%s position=%I64u reason=%s retcode=%u detail=%s",(sent&&done)?"REQUEST":"RETRY",id,why,rc,rs.comment);
@@ -1401,6 +1403,8 @@ bool GfDisasterStopFor(bool isLong,double ref,double &sl)
 void GfEnsureProtection(ulong ticket)
 {
    if(DisasterStopPips<=0 || !PositionSelectByTicket(ticket)) return;
+   MqlTick gq;
+   if(!GfQuoteFresh(gq)) return;                 // tick-gated: only with live quotes
    double cur=PositionGetDouble(POSITION_SL);
    if(cur>0) return;
    bool isLong=(PositionGetInteger(POSITION_TYPE)==POSITION_TYPE_BUY);
@@ -1630,6 +1634,8 @@ void GfRecoveryStep(datetime nowS)
    if(MQLInfoInteger(MQL_TESTER)) { gfRecoveryReady=true; return; }
    if(!TerminalInfoInteger(TERMINAL_CONNECTED) || nowS<gfRecoveryRetry) return;
    gfRecoveryRetry=nowS+30;
+   MqlTick rq;
+   if(!GfQuoteFresh(rq)) return;                 // tick-gated: only with live quotes
    if(!HistorySelect(0,TimeCurrent()+86400)) { GfLog("GF_RECOVERY history not available yet"); return; }
    GfScan();
    if(!gfScanOK) { GfLog("GF_RECOVERY position scan incomplete"); return; }

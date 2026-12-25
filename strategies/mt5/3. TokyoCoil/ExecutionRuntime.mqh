@@ -1280,12 +1280,23 @@ void Reconcile(Sleeve &s, string why_if_ours)
    s.closedR[n] = R; s.closedExit[n] = exit_t;
    s.pos_id = 0;
 }
+// A live, aged quote is required before any timer-driven close/modify is sent:
+// during market closure the last tick goes stale and blind retries flood the log.
+bool TcOrderQuoteFresh()
+{
+   if(MQLInfoInteger(MQL_TESTER))return true;
+   MqlTick q;
+   if(!SymbolInfoTick(_Symbol,q) || q.time<=0)return false;
+   datetime now=TimeTradeServer();
+   return now>=q.time && now-q.time<=15;
+}
 void CloseSleeve(Sleeve &s, string why)
 {
    ulong t;
    if(PositionOf(s.magic, t))
    {
       // Native request-boundary checkpoint owns settlement across restart.
+      if(!TcOrderQuoteFresh()){Reconcile(s,why);return;}
       trade.SetExpertMagicNumber(s.magic);
       bool sent=trade.PositionClose(t, DeviationPts);
       uint code=trade.ResultRetcode();
@@ -1430,6 +1441,7 @@ void StrategyCloseDrive(ulong magic)
          if((ulong)PositionGetInteger(POSITION_IDENTIFIER)!=id ||
             PositionGetString(POSITION_SYMBOL)!=_Symbol || (ulong)PositionGetInteger(POSITION_MAGIC)!=magic ||
             PositionGetInteger(POSITION_TYPE)!=(long)GlobalVariableGet(key+".side"))continue;
+         if(!TcOrderQuoteFresh())continue;
          trade.SetExpertMagicNumber(magic);
          if(!trade.PositionClose(ticket,DeviationPts))continue;
       }

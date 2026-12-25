@@ -1284,6 +1284,8 @@ void StrategyCloseDrive(ulong magic)
             PositionGetString(POSITION_SYMBOL)!=_Symbol || (ulong)PositionGetInteger(POSITION_MAGIC)!=magic ||
             PositionGetInteger(POSITION_TYPE)!=(long)GlobalVariableGet(key+".side"))continue;
          if(!TTTradeConnectionReady())continue;
+         MqlTick ttq;
+         if(!SymbolInfoTick(_Symbol,ttq) || ttq.time<=0 || TimeTradeServer()<ttq.time || TimeTradeServer()-ttq.time>15)continue;
          trade.SetExpertMagicNumber(magic);
          if(!trade.PositionClose(ticket))continue;
       }

@@ -4547,7 +4547,9 @@ void OnTimer()
     MqlTick tick;
     if(!RBERecoveryQuote(tick))
     {
-        if((bool)TerminalInfoInteger(TERMINAL_CONNECTED)) { DeleteOrders(now); ClosePosTime(now); }
+        MqlTick stale;
+        bool quoteOK=(bool)SymbolInfoTick(_Symbol,stale) && stale.time>0 && now>=stale.time && now-stale.time<=15;
+        if((bool)TerminalInfoInteger(TERMINAL_CONNECTED) && quoteOK) { DeleteOrders(now); ClosePosTime(now); }
         // A quote wait must not leave a newly initialized panel empty.
         RBERestackPanel(now);
         if(CanPanel()) UpdatePanel(now);
