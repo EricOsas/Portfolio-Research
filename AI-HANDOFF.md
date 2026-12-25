@@ -1,3 +1,10 @@
+## 2026-12-25 — Contract-spec gate published
+
+- Committed as `3ffa199` and pushed to `origin/main`; `HEAD == origin/main` verified.
+- Rebase preserved newer `origin/main` commit `fc3d07d` and unrelated unstaged edit in `analysis/build_live_and_prop_reports.py`. That unrelated edit remains uncommitted.
+- Mid-week VPS/terminal check and Moneta session check have not run in this turn.
+- Next: run read-only mid-week state check; prompt Moneta session `ses_d6cbba864ffeSBBfdLkKeUmIt7` to check account 811057 terminal.
+
 ## 2026-12-22 — Mandatory per-asset contract spec check before book sizing and deployment
 
 - `research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md`: verified target execution specs for every planned asset per firm/product/stage, server and account before Stage 5b sizing. Compare fresh target-account evidence with the sizing spec before deploy/rearm; missing, stale or mismatched evidence blocks release.
