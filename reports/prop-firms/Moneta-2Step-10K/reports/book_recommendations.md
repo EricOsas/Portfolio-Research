@@ -1,7 +1,6 @@
 # Moneta Funded $10k 2-Step Standard — book ranking
 
-> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
-
+Before sizing or deployment, complete the [contract spec checklist](../../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/account.
 
 Base comparison risk: USD 50 requested total risk per book trade.
 

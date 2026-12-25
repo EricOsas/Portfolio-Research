@@ -1,13 +1,11 @@
 # Tradeify $50,000 Growth futures
 
-> **2026-12-22 — Contract spec requirement:** Before any future book sizing or deploy/rearm, complete the [contract spec checklist](../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md) for every planned asset on each target firm/product/stage, server and account. Missing, stale or mismatched evidence blocks release. This entry does not certify prior deployments.
-
-
 **Status: simulation only.** No Tradeify account is held, so this folder models the Growth rules with nothing deployed.
 
 - [Account rules and assumptions](reports/account_rules.json)
 - [Monte Carlo results](reports/monte_carlo_evaluation_funded_payout.csv)
 - [Methodology](../methodology.md)
+- [Required contract spec checklist for book sizing and deployment](../../../research-standard/BOOK-CONTRACT-SPEC-CHECKLIST.md)
 - [Book rankings](reports/book_rankings.csv)
 - [Book recommendations](reports/book_recommendations.md)
 - [Recovery-mode scenarios](reports/recovery_mode.csv)
