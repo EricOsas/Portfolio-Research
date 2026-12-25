@@ -1,3 +1,14 @@
+## 2026-12-25 (15:15 local) — Mid-weekly VPS/terminal check (read-only)
+
+- VPS `77.90.8.38` local 15:06–15:15 +01. All three terminals up and Responding: `10CE…` 26899008 pid 2336 (since 12-21 13:16:34, TCP est 212.117.171.21), `D0E8…` 26899211 pid 5232 (since 12-21 13:24:09, TCP est 212.117.171.20), `D7B0…` 811057 pid 4588 (since 12-21 09:41:11, TCP est 166.117.11.250). `MT5-Start-Terminals` Ready, last run 12-21 22:55:55 result 0; no FTM process.
+- Journals active 2026-12-22..24 for all 3; 0 error lines in 20261224 logs; 20261225 logs 0 bytes at check time.
+- 26899008 `book_audit.csv` 15:10–15:15: balance **5064.80**, equity **5065.78**, margin 483.20, free 4581.60; 2 positions (USDJPY 0.07 @161.873 +3.54; EURJPY 0.07 @173.344 −1.21, both GotobiFix `GF L 20261225`); 21 pending XAUUSD.
+- **`daily_check.py --quiet` rc=2 (findings, not a blow-up):**
+  - 11 stale armed XAUUSD pending orders with magic **647901–647909 / comments X9S1–X9S9** (tickets 653407941–653407963) — outside live Gold_X9 range. Live `chart01` is `Gold_X9` v6.4 **InpMagic=760101** (initialized 12-21 13:17:46); `chart08` BookAudit `PurgeKeepMagics=760101-760121`. Not purged (needs owner approval via `book_command.txt`).
+  - "sleeve(s) not attached: Gold_X9_v6_3" = **stale script** (live expert name is `Gold_X9`; attached list: BookAudit, FlashTriggerORB, Gold_X9, GotobiFix, OpenDrive, OvernightBiasRangeBreakout, TokyoCoil). Not edited this turn.
+- 26899211: last Gold_X9 `[LOT_AUDIT]` 2026-12-24 19:00:01 **Bal=5077.38 USD**; 0 error lines in 20261224. 811057 Moneta: last journal 12-24 22:19:01, order **#11749157 sell stop 0.02 XAUUSD @3570.22 sl 3586.17 tp 3457.82** placed 12-24 00:00:01; balance/equity not in logs → **unverified**. Moneta session `ses_d6cbba864ffeSBBfdLkKeUmIt7` prompted (delivered) to check its terminal.
+- No VPS changes, no restart, no set changes. Next: weekly parity trigger after Friday 2026-12-25 NY close (post-rollover ~23:00 local); owner decide on purging 11 stale XAUUSD pendings + updating `daily_check.py`; wait Moneta session reply.
+
 ## 2026-12-25 — Contract-spec gate published
 
 - Committed as `3ffa199` and pushed to `origin/main`; `HEAD == origin/main` verified.
