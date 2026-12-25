@@ -1,3 +1,9 @@
+## Fifty-fourth pass - 2026-12-25: fresh-quote gate on timer-driven closes (all EAs compiled + deployed)
+
+- GotobiFix: unbounded `GF_CLOSE_RETRY` flood (100k+ retcode 10018 MARKET_CLOSED over Christmas closure) fixed in `ExecutionRuntime.mqh` — `GfClose` requires `GfQuoteFresh` and a tick newer than `gfCloseRejectTickMsc` (rejected tick ms recorded; definitive failure deletes `.active`, retry resumes only on a newer tick); `GfEnsureProtection` and `GfRecoveryStep` gated by `GfQuoteFresh`. Same freshness gate added: X9 `ExecutionRuntime.mqh` (StrategyCloseDrive + X9RestoreCancelledPendingOrders), TokyoCoil `ExecutionRuntime.mqh` (`TcOrderQuoteFresh`, CloseSleeve) + `StrategyEngine.mqh` (TC_PROTECTION_RETRY), RBE `StrategyEngine.mqh` (OnTimer stale-quote branch), TuesdayTurnaround `ExecutionRuntime.mqh` (StrategyCloseDrive).
+- Evidence: headless MetaEditor compiles all 5 shells `Result: 0 errors, 0 warnings`; ex5 SHA256 prefixes GotobiFix `3639EEA58B`, Gold_X9 `B0D06D595A`, TokyoCoil `7588395524`, RangeBreakout `36B3541F5A`, TuesdayTurnaround `AE4150691A`; deployed identical to all four VPS Experts trees (install-root and AppData portable both). Local+repo binaries at commit `52b8a55` (pushed main).
+- Live use: 26899211 Gold_X9 re-armed with `InpTotalDDResetID=1`, `TradeFrequency=1` (Low) — log `[X9_DD] Persistent TOTAL DD lock released: reset ID=1, latched ID=0.`; 26899008 flood stopped (0 retries after new build), other EAs detached there, retirement scheduled `MT5-Retire-26899008` 2026-12-27 22:50 local (see `Documents\Portfolio\Deplotments\AI-HANDOFF.md`).
+
 ## Fifty-third pass - 2026-12-21: cold-start proof on the VPS; data root moved to install-root portable mode
 
 - **Data root changed after the 05:30 boot** (not an EA change): from 05:32 the four terminals
