@@ -1554,6 +1554,15 @@ void NBMNewsWantCapture()
    GlobalVariablesFlush();
    PrintFormat("[NBM] NEWS_FLATTEN durable want captured ticket=%I64u before transport",ticket);
 }
+
+long NBMCloseRejectTickMsc=0;   // tick of the last definitive close rejection
+bool NBMQuoteFresh(MqlTick &q)
+{
+   if(!SymbolInfoTick(_Symbol,q) || q.bid<=0 || q.ask<q.bid || q.time<=0) return false;
+   if(MQLInfoInteger(MQL_TESTER)) return true;
+   datetime now=TimeTradeServer();
+   return now>=q.time && now-q.time<=15;
+}
 void NBMNewsDrive()
 {
    if(NewsGuardIsTester())return;
@@ -1585,6 +1594,9 @@ void NBMNewsDrive()
    double attempts=GlobalVariableGet(key+"attempts");
    if(attempts>=3)return;
    if(TimeCurrent()<(datetime)GlobalVariableGet(key+"retryafter"))return;
+   MqlTick quote;
+   if(!NBMQuoteFresh(quote))return;                       // market shut: no news close off a frozen tick
+   if(quote.time_msc<=NBMCloseRejectTickMsc)return;       // wait for a newer tick before retrying
    double opened=0,exited=0;int side=0;
    if(!NBMNewsCompleteExit(id,opened,exited,side))return;
    if(!NBMNewsAllOrdersSettled(id))return; // another helper's close is still working
@@ -1640,6 +1652,7 @@ void NBMNewsDrive()
       ret==10033 || ret==10034 || ret==10035 || ret==10038 || ret==10040;
    if(refused && order==0 && deal==0)
    {
+      NBMCloseRejectTickMsc=quote.time_msc; // definitive: retry only on a newer tick
       NBMNewsPut("valid",1); // keep the durable want; bounded retry only
       NBMNewsPut("retryafter",(double)(TimeCurrent()+5));
       GlobalVariablesFlush();

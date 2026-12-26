@@ -108,16 +108,28 @@ a separate, older rule in each EA's `PlaceEntry`).
 | gate on `TimeCurrent()` only | `TimeCurrent()` is the last tick time; it proves nothing new during a closure |
 | deleting the durable intent on a definitive reject and re-creating it on the next timer pass | two intents, two attempts, no proof |
 
-## 5. Status (pass 54, 2026-12-25)
+## 5. Status (pass 55, 2026-12-26)
 
 | EA | gate added | compiled |
 |---|---|---|
 | GotobiFix | `GfClose` (fresh + newer-tick), `GfEnsureProtection`, `GfRecoveryStep` | 0/0 |
 | X9 | `StrategyCloseDrive`, `X9RestoreCancelledPendingOrders` | 0/0 |
 | TokyoCoil | `TcOrderQuoteFresh`, `CloseSleeve`, `TC_PROTECTION_RETRY` | 0/0 |
-| RBE | `OnTimer` stale-quote branch | 0/0 |
+| RBE (2. OvernightBiasRangeBreakout) | `OnTimer` stale-quote branch | 0/0 |
 | TuesdayTurnaround | `StrategyCloseDrive` | 0/0 |
-| Index Book remainder (VaultBreak, OBR, OpenDrive, NQPrecisionBot, OpeningShock, Sigma, FlashTriggerORB, NoiseBandMomentum, FVG Duo, VWAPPullback) | **pending** — audit of each sender, same shape | not yet |
+| 1. VaultBreak | `VbQuoteFresh` + `VbCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 2. OvernightBiasRangeBreakout | `OBRQuoteFresh` + `OBRCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 3. OpenDrive | `ODQuoteFresh` + `ODCloseRejectTickMsc` in `NativeClosePosition`; `ODQuoteFresh` in `NativeModifySL` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 4. NQPrecisionBot | `NQPQuoteFresh` + `NQPCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 5. OpeningShockContinuation | `OSQuoteFresh` + `OSCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 6. SigmaBreakout | `SigmaQuoteFresh` + `SigmaCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 7. FlashTriggerORB | `FlashQuoteFresh` + `FlashCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 8. NoiseBandMomentum | `NBMQuoteFresh` + `NBMCloseRejectTickMsc` in `NBMNewsDrive`; tick-only `NBMManage` closes already require a fresh tick | 0/0 (compiled only, no closed-market log evidence yet) |
+| 9. FVG Duo | `FvgQuoteFresh` + `FvgCloseRejectTickMsc` in `FvgSendClose`; `FvgQuoteFresh` in `ExecuteModify` | 0/0 (compiled only, no closed-market log evidence yet) |
+| 10. VWAPPullback | `VWPQuoteFresh` + `VWPCloseRejectTickMsc` in `CloseOwned` | 0/0 (compiled only, no closed-market log evidence yet) |
+
+Pass-55 builds are committed in `portfolio-research` but **not yet deployed to the VPS** (deploy/restart waits for
+owner approval); the live VPS binaries therefore still predate the Index Book gate.
 
 ## 6. Verification is never "it compiled"
 

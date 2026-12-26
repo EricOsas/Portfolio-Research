@@ -804,10 +804,23 @@ double RoundPrice(double price)
    double tick=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_SIZE);
    return NormalizeDouble(MathRound(price/tick)*tick,_Digits);
 }
+
+long SigmaCloseRejectTickMsc=0;   // tick of the last definitive close rejection
+bool SigmaQuoteFresh(MqlTick &q)
+{
+   if(!SymbolInfoTick(_Symbol,q) || q.bid<=0 || q.ask<q.bid || q.time<=0) return false;
+   if(MQLInfoInteger(MQL_TESTER)) return true;
+   datetime now=TimeTradeServer();
+   return now>=q.time && now-q.time<=15;
+}
+
 void CloseOwned(string why)
 {
    if(!MQLInfoInteger(MQL_TESTER) && !SigmaRuntimeAccountContextValid()){SigmaDraw();return;}
    if(!MQLInfoInteger(MQL_TESTER) && !TerminalInfoInteger(TERMINAL_CONNECTED)) return;
+   MqlTick quote;
+   if(!SigmaQuoteFresh(quote)) return;                  // market shut or frozen feed: no close attempt
+   if(quote.time_msc<=SigmaCloseRejectTickMsc) return;  // a refusal is not a licence to re-arm on the same tick
    for(int i=PositionsTotal()-1;i>=0;i--)
    {
       ulong ticket=PositionGetTicket(i);
@@ -823,7 +836,12 @@ void CloseOwned(string why)
             closed=ret==TRADE_RETCODE_DONE || ret==TRADE_RETCODE_DONE_PARTIAL;
          }
          if(!closed || (ret!=TRADE_RETCODE_DONE && ret!=TRADE_RETCODE_DONE_PARTIAL))
-         { failedOrders++; PrintFormat("SIGMA_CLOSE_REJECT %s ret=%u",why,ret); }
+         {
+            failedOrders++; PrintFormat("SIGMA_CLOSE_REJECT %s ret=%u",why,ret);
+            bool ambiguous=ret==0 || ret==TRADE_RETCODE_PLACED || ret==TRADE_RETCODE_ERROR ||
+               ret==TRADE_RETCODE_TIMEOUT || ret==TRADE_RETCODE_CONNECTION;
+            if(!ambiguous && !MQLInfoInteger(MQL_TESTER)) SigmaCloseRejectTickMsc=quote.time_msc;
+         }
       }
    }
 }

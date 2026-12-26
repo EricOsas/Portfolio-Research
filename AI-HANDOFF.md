@@ -1,3 +1,11 @@
+## 2026-12-26 (01:20 local) — Quote-freshness gate added to all remaining Index Book EAs (compiled 0/0, not deployed)
+
+- Added the standard gate (`<Px>QuoteFresh` + `<Px>CloseRejectTickMsc`, timestamp check against `TimeTradeServer()`, 15 s ceiling, `MQL_TESTER` exempt) to the remaining Index Book senders: `CloseOwned` in VaultBreak (`Vb`), OvernightBiasRangeBreakout (`OBR`), NQPrecisionBot (`NQP`), OpeningShockContinuation (`OS`), SigmaBreakout (`Sigma`), FlashTriggerORB (`Flash`), VWAPPullback (`VWP`); `NBMNewsDrive` in NoiseBandMomentum (`NBM`, tick-only `NBMManage` closes already require a fresh tick); `FvgSendClose` + `ExecuteModify` in FVG Duo (`Fvg`); `NativeClosePosition` + `NativeModifySL` in OpenDrive (`OD`). Definitive rejections record the tick; ambiguous retcodes keep the durable-intent path.
+- Headless MetaEditor compiles (repo tree copied to a temp `MQL5\Experts\_qfcheck`, removed after): all 10 `.mq5` `Result: 0 errors, 0 warnings`.
+- `EA_Standards/QUOTE_FRESHNESS_STANDARD.md` §5 status table updated to pass 55 with per-EA helper names.
+- **Not deployed**: VPS `Experts` binaries on 26899211/26899008 still predate this gate; deploy + EA reload needs owner approval. No closed-market log evidence for these builds yet (compiled only).
+- Equipment note: NQ Precision Bot's `.mq5` name contains spaces, so MetaEditor wrote no readable compile log for the original path; re-compiled an identical copy as `NQPrecisionBotCheck.mq5` and it returned `0 errors, 0 warnings`.
+
 ## 2026-12-26 (00:45 local) — EA standards + research tree landed; 26899008 retirement armed; daily_check retargeted to 26899211
 
 - **Committed `fa6ce45`** (verified in this session): `strategies/mt5/EA_Standards/` (clock, news, panel, hygiene, new `QUOTE_FRESHNESS_STANDARD.md`), `research/` (engine, tests, parity-kit, parity evidence, `journal/runs.jsonl.gz`, `data_index.json`, `LIVE_REVIEW_QUEUE.json`, `test_parity.py`, README), `data/DATA-04/scripts/mt5/ExportUSTEC.mq5` + ini, `MT5_Strategy_Architecture_Standard.md` / `NT8_...` beside the strategies, `AGENTS.md` §7 repointed to `research/`, `.gitattributes` `*.gz binary`. `research/tests/test_engine.py` printed `PASS (0 failure(s))` and `research/test_parity.py` ran 4 tests OK before commit.

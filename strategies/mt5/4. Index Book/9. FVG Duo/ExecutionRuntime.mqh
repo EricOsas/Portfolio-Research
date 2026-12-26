@@ -1890,6 +1890,15 @@ bool FvgDefiniteCloseReject(uint code)
           code==TRADE_RETCODE_TRADE_DISABLED || code==TRADE_RETCODE_MARKET_CLOSED ||
           code==TRADE_RETCODE_NO_MONEY || code==TRADE_RETCODE_PRICE_CHANGED || code==TRADE_RETCODE_PRICE_OFF;
 }
+
+long FvgCloseRejectTickMsc=0;   // tick of the last definitive close rejection
+bool FvgQuoteFresh(MqlTick &q)
+{
+   if(!SymbolInfoTick(_Symbol,q) || q.bid<=0 || q.ask<q.bid || q.time<=0) return false;
+   if(MQLInfoInteger(MQL_TESTER)) return true;
+   datetime now=TimeTradeServer();
+   return now>=q.time && now-q.time<=15;
+}
 bool FvgSendClose(double volume,int mode,string reason)
 {
    if(!FvgCloseAdvance() || g_fvgClose.phase==3 || FvgActivePositionOrder(ownedPositionId) ||
@@ -1900,6 +1909,9 @@ bool FvgSendClose(double volume,int mode,string reason)
    long now=(long)TimeTradeServer();
    if(now<=0)now=(long)TimeCurrent();
    if(now<=g_fvgClose.attempted)return false;
+   MqlTick quote;
+   if(!FvgQuoteFresh(quote))return false;                  // market shut: no close off a frozen tick
+   if(quote.time_msc<=FvgCloseRejectTickMsc)return false;  // a refusal is not a licence to re-arm on the same tick
    if(g_fvgClose.phase==0)
    {
       g_fvgClose.id=ownedPositionId;g_fvgClose.ticket=ownedTicket;g_fvgClose.side=ownedSide;
@@ -1935,7 +1947,7 @@ bool FvgSendClose(double volume,int mode,string reason)
    if(g_fvgClose.order==0 && result.deal!=0 && HistoryDealSelect(result.deal))
       g_fvgClose.order=(ulong)HistoryDealGetInteger(result.deal,DEAL_ORDER);
    if(FvgDefiniteCloseReject(result.retcode) && g_fvgClose.order==0 && result.deal==0)
-      g_fvgClose.phase=1;
+   {g_fvgClose.phase=1;FvgCloseRejectTickMsc=quote.time_msc;}
    FvgCloseSave();
    if(g_fvgClose.phase==1 && g_fvgClose.mode==2)FvgCloseClear();
    PrintFormat("FVG_CLOSE_ATTEMPT pos=%I64u order=%I64u volume=%.2f code=%u submitted=%d phase=%d",
@@ -2262,6 +2274,8 @@ bool TrimToRiskCap(double stopPrice)
 
 bool ExecuteModify(double newSL, double newTP, string newComment)
 {
+   MqlTick quote;
+   if(!FvgQuoteFresh(quote)) return false;                    // market shut: no modify off a frozen tick
    if(NewsGuardModifyPaused(News_Block_Modification)) return false;
    if(!ownedActive || ownedTicket == 0 || FvgCloseActive() ||
       !FvgOwnedProof(ownedTicket,ownedPositionId,ownedSide)) return false;

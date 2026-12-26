@@ -1437,9 +1437,21 @@ string ODNewsCloseKey()
    return "ODNG_"+IntegerToString((long)ODChecksum(ODStateIdentity()))+"_"+IntegerToString((long)g_ownedId);
 }
 
+
+long ODCloseRejectTickMsc=0;   // tick of the last definitive close rejection
+bool ODQuoteFresh(MqlTick &q)
+{
+   if(!SymbolInfoTick(_Symbol,q) || q.bid<=0 || q.ask<q.bid || q.time<=0) return false;
+   if(MQLInfoInteger(MQL_TESTER)) return true;
+   datetime now=TimeTradeServer();
+   return now>=q.time && now-q.time<=15;
+}
 bool NativeClosePosition(ulong ticket, const bool newsContinuation=false)
 {
    ODReconcile();
+   MqlTick quote;
+   if(!ODQuoteFresh(quote)) return false;                    // market shut: no close off a frozen tick
+   if(quote.time_msc<=ODCloseRejectTickMsc) return false;   // a refusal is not a licence to re-arm on the same tick
    if(!g_recoveryReady || g_closePending || !PositionSelectByTicket(ticket) || !ODSelectedOwned()) return false;
    if(!g_closeRequested) {g_closeRequested=true;if(!ODSaveState())return false;}
    if(TimeCurrent()<g_closeRetryAfter) return false;
@@ -1480,7 +1492,7 @@ bool NativeClosePosition(ulong ticket, const bool newsContinuation=false)
    {
       // Timeouts/connection loss are ambiguous: never send another close blindly.
       if(result.retcode!=0 && result.retcode!=TRADE_RETCODE_TIMEOUT && result.retcode!=TRADE_RETCODE_CONNECTION)
-      {g_closePending=false;ODSaveState();}
+      {g_closePending=false;ODCloseRejectTickMsc=quote.time_msc;ODSaveState();}
       PrintFormat("OpenDrive: Close pending/refused (%u) %s",result.retcode,result.comment);
       return false;
    }
@@ -1491,6 +1503,8 @@ bool NativeClosePosition(ulong ticket, const bool newsContinuation=false)
 bool NativeModifySL(ulong ticket, double newSL)
 {
    ODReconcile();
+   MqlTick quote;
+   if(!ODQuoteFresh(quote)) return false;                    // market shut: no stop modify off a frozen tick
    if(!g_recoveryReady || !PositionSelectByTicket(ticket) || !ODSelectedOwned()) return false;
    double current=PositionGetDouble(POSITION_SL);
    double tick=SymbolInfoDouble(_Symbol,SYMBOL_TRADE_TICK_SIZE);
