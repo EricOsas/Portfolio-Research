@@ -1,0 +1,9 @@
+{
+  "model": "single-bar-fixture-v1",
+  "data_sha256": "0b86670bed1be5399855fb17d8e7e2bb141c53925b0977ab01e83603e617525a",
+  "bar_count": 8,
+  "trade_count": 6,
+  "timestamp": "UTC bar open; exit stamp identifies same bar, not actual intrabar time",
+  "friction": "zero",
+  "fill_policy": "stop-first; unresolved exits at bar close; no carry"
+}

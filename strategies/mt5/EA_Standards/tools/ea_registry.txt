@@ -1,0 +1,46 @@
+# EA / broker / vendor registry used by ea_lint.py. USER-OWNED DATA: add every new EA, broker, prop firm or vendor you work with.
+# kind,match,token        kind  = ea | broker | vendor
+#                         match = name    (case-insensitive, words may be joined by space/_/-/nothing: "ORB Scalper" also hits ORB_Scalper, OrbScalper)
+#                                 acronym (case-sensitive, standalone or at a camel/underscore boundary: ORB hits ORB_Start, not "absorb")
+#                                 prefix  (case-sensitive identifier prefix followed by Upper/_/digit: Tc hits TcClockInit, TC_FIXED, not "Tcp")
+# The EA being scanned is exempt from its own entries (identity is read from ea_identity.txt, else the .mq5 file name).
+ea,name,ORB Scalper
+ea,prefix,Orb
+ea,prefix,Cct
+ea,prefix,Fvg
+ea,prefix,Obrb
+ea,prefix,Rbe
+ea,prefix,Nqpb
+ea,prefix,Vb
+ea,acronym,ORB
+ea,name,CCT Alpha Bot
+ea,acronym,CCT
+ea,name,TokyoCoil
+ea,prefix,Tc
+ea,prefix,TC
+ea,name,FVG Duo
+ea,name,Opening Drive FVG
+ea,name,X9 Gold
+ea,acronym,X9
+ea,name,Range Breakout EA
+ea,acronym,RBE
+ea,name,Overnight Bias Range Breakout
+ea,acronym,OBRB
+ea,name,EMA930
+ea,name,NQPrecisionBot
+ea,acronym,NQPB
+ea,name,VaultBreak
+ea,name,Liquidity Reaper
+ea,acronym,JOAT
+ea,name,DTR-CRT
+ea,name,Gotobi Fix
+ea,name,GotobiFix
+ea,prefix,Gf
+ea,prefix,GF
+broker,name,IC Markets
+broker,name,ICMarkets
+broker,name,Raw Trading
+broker,name,FundingPips
+broker,name,Exness
+broker,name,Tradeify
+vendor,name,Strange Labs

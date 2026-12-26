@@ -5,6 +5,7 @@
 
 # Compiled experts and other binaries are never tracked; keep them byte-exact.
 *.ex5 binary
+*.gz binary
 *.ex4 binary
 *.png binary
 *.jpg binary

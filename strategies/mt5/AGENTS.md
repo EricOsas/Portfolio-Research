@@ -13,13 +13,14 @@ contract is section 5, its journal is section 10).
 | This contract | `MQL5\Experts\AGENTS.md` |
 | Structural documentation of every EA | `MQL5\Experts\EA_STRUCTURE.md` |
 | Session continuity (newest first, shared with OpenCode) | `MQL5\Experts\AI-HANDOFF.md` |
-| Clock standard + verbatim code blocks | `Documents\Strategies\Building & Testing\templates\mt5\EA_Standards\CLOCK_STANDARD.md` (v1.5) |
-| Design/signature standard (normative) | `...\templates\mt5\EA_Standards\EA_DESIGN_STANDARD.md` |
-| Hygiene checklist + linter | `...\templates\mt5\EA_Standards\EA_HYGIENE.md`, `tools\ea_lint.py` |
-| Clock splice/verify | `...\EA_Standards\tools\clk_splice.py`, `clk_verify.py` |
-| News guard standard + verifier | `...\EA_Standards\NEWS_GUARD.md`, `NEWS_FEED_STANDARD.mqh`, `NewsGuardCore.mqh`, `tools\news_verify.py` |
-| Clock conformance suite | `...\EA_Standards\tests\mql5\ClkConformance.mq5`, `tests\mql5\run_conformance.py` |
-| Python (research, validation, parity) | `Documents\Strategies\Building & Testing\Python` |
+| Clock standard + verbatim code blocks | `strategies/mt5/EA_Standards/CLOCK_STANDARD.md` (v1.5) |
+| Design/signature standard (normative) | `strategies/mt5/EA_STRUCTURE.md` |
+| Hygiene checklist + linter | `strategies/mt5/EA_Standards/EA_HYGIENE.md`, `EA_Standards/tools/ea_lint.py` |
+| Quote freshness gate (no execution off a stale tick) | `strategies/mt5/EA_Standards/QUOTE_FRESHNESS_STANDARD.md` |
+| Clock splice/verify | `strategies/mt5/EA_Standards/tools/clk_splice.py`, `clk_verify.py`, `CLK_CORE.mqh`, `CLK_ADAPTER.mqh` |
+| News guard standard + verifier | `strategies/mt5/EA_Standards/NEWS_GUARD.md`, `NEWS_FEED_STANDARD.mqh`, `NewsGuardCore.mqh`, `tools/news_verify.py` |
+| Clock conformance suite | `strategies/mt5/EA_Standards/tests/mql5/ClkConformance.mq5`, `tests/mql5/run_conformance.py` |
+| Python (research, validation, parity) | `research/` in `portfolio-research` |
 
 Nothing except MQL5 sources, compiled binaries, presets and strategy documentation may live in
 this tree. **Python is forbidden here** (section 7).
@@ -237,6 +238,10 @@ exit, OCO, stop-loss, take-profit, adoption, restart-recovery or finalisation pa
 `EA_HYGIENE.md` is the checklist; `python tools/ea_lint.py <folder>` is the mechanical part. The
 review gate also requires:
 
+* **quote freshness (`QUOTE_FRESHNESS_STANDARD.md`)**: no close, protection, modify or cancel request
+  from a timer, recovery or retry path unless `SymbolInfoTick` returns a live quote (bid/ask valid,
+  tick age <= 15 s vs `TimeTradeServer()`, tester exempt), and a definitive reject records the tick's
+  `time_msc` so the retry resumes only on a newer tick;
 * no `WebRequest` outside the NEWS-GUARD block (section 3b), no `#import`, no DLL flag, no `Sleep` in the tick path, no `Comment()` HUD;
 * no `FILE_COMMON` path needed for correctness (accepted exceptions listed per EA);
 * no hard-coded broker server offsets, no broker whitelists, no `"Mar 8 … Nov 6"` DST heuristics;
@@ -248,14 +253,17 @@ review gate also requires:
 
 ## 7. Python lives outside this tree
 
-Research, validation, parity and report tooling is Python and belongs in
-`Documents\Strategies\Building & Testing\Python`:
+Research, validation, parity and report tooling is Python and belongs in the
+`portfolio-research` repository (`research/` for the engine, parity kit, evidence and journal;
+`analysis/` for the report engines; `data/DATA-04/` for the data builds):
 
 ```
-Python/
+research/
   engine/     clock.py  money.py  costs.py  bars.py  ledger.py  parity.py  mt5.py  nt8.py
-  tests/      test_engine.py          # 13 tests, run: python tests/test_engine.py
-  legacy/     the per-EA suites, moved out of Experts and kept runnable
+  tests/      test_engine.py          # 13 tests, run: python research/tests/test_engine.py
+  parity-kit/ fixed fixture kit (replay.py, compare.py, ReplayParity.mq5, Parity.cs)
+  parity/     per-run parity evidence
+  journal/    runs.jsonl.gz
 ```
 
 `engine` is the single source of truth for the clock rules, the money contract, the trade ledger
@@ -283,7 +291,7 @@ recorded; the current known one is `GotobiFix/ExecutionRuntime.mqh:913` (uncheck
 presentation, not proof.
 
 **Conformance.** `python tests/mql5/run_conformance.py` must print `FAILURES: 0`.
-**Suites.** `python Python/tests/test_engine.py` must print `PASS (0 failure(s))`.
+**Suites.** `python research/tests/test_engine.py` must print `PASS (0 failure(s))`.
 **Never** claim a compile, test, backtest or live check that was not run in this session.
 
 ## 9. Magic registry

@@ -1,0 +1,12 @@
+# clock_profiles.csv - USER-OWNED DATA (copy to <terminal Common>\Files\clock_profiles.csv). Broker knowledge lives here, never in EA code.
+# pattern,rule,baseMinutes
+#   pattern      lowercase substring of "<server name> <company name>" as the terminal reports them (first matching line wins)
+#   rule         NONE | US | EU    (does the SERVER clock follow US DST, EU DST, or never change)
+#   baseMinutes  server minus UTC in STANDARD (non-DST) time, multiple of 15   e.g. server = NY close +7  ->  US,120
+# Seeded from the previously trusted per-EA clock code. Re-verify against a live offset before relying on a line.
+# A line is optional: unknown brokers resolve live from their own history. Add a line only to pin a broker for the tester.
+icmarkets,US,120
+raw trading,US,120
+fundingpips,US,180
+# Fixed UTC (server, not instrument hours): https://get.exness.help/hc/en-us/articles/360014390760
+exness-mt5real21,NONE,0

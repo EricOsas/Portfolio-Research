@@ -13,6 +13,10 @@ on:
       - "analysis/strategies.json"
       - "analysis/requirements.txt"
       - "strategies/mt5/**"
+      # Docs and the standards tree never change a report; keep them inert.
+      - "!strategies/mt5/**/*.md"
+      - "!strategies/mt5/EA_Standards/**"
+      - "!strategies/mt5/**/docs/**"
       - ".github/workflows/build-equity-reports.yml"
   workflow_dispatch:
 

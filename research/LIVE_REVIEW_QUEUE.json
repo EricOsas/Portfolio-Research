@@ -1,0 +1,406 @@
+﻿[
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\9. FVG_Duo_NT\\FVG_Duo_NT8.cs",
+        "relative":  "3. Index Book\\9. FVG_Duo_NT\\FVG_Duo_NT8.cs",
+        "entry_utc":  "2026-11-14T08:04:46+00:00",
+        "latest_utc":  "2026-11-14T08:04:46+00:00",
+        "latest_file":  "FVG_Duo_NT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\9. FVG_Duo_NT\\FvgDuoCore.cs",
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\9. FVG_Duo_NT\\FVG_Duo_NT8.cs"
+                  ],
+        "mtime":  1794643486.6663945,
+        "rank":  1
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\9. FVG_Duo\\FVG_Duo.mq5",
+        "relative":  "4. Index Book\\9. FVG_Duo\\FVG_Duo.mq5",
+        "entry_utc":  "2026-11-12T18:52:05+00:00",
+        "latest_utc":  "2026-11-14T07:23:17+00:00",
+        "latest_file":  "ExecutionRuntime.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\9. FVG_Duo\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\9. FVG_Duo\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\9. FVG_Duo\\FVG_Duo.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\9. FVG_Duo\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1794640997.4253542,
+        "rank":  2
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\2. RBE\\RangeBreakout.mq5",
+        "relative":  "2. RBE\\RangeBreakout.mq5",
+        "entry_utc":  "2026-10-22T18:25:37+00:00",
+        "latest_utc":  "2026-11-04T17:28:23+00:00",
+        "latest_file":  "StrategyEngine.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\2. RBE\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\2. RBE\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\2. RBE\\RangeBreakout.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\2. RBE\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1793813303.513939,
+        "rank":  3
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\1. RBE_NT\\RangeBreakoutNT8.cs",
+        "relative":  "1. RBE_NT\\RangeBreakoutNT8.cs",
+        "entry_utc":  "2026-11-04T00:07:53+00:00",
+        "latest_utc":  "2026-11-04T00:07:53+00:00",
+        "latest_file":  "RangeBreakoutNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\1. RBE_NT\\RangeBreakoutNT8.cs"
+                  ],
+        "mtime":  1793750873.1592946,
+        "rank":  4
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\1. VaultBreak_NT\\VaultBreakNT8.cs",
+        "relative":  "3. Index Book\\1. VaultBreak_NT\\VaultBreakNT8.cs",
+        "entry_utc":  "2026-11-02T11:33:08+00:00",
+        "latest_utc":  "2026-11-02T11:33:08+00:00",
+        "latest_file":  "VaultBreakNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\1. VaultBreak_NT\\VaultBreakNT8.cs"
+                  ],
+        "mtime":  1793619188.481959,
+        "rank":  5
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\7. SigmaBreakout_NT\\SigmaBreakoutNT8.cs",
+        "relative":  "3. Index Book\\7. SigmaBreakout_NT\\SigmaBreakoutNT8.cs",
+        "entry_utc":  "2026-10-31T23:41:23+00:00",
+        "latest_utc":  "2026-10-31T23:41:23+00:00",
+        "latest_file":  "SigmaBreakoutNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\7. SigmaBreakout_NT\\SigmaBreakoutNT8.cs"
+                  ],
+        "mtime":  1793490083.8909612,
+        "rank":  6
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\6. OpeningShockContinuation_NT\\OpeningShockContinuationNT8.cs",
+        "relative":  "3. Index Book\\6. OpeningShockContinuation_NT\\OpeningShockContinuationNT8.cs",
+        "entry_utc":  "2026-10-31T22:04:47+00:00",
+        "latest_utc":  "2026-10-31T22:04:47+00:00",
+        "latest_file":  "OpeningShockContinuationNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\6. OpeningShockContinuation_NT\\OpeningShockContinuationNT8.cs"
+                  ],
+        "mtime":  1793484287.762832,
+        "rank":  7
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\6. SigmaBreakout\\SigmaBreakout.mq5",
+        "relative":  "4. Index Book\\6. SigmaBreakout\\SigmaBreakout.mq5",
+        "entry_utc":  "2026-10-31T21:56:53+00:00",
+        "latest_utc":  "2026-10-31T21:56:53+00:00",
+        "latest_file":  "ChartVisuals.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\6. SigmaBreakout\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\6. SigmaBreakout\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\6. SigmaBreakout\\SigmaBreakout.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\6. SigmaBreakout\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1793483813.0,
+        "rank":  8
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\7. FlashTriggerORB\\FlashTriggerORB.mq5",
+        "relative":  "4. Index Book\\7. FlashTriggerORB\\FlashTriggerORB.mq5",
+        "entry_utc":  "2026-10-31T21:56:53+00:00",
+        "latest_utc":  "2026-10-31T21:56:53+00:00",
+        "latest_file":  "ChartVisuals.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\7. FlashTriggerORB\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\7. FlashTriggerORB\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\7. FlashTriggerORB\\FlashTriggerORB.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\7. FlashTriggerORB\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1793483813.0,
+        "rank":  9
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\8. FlashTriggerORB_NT\\FlashTriggerOrbNT8.cs",
+        "relative":  "3. Index Book\\8. FlashTriggerORB_NT\\FlashTriggerOrbNT8.cs",
+        "entry_utc":  "2026-10-31T21:56:53+00:00",
+        "latest_utc":  "2026-10-31T21:56:53+00:00",
+        "latest_file":  "FlashTriggerOrbNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\8. FlashTriggerORB_NT\\FlashTriggerOrbNT8.cs"
+                  ],
+        "mtime":  1793483813.0,
+        "rank":  10
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\4. NQPrecisionBot\\NQ Precision Bot.mq5",
+        "relative":  "4. Index Book\\4. NQPrecisionBot\\NQ Precision Bot.mq5",
+        "entry_utc":  "2026-10-27T10:28:12+00:00",
+        "latest_utc":  "2026-10-31T21:25:39+00:00",
+        "latest_file":  "StrategyEngine.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\4. NQPrecisionBot\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\4. NQPrecisionBot\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\4. NQPrecisionBot\\NQ Precision Bot.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\4. NQPrecisionBot\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1793481939.2947037,
+        "rank":  11
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\5. NQPrecisionBot_NT\\NQPrecisionBot.cs",
+        "relative":  "3. Index Book\\5. NQPrecisionBot_NT\\NQPrecisionBot.cs",
+        "entry_utc":  "2026-10-31T21:25:12+00:00",
+        "latest_utc":  "2026-10-31T21:25:12+00:00",
+        "latest_file":  "NQPrecisionBot.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\5. NQPrecisionBot_NT\\NQPrecisionBot.cs"
+                  ],
+        "mtime":  1793481912.8395452,
+        "rank":  12
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\5. OpeningShockContinuation\\OpeningShock.mq5",
+        "relative":  "4. Index Book\\5. OpeningShockContinuation\\OpeningShock.mq5",
+        "entry_utc":  "2026-10-31T00:00:28+00:00",
+        "latest_utc":  "2026-10-31T00:00:28+00:00",
+        "latest_file":  "StrategyEngine.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\5. OpeningShockContinuation\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\5. OpeningShockContinuation\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\5. OpeningShockContinuation\\OpeningShock.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\5. OpeningShockContinuation\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1793404828.6866531,
+        "rank":  13
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\2. OvernightBiasRangeBreakout\\OvernightBiasRangeBreakout.mq5",
+        "relative":  "4. Index Book\\2. OvernightBiasRangeBreakout\\OvernightBiasRangeBreakout.mq5",
+        "entry_utc":  "2026-10-30T21:20:04+00:00",
+        "latest_utc":  "2026-10-30T21:20:04+00:00",
+        "latest_file":  "OvernightBiasRangeBreakout.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\2. OvernightBiasRangeBreakout\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\2. OvernightBiasRangeBreakout\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\2. OvernightBiasRangeBreakout\\OvernightBiasRangeBreakout.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\2. OvernightBiasRangeBreakout\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1793395204.335817,
+        "rank":  14
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\3. OvernightBiasRangeBreakout_NT\\OvernightBiasRangeBreakoutNT8.cs",
+        "relative":  "3. Index Book\\3. OvernightBiasRangeBreakout_NT\\OvernightBiasRangeBreakoutNT8.cs",
+        "entry_utc":  "2026-10-30T21:18:00+00:00",
+        "latest_utc":  "2026-10-30T21:18:00+00:00",
+        "latest_file":  "OvernightBiasRangeBreakoutNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\3. OvernightBiasRangeBreakout_NT\\OvernightBiasRangeBreakoutNT8.cs"
+                  ],
+        "mtime":  1793395080.965952,
+        "rank":  15
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\8. NoiseBandMomentum\\NoiseBandMomentum.mq5",
+        "relative":  "4. Index Book\\8. NoiseBandMomentum\\NoiseBandMomentum.mq5",
+        "entry_utc":  "2026-10-29T07:48:20+00:00",
+        "latest_utc":  "2026-10-29T07:48:20+00:00",
+        "latest_file":  "NoiseBandMomentum.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\8. NoiseBandMomentum\\NoiseBandMomentum.mq5"
+                  ],
+        "mtime":  1793260100.1026394,
+        "rank":  16
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\1. X9\\Part 1\\Gold_X9_Part1.mq5",
+        "relative":  "1. X9\\Part 1\\Gold_X9_Part1.mq5",
+        "entry_utc":  "2026-10-24T12:59:21+00:00",
+        "latest_utc":  "2026-10-24T12:59:21+00:00",
+        "latest_file":  "Gold_X9_Part1.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\1. X9\\Part 1\\Gold_X9_Part1.mq5"
+                  ],
+        "mtime":  1792846761.0967524,
+        "rank":  17
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\1. X9\\Part 2\\Gold_X9_Part2.mq5",
+        "relative":  "1. X9\\Part 2\\Gold_X9_Part2.mq5",
+        "entry_utc":  "2026-10-24T12:57:03+00:00",
+        "latest_utc":  "2026-10-24T12:57:03+00:00",
+        "latest_file":  "Gold_X9_Part2.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\1. X9\\Part 2\\Gold_X9_Part2.mq5"
+                  ],
+        "mtime":  1792846623.2914095,
+        "rank":  18
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\4. OpenDrive_NT\\OpenDriveNT8.cs",
+        "relative":  "3. Index Book\\4. OpenDrive_NT\\OpenDriveNT8.cs",
+        "entry_utc":  "2026-10-23T14:11:53+00:00",
+        "latest_utc":  "2026-10-23T14:11:53+00:00",
+        "latest_file":  "OpenDriveNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\4. OpenDrive_NT\\OpenDriveNT8.cs"
+                  ],
+        "mtime":  1792764713.1102774,
+        "rank":  19
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\3. OpenDrive\\OpenDrive.mq5",
+        "relative":  "4. Index Book\\3. OpenDrive\\OpenDrive.mq5",
+        "entry_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_utc":  "2026-10-23T13:57:32+00:00",
+        "latest_file":  "ExecutionRuntime.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\3. OpenDrive\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\3. OpenDrive\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\3. OpenDrive\\OpenDrive.mq5",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\3. OpenDrive\\StrategyEngine.mqh"
+                  ],
+        "mtime":  1792763852.6264994,
+        "rank":  20
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\10. TuesdayTurnaround_NT\\TuesdayTurnaroundStrategy.cs",
+        "relative":  "3. Index Book\\10. TuesdayTurnaround_NT\\TuesdayTurnaroundStrategy.cs",
+        "entry_utc":  "2026-10-23T13:53:42+00:00",
+        "latest_utc":  "2026-10-23T13:53:42+00:00",
+        "latest_file":  "TuesdayTurnaroundStrategy.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\10. TuesdayTurnaround_NT\\TuesdayTurnaroundStrategy.cs"
+                  ],
+        "mtime":  1792763622.2763848,
+        "rank":  21
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\2. TokyoCoil_NT\\TokyoCoilNT8.cs",
+        "relative":  "2. TokyoCoil_NT\\TokyoCoilNT8.cs",
+        "entry_utc":  "2026-10-23T13:53:39+00:00",
+        "latest_utc":  "2026-10-23T13:53:39+00:00",
+        "latest_file":  "TokyoCoilNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\2. TokyoCoil_NT\\TokyoCoilNT8.cs"
+                  ],
+        "mtime":  1792763619.511381,
+        "rank":  22
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\11. TuesdayTurnaround\\TuesdayTurnaround.mq5",
+        "relative":  "4. Index Book\\11. TuesdayTurnaround\\TuesdayTurnaround.mq5",
+        "entry_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_utc":  "2026-10-23T13:47:06+00:00",
+        "latest_file":  "StrategyEngine.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\11. TuesdayTurnaround\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\11. TuesdayTurnaround\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\11. TuesdayTurnaround\\StrategyEngine.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\11. TuesdayTurnaround\\TuesdayTurnaround.mq5"
+                  ],
+        "mtime":  1792763226.1370876,
+        "rank":  23
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\3. TokyoCoil\\TokyoCoil.mq5",
+        "relative":  "3. TokyoCoil\\TokyoCoil.mq5",
+        "entry_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_utc":  "2026-10-23T13:46:55+00:00",
+        "latest_file":  "StrategyEngine.mqh",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\3. TokyoCoil\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\3. TokyoCoil\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\3. TokyoCoil\\StrategyEngine.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\3. TokyoCoil\\TokyoCoil.mq5"
+                  ],
+        "mtime":  1792763215.3026452,
+        "rank":  24
+    },
+    {
+        "platform":  "NT8",
+        "entry":  "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\2. VWAPPullback_NT\\VWAPPullbackNT8.cs",
+        "relative":  "3. Index Book\\2. VWAPPullback_NT\\VWAPPullbackNT8.cs",
+        "entry_utc":  "2026-10-23T13:37:27+00:00",
+        "latest_utc":  "2026-10-23T13:37:27+00:00",
+        "latest_file":  "VWAPPullbackNT8.cs",
+        "files":  [
+                      "C:\\Users\\Administrator\\Documents\\NinjaTrader 8\\bin\\Custom\\Strategies\\3. Index Book\\2. VWAPPullback_NT\\VWAPPullbackNT8.cs"
+                  ],
+        "mtime":  1792762647.606615,
+        "rank":  25
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\1. VaultBreak\\VaultBreak.mq5",
+        "relative":  "4. Index Book\\1. VaultBreak\\VaultBreak.mq5",
+        "entry_utc":  "2026-10-22T18:23:58+00:00",
+        "latest_utc":  "2026-10-22T18:23:58+00:00",
+        "latest_file":  "VaultBreak.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\1. VaultBreak\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\1. VaultBreak\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\1. VaultBreak\\StrategyEngine.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\1. VaultBreak\\VaultBreak.mq5"
+                  ],
+        "mtime":  1792693438.127681,
+        "rank":  26
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\10. VWAPPullback\\VWAPPullback.mq5",
+        "relative":  "4. Index Book\\10. VWAPPullback\\VWAPPullback.mq5",
+        "entry_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_file":  "VWAPPullback.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\10. VWAPPullback\\ChartVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\10. VWAPPullback\\ExecutionRuntime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\10. VWAPPullback\\StrategyEngine.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\4. Index Book\\10. VWAPPullback\\VWAPPullback.mq5"
+                  ],
+        "mtime":  1792693363.7145357,
+        "rank":  27
+    },
+    {
+        "platform":  "MT5",
+        "entry":  "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\5. ICTVenom\\ICTVenom.mq5",
+        "relative":  "5. ICTVenom\\ICTVenom.mq5",
+        "entry_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_utc":  "2026-10-22T18:22:43+00:00",
+        "latest_file":  "ICTVenom.mq5",
+        "files":  [
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\5. ICTVenom\\VenomCore.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\5. ICTVenom\\VenomTime.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\5. ICTVenom\\VenomVisuals.mqh",
+                      "C:\\Users\\Administrator\\AppData\\Roaming\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\\MQL5\\Experts\\5. ICTVenom\\ICTVenom.mq5"
+                  ],
+        "mtime":  1792693363.7027028,
+        "rank":  28
+    }
+]
